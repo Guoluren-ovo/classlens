@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我的笔记本 · 课镜 ClassLens</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/enhance.css">
+  <script>/* 主题早应用 */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="notes-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container" style="padding-top:18px;padding-bottom:40px">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>我的笔记本</span>
+    </nav>
+
+    <section class="cl-notes-hero" aria-label="我的笔记本简介">
+      <div class="cl-eyebrow">PERSONAL KNOWLEDGE BASE</div>
+      <h1>📓 我的笔记本</h1>
+      <p>把学伴问答的结论、错题复盘心得与随手记下的课堂灵感沉淀为独立笔记，不再散落在对话流里。支持 Markdown 编辑与实时预览、标签分类管理，并可一键转为 Markdown 文档存入资源库「我的资料」或发布到公共资源库与同学共享。</p>
+      <div class="row cl-no-print">
+        <button type="button" class="btn btn-primary" id="notes-hero-new">＋ 新建笔记</button>
+        <a class="btn" href="assessment.html#wrong" style="background:rgba(255,255,255,.14);color:#FFFFFF;border-color:rgba(255,255,255,.3)">去错题本生成复盘笔记 →</a>
+        <a class="btn" href="resources.html" style="background:rgba(255,255,255,.14);color:#FFFFFF;border-color:rgba(255,255,255,.3)">查看我的资料</a>
+      </div>
+    </section>
+
+    <div class="cl-notes-layout">
+      <!-- 左列：筛选与笔记列表 -->
+      <section class="card" style="padding:16px" aria-label="笔记列表">
+        <div class="cl-section-head">
+          <div>
+            <div class="cl-eyebrow">NOTE LIBRARY</div>
+            <h2 style="margin:0;font-size:17px">全部笔记</h2>
+          </div>
+          <span class="cl-pill info" id="notes-count-pill">0 篇</span>
+        </div>
+        <input type="search" id="notes-search-input" class="cl-note-field" placeholder="搜索标题或正文关键词…" aria-label="搜索笔记" autocomplete="off">
+        <div class="cl-filter-pills" id="notes-kind-pills" style="margin-top:10px" role="group" aria-label="按笔记类型筛选">
+          <button type="button" class="cl-chip-btn active" data-note-kind="">全部</button>
+          <button type="button" class="cl-chip-btn" data-note-kind="note">自由笔记</button>
+          <button type="button" class="cl-chip-btn" data-note-kind="wrong-review">错题复盘</button>
+          <button type="button" class="cl-chip-btn" data-note-kind="chat-digest">问答沉淀</button>
+        </div>
+        <div class="cl-divider"></div>
+        <div id="notes-list" class="cl-notes-list" aria-live="polite">
+          <p class="cl-hint-text">正在加载笔记…</p>
+        </div>
+      </section>
+
+      <!-- 右列：阅读与编辑器 -->
+      <section class="card cl-note-editor-card" id="notes-editor-card" aria-label="笔记阅读与编辑">
+        <div id="notes-empty-view">
+          <div class="cl-empty-state" style="border:0;background:transparent;padding:56px 20px">
+            <div class="es-icon">📖</div>
+            <h3 id="notes-empty-title">选择左侧的一篇笔记，或开始创作</h3>
+            <p>笔记是独立的长期资产：错题复盘会自带原题、标准答案、解析与错因自检三问；<br>问答沉淀会把课堂对话整理成「Q1 / 答」结构。保存后还能同步为资源库中的 Markdown 文件。</p>
+            <div class="row" style="justify-content:center">
+              <button type="button" class="btn btn-primary" id="notes-empty-new-btn">＋ 写一篇新笔记</button>
+              <a class="btn" href="assessment.html#wrong">从错题本导入复盘</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="notes-edit-view" class="hidden">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <div class="row" id="notes-kind-badge-slot"></div>
+            <div class="cl-filter-pills" role="group" aria-label="编辑器视图切换">
+              <button type="button" class="cl-chip-btn active" id="notes-mode-edit">✏️ 编辑</button>
+              <button type="button" class="cl-chip-btn" id="notes-mode-preview">👁 预览</button>
+            </div>
+          </div>
+          <input type="text" id="note-title-input" class="cl-note-title-input" maxlength="160" placeholder="给这篇笔记起个清晰的标题…" aria-label="笔记标题">
+
+          <div class="cl-field-row" style="margin-top:4px">
+            <div class="cl-field">
+              <label for="note-category-input">所属分类</label>
+              <input type="text" id="note-category-input" maxlength="40" placeholder="如：软件测试 / 软件工程 / 高数">
+            </div>
+            <div class="cl-field">
+              <label for="note-tags-input">标签（用逗号分隔）</label>
+              <input type="text" id="note-tags-input" maxlength="120" placeholder="如：黑盒测试, 等价类划分">
+            </div>
+          </div>
+
+          <div id="note-lesson-slot" style="margin-top:8px"></div>
+
+          <textarea id="note-content-input" class="cl-md-editor" placeholder="在此输入 Markdown 笔记内容。支持 # 标题、**加粗**、列表、> 引用块、`代码` 等语法…" aria-label="笔记正文"></textarea>
+          <article id="note-preview-box" class="cl-md-preview hidden" aria-label="笔记预览"></article>
+
+          <div id="notes-feedback-slot" style="margin-top:12px" aria-live="polite"></div>
+
+          <div class="cl-modal-foot cl-no-print">
+            <div class="row" style="flex-wrap:wrap">
+              <button type="button" class="btn btn-primary" id="note-save-btn">💾 保存笔记</button>
+              <button type="button" class="btn" id="note-save-mine-btn">📦 存入我的资料</button>
+              <button type="button" class="btn" id="note-publish-public-btn">🌐 发布到公共资源库</button>
+              <button type="button" class="btn hidden" id="note-unpublish-btn">↩ 撤回公共发布</button>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-sm btn-ghost asm-danger" id="note-delete-btn">🗑 删除</button>
+            </div>
+          </div>
+          <p class="cl-hint-text" style="margin-top:10px">
+            说明：「存入我的资料」会在资源库「我的资料」生成同名 Markdown 文件（重复保存自动覆盖更新同一文件，不堆积副本）；「发布到公共资源库」需要在线登录，其他同学也可在公共资源库检索到它。删除笔记不会删除已生成在资源库的文件。
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/notes.js"></script>
+</body>
+</html>

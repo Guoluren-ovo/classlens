@@ -13,7 +13,7 @@
     '软件测试': ['测试基础', '白盒测试', '黑盒测试', '单元测试', '自动化测试', '性能测试'],
     '软件工程': ['软件工程基础', '软件过程模型', '可行性研究与需求', '软件设计', '编码与维护', '项目管理']
   };
-  var TYPE_LABEL = { single: '单选题', judge: '判断题', fill: '填空题', short: '简答题', comprehensive: '综合题' };
+  var TYPE_LABEL = { single: '单选题', multi: '多选题', judge: '判断题', fill: '填空题', short: '简答题', comprehensive: '综合题' };
   var STAR_LABELS = ['待评估', '了解', '熟悉', '重要', '很重要', '必考核心'];
   var RES_KIND_LABEL = {
     article: { icon: '📄', label: '文章' }, doc: { icon: '📘', label: '文档' },
@@ -68,7 +68,9 @@
     try { node.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { node.scrollIntoView(); }
   }
   function syncOverlayClass() {
-    var open = !$('asm-add-wrong-backdrop').classList.contains('hidden') || !$('asm-res-backdrop').classList.contains('hidden');
+    var open = (!$('asm-add-wrong-backdrop') || !$('asm-add-wrong-backdrop').classList.contains('hidden')) ||
+      (!$('asm-res-backdrop') || !$('asm-res-backdrop').classList.contains('hidden')) ||
+      !!document.querySelector('.modal-overlay:not(.hidden)');
     document.body.classList.toggle('asm-overlay-open', open);
   }
   function wrongStats() {
@@ -81,17 +83,18 @@
      Tabs / 初始化
      ============================================================ */
   function switchTab(tab, opts) {
-    if (['center', 'wrong', 'search'].indexOf(tab) < 0) tab = 'center';
+    if (['center', 'wrong', 'search', 'paper'].indexOf(tab) < 0) tab = 'center';
     S.activeTab = tab;
     Array.prototype.forEach.call(document.querySelectorAll('[data-asm-tab]'), function (btn) {
       var on = btn.getAttribute('data-asm-tab') === tab;
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    ['center', 'wrong', 'search'].forEach(function (p) {
+    ['center', 'wrong', 'search', 'paper'].forEach(function (p) {
       var panel = $('asm-panel-' + p);
       if (panel) panel.classList.toggle('hidden', p !== tab);
     });
+    try { window.dispatchEvent(new CustomEvent('cl:asm-tab', { detail: { tab: tab } })); } catch (e) {}
     if (opts && opts.updateHash !== false) {
       try {
         if (tab === 'center') history.replaceState(null, '', location.pathname + location.search);
@@ -362,11 +365,12 @@
     var panel = $('asm-quiz-panel');
     clear(panel);
     var isWrong = S.quizMode === 'wrong';
+    var titleText = quiz.paperTitle ? ('试卷作答：' + quiz.paperTitle) : (isWrong ? '错题重做' : (quiz.provider === 'variant-practice' ? '举一反三 · 变式练习' : '智能组卷答题'));
     var head = document.createElement('div');
     head.className = 'asm-quiz-head';
     head.innerHTML = '<div><div class="asm-card-eyebrow">' + (isWrong ? 'WRONG QUESTION REDO' : 'AI PRACTICE IN PROGRESS') + '</div>' +
-      '<h2>' + (isWrong ? '错题重做' : '智能组卷答题') + '</h2>' +
-      '<p class="asm-card-desc">共 ' + n + ' 题 · ' + (isWrong ? '来自错题本；提交后答对自动标记为已掌握，答错累加错误次数。' : '来自已校验题库；提交后判分并回显原解析，答错自动进入错题本。') + '</p></div>' +
+      '<h2>' + esc(titleText) + '</h2>' +
+      '<p class="asm-card-desc">共 ' + n + ' 题' + (quiz.totalPoints ? (' · 满分 ' + quiz.totalPoints + ' 分') : '') + ' · ' + (isWrong ? '来自错题本；提交后按判分与掌握度模型更新复习排期。' : '客观题本地确定性判分；填空/开放题按判分分级规则处理，AI 语义判分支持改判。') + '</p></div>' +
       '<div class="asm-quiz-head-side"><span class="asm-quiz-progress" id="asm-quiz-progress" aria-live="polite">已作答 0 / ' + n + '</span>' +
       '<button type="button" class="btn btn-sm btn-ghost" id="asm-quiz-cancel">放弃本次</button></div>';
     panel.appendChild(head);
@@ -379,19 +383,28 @@
       card.className = 'asm-question';
       card.setAttribute('data-qid', q.id);
       card.setAttribute('data-index', String(idx + 1));
-      var opts = (q.options || []).map(function (opt, oi) {
-        var key = q.type === 'judge' ? (oi === 0 ? '✓' : '✗') : (oi < 4 ? 'ABCD'[oi] : String(oi + 1));
-        return '<button type="button" class="asm-option" data-qid="' + esc(q.id) + '" data-choice="' + oi + '" aria-pressed="false">' +
-          '<span class="asm-option-key">' + key + '</span><span class="asm-option-text">' + esc(opt) + '</span></button>';
-      }).join('');
+      var qtype = q.type || q.qtype || 'single';
+      var isTextQ = (qtype === 'fill' || qtype === 'short' || qtype === 'comprehensive') && !(q.options && q.options.length);
+      var opts = '';
+      if (!isTextQ) {
+        opts = (q.options || []).map(function (opt, oi) {
+          var key = qtype === 'judge' ? (oi === 0 ? '✓' : '✗') : (oi < 4 ? 'ABCD'[oi] : String(oi + 1));
+          return '<button type="button" class="asm-option" data-qid="' + esc(q.id) + '" data-choice="' + oi + '" aria-pressed="false">' +
+            '<span class="asm-option-key">' + key + '</span><span class="asm-option-text">' + esc(opt) + '</span></button>';
+        }).join('');
+      }
+      var inputHtml = isTextQ
+        ? '<textarea class="asm-text-input asm-fill-input" data-qid="' + esc(q.id) + '" rows="' + (qtype === 'fill' ? '1' : '3') + '" placeholder="' + (qtype === 'fill' ? '请输入填空答案…' : '请写出你的作答要点（支持对照参考答案自评改判）…') + '" aria-label="第 ' + (idx + 1) + ' 题答案输入"></textarea>'
+        : '<div class="asm-options" role="group" aria-label="第 ' + (idx + 1) + ' 题选项">' + opts + '</div>';
       card.innerHTML = '<div class="asm-question-top">' +
         '<span class="asm-q-no">第 ' + (idx + 1) + ' 题</span>' +
-        '<span class="asm-type-badge">' + esc(q.typeLabel || TYPE_LABEL[q.type] || '题目') + '</span>' +
+        '<span class="asm-type-badge">' + esc(q.typeLabel || TYPE_LABEL[qtype] || '题目') + (qtype === 'multi' ? '（多选）' : '') + '</span>' +
+        (q.points != null ? '<span class="asm-q-tags">计分 ' + esc(q.points) + ' 分</span>' : '') +
         '<span class="asm-q-tags">' + esc(q.category || '') + (q.subcategory ? ' · ' + esc(q.subcategory) : '') + '</span>' +
         '<span class="asm-diff-badge diff-' + diffKey(q.difficulty) + '">' + esc(q.difficulty || '入门') + '</span>' +
         (q.verified !== false ? '<span class="asm-verify-badge">已校验</span>' : '') + '</div>' +
         '<div class="asm-question-stem">' + esc(q.stem || '') + '</div>' +
-        '<div class="asm-options" role="group" aria-label="第 ' + (idx + 1) + ' 题选项">' + opts + '</div>' +
+        inputHtml +
         '<div class="asm-question-foot"><span class="asm-q-source">来源：' + esc(q.source || '题库') +
         (q.sourceNo != null ? ' · 第 ' + esc(q.sourceNo) + ' 题' : '') + '</span><span class="asm-q-note" data-note-for="' + esc(q.id) + '"></span></div>';
       list.appendChild(card);
@@ -400,7 +413,7 @@
 
     var foot = document.createElement('div');
     foot.className = 'asm-quiz-foot';
-    foot.innerHTML = '<p class="asm-quiz-foot-hint">提交后判分并回显解析；答错自动收录到错题本，答对会把已有错题标为已掌握。</p>' +
+    foot.innerHTML = '<p class="asm-quiz-foot-hint">提交后判分并回显解析；答错自动收录到错题本。客观题由本地规则确定性判分，主观/表述题支持 AI 语义核验或人工改判。</p>' +
       '<div class="asm-quiz-foot-actions"><button type="button" class="btn btn-primary" id="asm-submit-quiz">提交并查看结果</button></div>';
     panel.appendChild(foot);
 
@@ -408,6 +421,18 @@
       var btn = e.target.closest ? e.target.closest('.asm-option') : null;
       if (!btn) return;
       selectQuizOption(btn.getAttribute('data-qid'), Number(btn.getAttribute('data-choice')), btn);
+    });
+    list.addEventListener('input', function (e) {
+      var inp = e.target && e.target.closest ? e.target.closest('.asm-fill-input') : null;
+      if (!inp || S.result) return;
+      var qid = inp.getAttribute('data-qid');
+      var val = inp.value;
+      S.answers[qid] = val;
+      var card = inp.closest('.asm-question');
+      if (card) card.classList.toggle('unanswered', !String(val || '').trim());
+      var note = document.querySelector('.asm-q-note[data-note-for="' + qid + '"]');
+      if (note) note.textContent = String(val || '').trim() ? '已填写（' + val.trim().length + ' 字）' : '';
+      updateQuizProgress();
     });
     $('asm-submit-quiz').addEventListener('click', submitQuiz);
     $('asm-quiz-cancel').addEventListener('click', cancelQuiz);
@@ -417,9 +442,27 @@
 
   function selectQuizOption(qid, choice, clicked) {
     if (!S.quiz || S.result) return;
-    S.answers[qid] = choice;
+    var q = (S.quiz.questions || []).find(function (x) { return x.id === qid; }) || {};
+    var qtype = q.type || q.qtype || 'single';
     var card = clicked.closest('.asm-question');
     if (card) card.classList.remove('unanswered');
+    if (qtype === 'multi') {
+      var arr = Array.isArray(S.answers[qid]) ? S.answers[qid].slice() : [];
+      var pos = arr.indexOf(choice);
+      if (pos >= 0) arr.splice(pos, 1); else arr.push(choice);
+      arr.sort(function (a, b) { return a - b; });
+      S.answers[qid] = arr;
+      Array.prototype.forEach.call(card.querySelectorAll('.asm-option'), function (b) {
+        var on = arr.indexOf(Number(b.getAttribute('data-choice'))) >= 0;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var mNote = document.querySelector('.asm-q-note[data-note-for="' + qid + '"]');
+      if (mNote) mNote.textContent = arr.length ? ('已多选 ' + arr.length + ' 项（' + arr.map(function (x) { return x < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x] : String(x + 1); }).join('、') + '）') : '';
+      updateQuizProgress();
+      return;
+    }
+    S.answers[qid] = choice;
     Array.prototype.forEach.call(document.querySelectorAll('.asm-option[data-qid="' + qid + '"]'), function (b) {
       var on = b === clicked;
       b.classList.toggle('active', on);
@@ -433,12 +476,21 @@
     updateQuizProgress();
   }
 
+  function isAnswerFilled(val) {
+    if (val === undefined || val === null) return false;
+    if (Array.isArray(val)) return val.length > 0;
+    if (typeof val === 'string') return val.trim().length > 0;
+    return true;
+  }
+
   function updateQuizProgress() {
     var t = $('asm-quiz-progress');
     if (!t) return;
     var total = S.quiz ? (S.quiz.questions || []).length : 0;
     var answered = 0;
-    if (S.quiz) (S.quiz.questions || []).forEach(function (q) { if (Object.prototype.hasOwnProperty.call(S.answers, q.id)) answered++; });
+    if (S.quiz) (S.quiz.questions || []).forEach(function (q) {
+      if (Object.prototype.hasOwnProperty.call(S.answers, q.id) && isAnswerFilled(S.answers[q.id])) answered++;
+    });
     t.textContent = '已作答 ' + answered + ' / ' + total;
   }
 
@@ -456,7 +508,7 @@
   function submitQuiz() {
     var quiz = S.quiz;
     if (!quiz || S.submitting) return;
-    var missing = (quiz.questions || []).filter(function (q) { return !Object.prototype.hasOwnProperty.call(S.answers, q.id); });
+    var missing = (quiz.questions || []).filter(function (q) { return !isAnswerFilled(S.answers[q.id]); });
     if (missing.length) {
       CLUI.toast('还有 ' + missing.length + ' 题未作答，请全部作答后提交', 'error');
       missing.forEach(function (q) {
@@ -470,7 +522,15 @@
     var btn = $('asm-submit-quiz');
     S.submitting = true;
     if (btn) { btn.disabled = true; btn.textContent = '判分中…'; }
-    var answers = (quiz.questions || []).map(function (q) { return { questionId: q.id, choice: S.answers[q.id] }; });
+    var answers = (quiz.questions || []).map(function (q) {
+      var qt = q.type || q.qtype || 'single', v = S.answers[q.id];
+      var item = { questionId: q.id };
+      if (qt === 'multi') item.choices = Array.isArray(v) ? v : [];
+      else if (qt === 'fill' || qt === 'short' || qt === 'comprehensive') {
+        if (typeof v === 'number') item.choice = v; else item.text = String(v == null ? '' : v);
+      } else item.choice = typeof v === 'number' ? v : -1;
+      return item;
+    });
     CLApi.submitAnswers(quiz.quizId, answers).then(function (res) {
       S.result = res;
       S.submitting = false;
@@ -513,43 +573,92 @@
 
     var perHtml = (res.perQuestion || []).map(function (p, idx) {
       var q = qMap[p.questionId] || {};
-      var my = S.answers[p.questionId];
+      var qtype = p.qtype || q.type || 'single';
+      var rawMy = Object.prototype.hasOwnProperty.call(S.answers, p.questionId) ? S.answers[p.questionId] : undefined;
+      var my = rawMy;
+      if (my === undefined && typeof p.myChoice === 'number') my = p.myChoice;
+      if (my === undefined && typeof p.choice === 'number') my = p.choice;
       var optsArr = q.options || p.options || [];
-      var isJudge = (p.qtype || q.type) === 'judge';
-      var optsHtml = optsArr.map(function (opt, oi) { return reviewOptionHtml(opt, oi, p, my, q); }).join('');
-      var myLabel = '';
-      if (typeof my === 'number' && optsArr[my] != null) {
-        myLabel = isJudge ? optsArr[my] : ((my < 4 ? 'ABCD'[my] : String(my + 1)) + '．' + optsArr[my]);
+      var isJudge = qtype === 'judge';
+      var correctIndices = Array.isArray(p.answerIndices) && p.answerIndices.length ? p.answerIndices :
+        (typeof p.answerIndex === 'number' && p.answerIndex >= 0 ? [p.answerIndex] : []);
+      var myIndices = qtype === 'multi'
+        ? (Array.isArray(my) ? my : (typeof my === 'number' ? [my] : []))
+        : (typeof my === 'number' ? [my] : []);
+      var optsHtml = '';
+      if (!(qtype === 'fill' || qtype === 'short' || qtype === 'comprehensive') || optsArr.length) {
+        optsHtml = optsArr.map(function (opt, oi) {
+          var isRight = correctIndices.indexOf(oi) >= 0;
+          var isMine = myIndices.indexOf(oi) >= 0;
+          var key = isJudge ? (oi === 0 ? '✓' : '✗') : (oi < 4 ? 'ABCD'[oi] : String(oi + 1));
+          var cls = 'asm-review-opt' + (isRight ? ' correct' : '') + (isMine && !isRight ? ' wrong' : '') + (isMine && isRight ? ' chosen-correct' : '');
+          return '<li class="' + cls + '"><span class="asm-review-key">' + key + '</span><span class="asm-review-opt-text">' + esc(opt) + '</span>' +
+            (isRight ? '<em class="asm-mark-right">正确答案</em>' : '') +
+            (isMine && !isRight ? '<em class="asm-mark-wrong">你的选择</em>' : '') + '</li>';
+        }).join('');
       }
-      var correctLabel = '';
-      if (typeof p.answerIndex === 'number' && optsArr[p.answerIndex] != null) {
-        correctLabel = isJudge ? optsArr[p.answerIndex] : ((p.answerIndex < 4 ? 'ABCD'[p.answerIndex] : String(p.answerIndex + 1)) + '．' + optsArr[p.answerIndex]);
-      } else if (p.answerText) correctLabel = p.answerText;
+      var labelIdx = function (i) { return i < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] : String(i + 1); };
+      var myLabel = '';
+      if (p.userAnswerLabel) myLabel = p.userAnswerLabel;
+      else if (qtype === 'multi' && myIndices.length) myLabel = myIndices.map(labelIdx).join('、');
+      else if (typeof my === 'number' && optsArr[my] != null) myLabel = isJudge ? optsArr[my] : (labelIdx(my) + '．' + optsArr[my]);
+      else if (typeof my === 'string') myLabel = my;
+      var correctLabel = p.answerLabel || '';
+      if (!correctLabel) {
+        if (qtype === 'multi' && correctIndices.length) {
+          correctLabel = correctIndices.map(function (oi) { return labelIdx(oi) + (optsArr[oi] != null ? '．' + optsArr[oi] : ''); }).join('；');
+        } else if (typeof p.answerIndex === 'number' && p.answerIndex >= 0 && optsArr[p.answerIndex] != null) {
+          correctLabel = isJudge ? optsArr[p.answerIndex] : (labelIdx(p.answerIndex) + '．' + optsArr[p.answerIndex]);
+        } else if (p.answerText) correctLabel = p.answerText;
+      }
       var src = p.source || q.source || '题库';
       var srcNo = p.sourceNo != null ? p.sourceNo : q.sourceNo;
       var bankQid = p.bankQuestionId || q.bankQuestionId || '';
       var stemShort = String(p.stem || q.stem || '').slice(0, 60);
-      return '<article class="asm-review-item ' + (p.correct ? 'ok' : 'bad') + '">' +
+      var gMode = p.gradingMode || (p.correct !== undefined ? 'deterministic' : '');
+      var gBadge = '';
+      if (gMode === 'manual-override' || p.overridden) gBadge = '<span class="cl-grade-badge det">人工改判</span>';
+      else if (p.aiJudged || gMode === 'ai-semantic') gBadge = '<span class="cl-grade-badge ai">AI 语义判分</span>';
+      else if (p.pendingReview || gMode === 'self-review' || gMode === 'deterministic-strict') gBadge = '<span class="cl-grade-badge strict">' + (gMode === 'self-review' ? '待自评' : '严格匹配·待复核') + '</span>';
+      else if (gMode) gBadge = '<span class="cl-grade-badge det">本地规则判分</span>';
+      var ptsTxt = (p.points != null && p.earnedPoints != null) ? (' · 得分 ' + p.earnedPoints + ' / ' + p.points + ' 分') : (p.points != null ? (' · 本题 ' + p.points + ' 分') : '');
+      return '<article class="asm-review-item ' + (p.correct ? 'ok' : 'bad') + '" data-review-qid="' + esc(p.questionId) + '">' +
         '<div class="asm-review-head"><span class="asm-review-result">' + (p.correct ? '✓ 答对' : '✗ 答错') + '</span>' +
-        '<span class="asm-q-no">第 ' + (idx + 1) + ' 题</span>' +
-        '<span class="asm-type-badge">' + esc(TYPE_LABEL[p.qtype] || q.typeLabel || '题目') + '</span>' +
+        '<span class="asm-q-no">第 ' + (idx + 1) + ' 题' + ptsTxt + '</span>' +
+        '<span class="asm-type-badge">' + esc(TYPE_LABEL[qtype] || q.typeLabel || '题目') + '</span>' + gBadge +
         '<span class="asm-q-tags">' + esc(p.category || q.category || '') + ((p.subcategory || q.subcategory) ? ' · ' + esc(p.subcategory || q.subcategory) : '') + '</span></div>' +
         '<div class="asm-review-stem">' + esc(p.stem || q.stem || '') + '</div>' +
         (optsHtml ? '<ul class="asm-review-opts">' + optsHtml + '</ul>' : '') +
         '<div class="asm-answer-compare"><span class="asm-ans-yours">你的答案：<b>' + esc(myLabel || '未作答') + '</b></span>' +
-        '<span class="asm-ans-right">正确答案：<b>' + esc(correctLabel || '—') + '</b></span></div>' +
+        '<span class="asm-ans-right">' + (qtype === 'short' || qtype === 'comprehensive' ? '参考答案' : '正确答案') + '：<b>' + esc(correctLabel || '—') + '</b></span></div>' +
+        (p.judgeNote ? '<p class="cl-hint-text" style="margin:6px 0 0">' + esc(p.judgeNote) + '</p>' : '') +
         (p.analysis ? '<div class="asm-analysis-block"><div class="asm-analysis-label">原解析</div><p>' + esc(p.analysis) + '</p></div>' : '<p class="asm-no-analysis">本题暂无原解析。</p>') +
         '<div class="asm-review-foot"><span class="asm-q-source">来源：' + esc(src) + (srcNo != null ? ' · 第 ' + esc(srcNo) + ' 题' : '') + '</span>' +
         '<div class="asm-review-actions">' +
+        '<button type="button" class="btn btn-sm btn-ghost asm-review-regrade" data-regrade-qid="' + esc(p.questionId) + '">⚖ 申诉改判</button>' +
         (bankQid ? '<button type="button" class="btn btn-sm btn-ghost asm-review-res" data-bank-qid="' + esc(bankQid) + '" data-stem="' + esc(stemShort) + '">📚 查资料</button>' : '') +
         (p.correct ? '' : '<button type="button" class="btn btn-sm btn-ghost asm-review-wrong" data-goto-wrong="1">去错题本查看</button>') +
-        '</div></div></article>';
+        '</div></div>' +
+        '<div class="cl-regrade-box hidden" data-regrade-box="' + esc(p.questionId) + '">' +
+          '<div class="row" style="margin-bottom:8px">' +
+            '<label class="cl-switch-line"><input type="radio" name="rg-' + esc(p.questionId) + '" value="true"' + (p.correct ? ' checked' : '') + '> 我答对了（判为正确）</label>' +
+            '<label class="cl-switch-line"><input type="radio" name="rg-' + esc(p.questionId) + '" value="false"' + (!p.correct ? ' checked' : '') + '> 我答错了（判为错误）</label>' +
+          '</div>' +
+          '<input type="text" class="asm-text-input" maxlength="200" data-rg-reason="' + esc(p.questionId) + '" placeholder="填写改判理由（可选），如：填空同义表述等价 / 主观要点已覆盖">' +
+          '<div class="row" style="margin-top:8px">' +
+            '<button type="button" class="btn btn-sm btn-primary" data-rg-submit="' + esc(p.questionId) + '">提交改判</button>' +
+            '<button type="button" class="btn btn-sm btn-ghost" data-rg-cancel="' + esc(p.questionId) + '">取消</button>' +
+          '</div></div>' +
+        '</article>';
     }).join('');
+
+    var earnedPtsInfo = (res.earnedPoints != null && res.totalPoints != null)
+      ? (' · 卷面得分 ' + res.earnedPoints + ' / ' + res.totalPoints + ' 分') : '';
 
     panel.innerHTML = '<div class="card asm-result-card">' +
       '<div class="asm-result-head"><div class="asm-result-score" aria-label="得分 ' + score + ' / ' + total + '"><b>' + score + '</b><span>/ ' + total + '</span></div>' +
       '<div class="asm-result-copy"><div class="asm-card-eyebrow">PRACTICE RESULT</div><h2>' + (wrongCount === 0 ? '全部答对，漂亮！' : '本次答错 ' + wrongCount + ' 题，已自动收录错题本') + '</h2>' +
-      '<p class="asm-card-desc">正确率 ' + pct + '% · 共 ' + total + ' 题 · 提交后由' + (CLApi.isOffline() ? '离线本地判分' : '服务端判分') + '</p></div>' +
+      '<p class="asm-card-desc">正确率 ' + pct + '% · 共 ' + total + ' 题' + earnedPtsInfo + ' · 提交后由' + (CLApi.isOffline() ? '离线本地判分' : '服务端判分') + '</p></div>' +
       '<div class="asm-result-actions"><button type="button" id="asm-result-wrong-btn" class="btn btn-primary">去错题本巩固</button>' +
       '<button type="button" id="asm-result-again-btn" class="btn btn-ghost">再测一次</button></div></div>' +
       (wrongCount > 0 ? '<div class="asm-result-note">答错题已按题库去重收录到错题本并累加错误次数；可设置 0~5 星重要度、查看解析或联动资源库查资料。</div>' : '') +
@@ -570,6 +679,37 @@
     });
     Array.prototype.forEach.call(panel.querySelectorAll('.asm-review-wrong'), function (btn) {
       btn.addEventListener('click', function () { switchTab('wrong', { scroll: true }); });
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll('.asm-review-regrade'), function (btn) {
+      btn.addEventListener('click', function () {
+        var qid = btn.getAttribute('data-regrade-qid');
+        var box = panel.querySelector('[data-regrade-box="' + qid + '"]');
+        if (box) box.classList.toggle('hidden');
+      });
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-rg-cancel]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var box = panel.querySelector('[data-regrade-box="' + btn.getAttribute('data-rg-cancel') + '"]');
+        if (box) box.classList.add('hidden');
+      });
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-rg-submit]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var qid = btn.getAttribute('data-rg-submit');
+        var sel = panel.querySelector('input[name="rg-' + qid + '"]:checked');
+        var correct = sel ? sel.value === 'true' : false;
+        var ri = panel.querySelector('[data-rg-reason="' + qid + '"]');
+        btn.disabled = true; btn.textContent = '正在改判…';
+        CLApi.regradeQuizItem(quiz.quizId, qid, { correct: correct, reason: ri ? ri.value : '' }).then(function (newRes) {
+          S.result = newRes;
+          renderResult(newRes, quiz);
+          loadOverview(); loadWrong();
+          CLUI.toast('已改判为「' + (correct ? '答对' : '答错') + '」，得分与错题掌握记录已同步更新', 'ok');
+        }).catch(function (e) {
+          btn.disabled = false; btn.textContent = '提交改判';
+          CLUI.toast('改判失败：' + friendlyError(e), 'error');
+        });
+      });
     });
   }
 
@@ -699,9 +839,10 @@
   }
 
   function renderWrongCard(w) {
-    var mastered = w.status === 'mastered';
+    var mState = w.masteryState || (w.status === 'mastered' ? 'mastered' : (Number(w.attemptsCount || 0) > 0 ? 'learning' : 'new'));
+    var mastered = w.status === 'mastered' || mState === 'mastered';
     var answer = formatWrongAnswer(w) || '—';
-    var source = w.origin === 'manual' ? '手动录入' : (w.sourceName || '题库');
+    var source = w.origin === 'manual' ? '手动录入' : (w.origin === 'paper' ? '组卷测评' : (w.sourceName || '题库'));
     var stars = Number(w.stars) || 0;
     var starButtons = [0, 1, 2, 3, 4, 5].map(function (n) {
       var on = n === 0 ? stars === 0 : n <= stars;
@@ -709,29 +850,45 @@
       return '<button type="button" class="asm-star-btn' + (on ? ' on' : '') + (n === 0 ? ' zero' : '') + '" data-wrong-action="star" data-stars="' + n + '" aria-pressed="' + (stars === n ? 'true' : 'false') + '" title="' + esc(title) + '" aria-label="设为 ' + n + ' 星">' + (n === 0 ? '0' : '★') + '</button>';
     }).join('');
     var tagsHtml = (w.tags || []).slice(0, 4).map(function (t) { return '<span class="asm-tag">' + esc(t) + '</span>'; }).join('');
+    var prob = Number(w.masteryProb != null ? w.masteryProb : (mastered ? 0.85 : 0.2));
+    var probPct = Math.max(0, Math.min(100, Math.round(prob * 100)));
+    var mPillTxt = mastered ? '✓ 已掌握' : (mState === 'learning' ? '● 待复习（复习中）' : '● 待复习');
+    var meterCls = probPct >= 75 ? 'ok' : (probPct >= 40 ? 'warn' : 'err');
+    var attempts = Number(w.attemptsCount || 0), corr = Number(w.correctAttempts || 0);
+    var dueTxt = w.nextReviewAt ? String(w.nextReviewAt).slice(0, 10) : '待定';
+    var originChip = w.origin === 'paper' ? '<span class="cl-pill info">来源：试卷</span>' : (w.origin === 'variant' ? '<span class="cl-pill info">来源：变式</span>' : '');
+    var masteryBox = '<div class="cl-mastery-box" aria-label="掌握度与重要度分离">' +
+      '<div class="cl-mastery-top"><span><b>掌握概率</b> <span class="cl-hint-text">（由做题历史驱动，达标线 75%）</span></span>' + originChip + '<span class="cl-pill muted">手动重要度 ★' + stars + '</span></div>' +
+      '<div class="cl-mastery-bar-row"><div class="cl-meter ' + meterCls + '"><span style="width:' + probPct + '%"></span></div><span class="cl-mastery-pct">' + probPct + '%</span></div>' +
+      '<div class="cl-mastery-sub">累计作答 ' + attempts + ' 次 · 答对 ' + corr + ' 次 · 下次到期复习：' + esc(dueTxt) + '</div></div>';
     return '<article class="card asm-wrong-card' + (mastered ? ' is-mastered' : '') + '" data-wrong-id="' + esc(w.id) + '">' +
       '<div class="asm-wrong-card-top"><div class="asm-wrong-badges">' +
       '<span class="asm-type-badge">' + esc(w.typeLabel || TYPE_LABEL[w.type] || '题目') + '</span>' +
       '<span class="asm-q-tags">' + esc(w.category || '') + (w.subcategory ? ' · ' + esc(w.subcategory) : '') + '</span>' +
       '<span class="asm-diff-badge diff-' + diffKey(w.difficulty) + '">' + esc(w.difficulty || '入门') + '</span>' +
       (w.verified ? '<span class="asm-verify-badge">已校验</span>' : '<span class="asm-pending-badge">' + (w.origin === 'manual' ? '手动录入' : '待核对') + '</span>') +
-      '</div><div class="asm-wrong-status-wrap"><span class="asm-status-pill ' + (mastered ? 'mastered' : 'review') + '">' + (mastered ? '✓ 已掌握' : '● 待复习') + '</span>' +
+      '</div><div class="asm-wrong-status-wrap"><span class="asm-status-pill ' + (mastered ? 'mastered' : 'review') + '">' + mPillTxt + '</span>' +
       '<span class="asm-wrong-count-pill" title="累计答错次数">错 ' + esc(w.wrongCount || 1) + ' 次</span></div></div>' +
       '<h3 class="asm-wrong-stem">' + esc(w.stem || '') + '</h3>' +
       '<div class="asm-wrong-answer-row"><span class="asm-wrong-answer-chip">' + (w.verified ? '标准答案' : '参考答案') + '：<b>' + esc(answer) + '</b></span>' +
       '<span class="asm-wrong-my-chip">我的答案：' + esc(w.myAnswerLabel || '未记录') + '</span>' +
       '<span class="asm-wrong-source">来源：' + esc(source) + (w.sourceNo != null ? ' · 第 ' + esc(w.sourceNo) + ' 题' : '') + '</span></div>' +
       (tagsHtml ? '<div class="asm-tags">' + tagsHtml + '</div>' : '') +
+      masteryBox +
       '<div class="asm-star-row"><span class="asm-star-label">重要度</span><div class="asm-star-group" role="group" aria-label="错题重要度（0~5 星，越高越重要）">' + starButtons + '</div>' +
       '<span class="asm-star-value">' + stars + ' 星 · ' + esc(STAR_LABELS[stars] || '待评估') + '</span></div>' +
       '<div class="asm-wrong-actions-row">' +
       '<button type="button" class="btn btn-sm btn-primary" data-wrong-action="redo">♻ 重做</button>' +
       '<button type="button" class="btn btn-sm" data-wrong-action="toggle-detail" aria-expanded="false">查看解析</button>' +
+      '<button type="button" class="btn btn-sm" data-wrong-action="variant">🧬 举一反三</button>' +
+      '<button type="button" class="btn btn-sm" data-wrong-action="source">🎬 课堂出处</button>' +
+      '<button type="button" class="btn btn-sm" data-wrong-action="to-note">📝 复盘笔记</button>' +
       '<button type="button" class="btn btn-sm" data-wrong-action="resources">📚 查资料</button>' +
       '<button type="button" class="btn btn-sm btn-ghost" data-wrong-action="search-same">AI 搜题讲解</button>' +
       '<button type="button" class="btn btn-sm btn-ghost" data-wrong-action="toggle-status">' + (mastered ? '重新加入待复习' : '标记已掌握') + '</button>' +
       '<button type="button" class="btn btn-sm btn-ghost asm-danger" data-wrong-action="delete">删除</button>' +
       '</div>' +
+      '<div class="asm-wrong-plus-slot"></div>' +
       '<div class="asm-wrong-detail hidden">' + renderWrongDetail(w) + '</div></article>';
   }
 
@@ -842,6 +999,14 @@
       return;
     }
     if (!item) return;
+    if (action === 'variant' || action === 'source' || action === 'to-note') {
+      if (window.CLAssessmentPlus && window.CLAssessmentPlus.handleWrongAction) {
+        window.CLAssessmentPlus.handleWrongAction(action, item, card);
+      } else {
+        CLUI.toast('扩展模块正在初始化，请稍后重试', 'error');
+      }
+      return;
+    }
     if (action === 'star') {
       var stars = Number(btn.getAttribute('data-stars'));
       if (!(stars >= 0 && stars <= 5) || item.stars === stars) return;
@@ -1397,10 +1562,45 @@
     bindSearchModule();
     bindResourceModal();
     var hash = (location.hash || '').replace('#', '');
-    if (['wrong', 'search'].indexOf(hash) >= 0) switchTab(hash, { updateHash: false, scroll: true });
+    var qpTab = new URLSearchParams(location.search).get('tab') || '';
+    var tabs = ['center', 'wrong', 'search', 'paper'];
+    var targetTab = tabs.indexOf(hash) >= 0 ? hash : (tabs.indexOf(qpTab) >= 0 ? qpTab : '');
+    if (targetTab) switchTab(targetTab, { updateHash: false, scroll: targetTab !== 'center' });
     loadOverview();
     loadWrong();
     window.addEventListener('cl-mode', function () { loadOverview(); loadWrong(); });
+    window.addEventListener('cl:overlay', syncOverlayClass);
+    window.addEventListener('hashchange', function () {
+      var h = (location.hash || '').replace('#', '');
+      var tabsList = ['center', 'wrong', 'search', 'paper'];
+      if (tabsList.indexOf(h) >= 0 && h !== S.activeTab) switchTab(h, { updateHash: false });
+      else if (!h && tabsList.indexOf(S.activeTab) > 0) switchTab('center', { updateHash: false });
+    });
+
+    // 桥接给 assessment-plus.js（组卷、变式练习、到期复习），复用本文件已验证的答题/判分界面
+    window.CLAssessmentBridge = {
+      launchQuiz: function (quiz) {
+        if (!quiz || !(quiz.questions || []).length) { CLUI.toast('没有可作答的题目', 'error'); return; }
+        S.quiz = quiz;
+        S.quizMode = quiz.mode || 'bank';
+        S.answers = {};
+        S.result = null;
+        switchTab('center');
+        $('asm-result-panel').classList.add('hidden'); clear($('asm-result-panel'));
+        renderQuiz();
+        scrollToNode($('asm-quiz-panel'));
+        CLUI.toast('已载入 ' + (quiz.questions || []).length + ' 道题' + (quiz.paperTitle ? '：《' + quiz.paperTitle + '》' : ''), 'ok');
+      },
+      startPracticeDirect: function (req) {
+        return CLApi.createAssessmentPractice(req).then(function (quiz) {
+          window.CLAssessmentBridge.launchQuiz(quiz);
+        }).catch(function (e) {
+          CLUI.toast(friendlyError(e), 'error');
+        });
+      },
+      switchTab: switchTab,
+      getWrongItems: function () { return S.wrong.items.slice(); }
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

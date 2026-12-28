@@ -395,6 +395,133 @@ CREATE TABLE IF NOT EXISTS class_task_submissions (
     completed_at TEXT,
     PRIMARY KEY (task_id, user_id)
 );
+-- 第三期：知识闪卡（独立沉淀、艾宾浩斯复习、课堂原句出处）
+CREATE TABLE IF NOT EXISTS flashcards (
+    card_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    lesson_id TEXT,
+    deck_key TEXT NOT NULL DEFAULT 'default',
+    material_hash TEXT NOT NULL DEFAULT '',
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    keywords_json TEXT NOT NULL DEFAULT '[]',
+    source_sentence_id TEXT,
+    source_quote TEXT NOT NULL DEFAULT '',
+    source_start_ms INTEGER,
+    category TEXT NOT NULL DEFAULT '',
+    subcategory TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    interval_stage INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    next_review_at TEXT,
+    last_reviewed_at TEXT,
+    reps INTEGER NOT NULL DEFAULT 0,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_flashcards_user_due ON flashcards(user_id, next_review_at);
+-- 统一复习事件流水（错题/闪卡作答与自评记录）
+CREATE TABLE IF NOT EXISTS review_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    target_kind TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    result TEXT NOT NULL,
+    rating INTEGER NOT NULL DEFAULT 0,
+    next_interval_days INTEGER NOT NULL DEFAULT 1,
+    next_review_at TEXT,
+    source TEXT NOT NULL DEFAULT 'practice',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_events_target ON review_events(user_id, target_kind, target_id, created_at);
+-- 判分分级明细（支持 AI 语义判分标记与人工改判持久化）
+CREATE TABLE IF NOT EXISTS quiz_item_grades (
+    quiz_id TEXT NOT NULL,
+    question_id TEXT NOT NULL,
+    correct INTEGER NOT NULL,
+    grading_mode TEXT NOT NULL DEFAULT 'deterministic',
+    ai_judged INTEGER NOT NULL DEFAULT 0,
+    user_answer_text TEXT NOT NULL DEFAULT '',
+    judge_note TEXT NOT NULL DEFAULT '',
+    overridden INTEGER NOT NULL DEFAULT 0,
+    override_reason TEXT NOT NULL DEFAULT '',
+    submission_id INTEGER NOT NULL DEFAULT 0,
+    wrong_id TEXT,
+    was_attempt INTEGER NOT NULL DEFAULT 0,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (quiz_id, question_id)
+);
+-- 学伴对话持久化（第四期）
+CREATE TABLE IF NOT EXISTS chat_messages (
+    msg_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    lesson_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    citations_json TEXT NOT NULL DEFAULT '[]',
+    steps_json TEXT NOT NULL DEFAULT '[]',
+    provider TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_lesson ON chat_messages(user_id, lesson_id, created_at);
+-- 我的笔记本（笔记独立对象、错题复盘笔记、发布到资源库；第四期）
+CREATE TABLE IF NOT EXISTS user_notes (
+    note_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    title TEXT NOT NULL,
+    content_md TEXT NOT NULL,
+    note_kind TEXT NOT NULL DEFAULT 'note',
+    lesson_id TEXT,
+    wrong_id TEXT,
+    category TEXT NOT NULL DEFAULT '计算机',
+    subcategory TEXT NOT NULL DEFAULT '',
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    resource_id TEXT,
+    status TEXT NOT NULL DEFAULT 'private',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_notes_user ON user_notes(user_id, updated_at);
+-- 举一反三变式题缓存与审核晋升记录（第四期；未经确认绝不进入标准题库）
+CREATE TABLE IF NOT EXISTS variant_questions (
+    variant_id TEXT PRIMARY KEY,
+    origin_wrong_id TEXT,
+    origin_question_id TEXT,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    stem TEXT NOT NULL,
+    options_json TEXT NOT NULL DEFAULT '[]',
+    answer_index INTEGER,
+    answer_indices_json TEXT NOT NULL DEFAULT '[]',
+    answer_text TEXT,
+    qtype TEXT NOT NULL DEFAULT 'single',
+    analysis TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '软件测试',
+    subcategory TEXT NOT NULL DEFAULT '测试基础',
+    difficulty TEXT NOT NULL DEFAULT '进阶',
+    verify_status TEXT NOT NULL DEFAULT 'bank',
+    verify_note TEXT NOT NULL DEFAULT '',
+    promoted_bank_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_variant_origin ON variant_questions(user_id, origin_question_id, origin_wrong_id);
+-- 均衡组卷 / A/B 平行卷（第四期）
+CREATE TABLE IF NOT EXISTS exam_papers (
+    paper_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL DEFAULT 'u_demo',
+    title TEXT NOT NULL,
+    group_label TEXT NOT NULL DEFAULT 'A',
+    pair_group_id TEXT,
+    config_json TEXT NOT NULL DEFAULT '{}',
+    items_json TEXT NOT NULL DEFAULT '[]',
+    total_score REAL NOT NULL DEFAULT 100,
+    question_count INTEGER NOT NULL DEFAULT 0,
+    class_id TEXT,
+    class_task_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_exam_papers_user ON exam_papers(user_id, created_at);
 """
 
 
@@ -467,11 +594,42 @@ def init_db():
             ("resources", "subject", "TEXT NOT NULL DEFAULT ''"),
             ("resources", "course", "TEXT NOT NULL DEFAULT ''"),
             ("resources", "teach_stage", "TEXT NOT NULL DEFAULT ''"),
+            # P6a/P6b/P3/P4/P5：错题掌握度/艾宾浩斯/课堂出处、题库多选与受控来源、判分明细、试卷任务
+            ("wrong_questions", "mastery_prob", "REAL NOT NULL DEFAULT 0"),
+            ("wrong_questions", "mastery_state", "TEXT NOT NULL DEFAULT 'new'"),
+            ("wrong_questions", "attempts_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("wrong_questions", "correct_attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("wrong_questions", "correct_streak", "INTEGER NOT NULL DEFAULT 0"),
+            ("wrong_questions", "review_stage", "INTEGER NOT NULL DEFAULT 0"),
+            ("wrong_questions", "next_review_at", "TEXT"),
+            ("wrong_questions", "last_reviewed_at", "TEXT"),
+            ("wrong_questions", "mastery_overridden", "INTEGER NOT NULL DEFAULT 0"),
+            ("wrong_questions", "my_choices_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("wrong_questions", "answer_indices_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("wrong_questions", "lesson_id", "TEXT"),
+            ("wrong_questions", "source_sentence_id", "TEXT"),
+            ("wrong_questions", "source_start_ms", "INTEGER"),
+            ("wrong_questions", "source_page_no", "INTEGER"),
+            ("question_bank", "answer_indices_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("question_bank", "origin_kind", "TEXT NOT NULL DEFAULT 'seed'"),
+            ("question_bank", "ref_source", "TEXT"),
+            ("wrong_questions", "recent_results_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("quiz_answers", "per_question_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("quiz_item_grades", "wrong_id", "TEXT"),
+            ("quiz_item_grades", "was_attempt", "INTEGER NOT NULL DEFAULT 0"),
+            ("quiz_item_grades", "payload_json", "TEXT NOT NULL DEFAULT '{}'"),
+            ("class_tasks", "paper_id", "TEXT"),
         ]
         for table, col, ddl in migrations:
             cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
             if col not in cols:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+        # 旧数据平滑迁移：原 mastered 与掌握状态一致；未排期错题默认可立即复习
+        conn.execute("UPDATE wrong_questions SET mastery_state='mastered' "
+                     "WHERE status='mastered' AND mastery_state!='mastered'")
+        conn.execute("UPDATE wrong_questions SET next_review_at=COALESCE(created_at, updated_at) "
+                     "WHERE next_review_at IS NULL")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_wrong_next_review ON wrong_questions(user_id, next_review_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_quizzes_user ON quizzes(user_id, created_at)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_wrong_questions_user "
                      "ON wrong_questions(user_id, status, stars, updated_at)")

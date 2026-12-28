@@ -67,6 +67,7 @@ class TaskCreate(BaseModel):
     description: Optional[str] = None
     resourceId: Optional[str] = None
     dueAt: Optional[str] = None
+    paperId: Optional[str] = None
 
 
 class TaskComplete(BaseModel):

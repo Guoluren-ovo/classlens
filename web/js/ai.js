@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var lessonId = CLUI.qs('lessonId');
+  var lessonId = CLUI.qs('lessonId') || CLUI.qs('id');
 
   function badge(provider) {
     var isReal = provider === 'dashscope';
@@ -318,6 +318,102 @@
       })
     ]));
     setChatSuggestions(null);
+    window.CLLoadBriefAgain = function () { loadBrief(true); };
+    setupChatPersistenceUI(log);
+  }
+
+  /* ---------- 学伴对话持久化：历史回读 / 沉淀为笔记（可存入我的资料）/ 清空 ---------- */
+  function setupChatPersistenceUI(log) {
+    if (!lessonId || !$('ai-chat-form') || $('ai-chat-toolbar')) return;
+    var toolbar = CLUI.el('div', { class: 'row cl-no-print', id: 'ai-chat-toolbar' });
+    toolbar.style.marginBottom = '8px';
+    var saveBtn = CLUI.el('button', { class: 'btn btn-sm', type: 'button', id: 'ai-chat-save-note-btn', text: '📒 沉淀问答为笔记' });
+    var clearBtn = CLUI.el('button', { class: 'btn btn-sm', type: 'button', id: 'ai-chat-clear-btn', text: '🗑 清空记录' });
+    toolbar.appendChild(saveBtn);
+    toolbar.appendChild(clearBtn);
+    var slot = CLUI.el('div', { id: 'ai-chat-note-slot' });
+    log.parentNode.insertBefore(toolbar, log);
+    log.parentNode.insertBefore(slot, log.nextSibling);
+
+    if (CLApi.getChatHistory) {
+      CLApi.getChatHistory(lessonId).then(function (res) {
+        var items = (res && res.items) || [];
+        if (!items.length) return;
+        log.appendChild(CLUI.el('div', { class: 'muted', style: 'font-size:11px;text-align:center;margin:6px 0', text: '—— 以下为已保存的历史对话（最近 ' + items.length + ' 条）——' }));
+        items.slice(-24).forEach(function (it) {
+          if (it.role === 'user') {
+            appendUser(it.content);
+            chatHistory.push({ role: 'user', content: it.content });
+          } else {
+            appendAssistant({ answer: it.content || '', citationDetails: it.citationDetails || [], followups: [] });
+            chatHistory.push({ role: 'assistant', content: it.content || '' });
+          }
+        });
+        chatHistory = chatHistory.slice(-12);
+      }).catch(function () { /* 历史拉取失败不阻塞新对话 */ });
+    }
+
+    var clearArmed = false, clearTimer = null;
+    clearBtn.addEventListener('click', function () {
+      if (!clearArmed) {
+        clearArmed = true;
+        clearBtn.textContent = '⚠ 再点一次确认清空';
+        clearTimer = setTimeout(function () { clearArmed = false; clearBtn.textContent = '🗑 清空记录'; }, 4000);
+        return;
+      }
+      clearTimeout(clearTimer);
+      clearArmed = false;
+      clearBtn.textContent = '🗑 清空记录';
+      CLApi.clearChatHistory(lessonId).then(function () {
+        log.innerHTML = '';
+        chatHistory = [];
+        appendAssistant({ answer: '历史对话已清空。接下来可以重新向我提问本课的知识点，我会依据课堂原句作答。', citationDetails: [], followups: ['这节课讲了哪些重点？', '本课有哪些易错点？'] });
+        slot.innerHTML = '';
+        CLUI.toast('本课问答历史已清空', 'ok');
+      }).catch(function (e) { CLUI.toast('清空失败：' + ((e && e.message) || e), 'err'); });
+    });
+
+    saveBtn.addEventListener('click', function () {
+      saveBtn.disabled = true;
+      var oldTxt = saveBtn.textContent;
+      saveBtn.textContent = '正在整理笔记…';
+      CLApi.saveChatAsNote(lessonId, {}).then(function (note) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = oldTxt;
+        if (!note || !note.noteId) {
+          CLUI.toast('本课还没有可沉淀的问答记录，先和学伴聊两句再保存吧', 'warn');
+          return;
+        }
+        slot.innerHTML = '';
+        var box = CLUI.el('div', { class: 'cl-wrong-extra-panel', id: 'ai-chat-note-card' });
+        box.appendChild(CLUI.el('div', { style: 'font-weight:700;margin-bottom:4px', text: '✓ 已沉淀到笔记本：《' + note.title + '》' }));
+        box.appendChild(CLUI.el('div', { class: 'cl-hint-text', text: '笔记已作为独立资产保存在「我的笔记本」，可继续编辑、关联标签，或一键存入资源库「我的资料」。' }));
+        var r = CLUI.el('div', { class: 'row' });
+        r.style.marginTop = '8px';
+        r.appendChild(CLUI.el('a', { class: 'btn btn-sm btn-primary', href: 'notes.html?noteId=' + encodeURIComponent(note.noteId), text: '打开笔记本查看 →' }));
+        var pubBtn = CLUI.el('button', { class: 'btn btn-sm', type: 'button', text: '存入我的资料' });
+        pubBtn.addEventListener('click', function () {
+          pubBtn.disabled = true;
+          CLApi.publishUserNote(note.noteId, false).then(function (pr) {
+            pubBtn.disabled = false;
+            var ok = pr && pr.note && pr.note.resourceId || (pr && pr.resourceId);
+            pubBtn.textContent = ok ? '✓ 已存入我的资料' : '已提交';
+            if (ok) pubBtn.disabled = true;
+            CLUI.toast('已生成 Markdown 文件并存入资源库「我的资料」', 'ok');
+          }).catch(function (e) {
+            pubBtn.disabled = false;
+            CLUI.toast('存入我的资料失败：' + ((e && e.message) || e), 'err');
+          });
+        });
+        r.appendChild(pubBtn);
+        box.appendChild(r);
+        slot.appendChild(box);
+      }).catch(function (e) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = oldTxt;
+        CLUI.toast('沉淀失败：' + ((e && e.message) || e), 'err');
+      });
+    });
   }
 
   /* ================= 课时页：提示阶梯（随堂自测 / 结业测试 答错后逐级求助） ================= */

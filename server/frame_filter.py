@@ -187,15 +187,78 @@ def crop_frame(png_path: Path, bbox: list[float] | None, pad: float = 0.025) -> 
         return False
 
 
+def _merge_intervals(intervals: list[dict], tol_ms: int = 500) -> list[dict]:
+    """按起点排序并合并相互重叠或紧邻的时段。"""
+    ordered = sorted(
+        [dict(x) for x in intervals if int(x["t1Ms"]) > int(x["t0Ms"])],
+        key=lambda x: (int(x["t0Ms"]), int(x["t1Ms"])))
+    out: list[dict] = []
+    for iv in ordered:
+        if out and int(iv["t0Ms"]) <= int(out[-1]["t1Ms"]) + tol_ms:
+            if int(iv["t1Ms"]) > int(out[-1]["t1Ms"]):
+                out[-1]["t1Ms"] = int(iv["t1Ms"])
+            if iv.get("reason") and iv["reason"] not in out[-1].get("reason", ""):
+                out[-1]["reason"] = (out[-1].get("reason") or iv["reason"])
+        else:
+            out.append({"t0Ms": int(iv["t0Ms"]), "t1Ms": int(iv["t1Ms"]),
+                        "reason": str(iv.get("reason") or "非教学画面已剔除")})
+    return out
+
+
+def _subtract_intervals(base: list[dict], cuts: list[tuple[int, int]]) -> list[dict]:
+    """从 base 时段里挖去 cuts 覆盖的部分（保证间隙不与保留页原始区间重叠）。"""
+    cur = [dict(b) for b in base]
+    for c0, c1 in cuts:
+        if c1 <= c0:
+            continue
+        nxt = []
+        for b in cur:
+            b0, b1 = int(b["t0Ms"]), int(b["t1Ms"])
+            if c1 <= b0 or c0 >= b1:
+                nxt.append(b)
+                continue
+            if b0 < c0:
+                left = dict(b)
+                left["t1Ms"] = int(c0)
+                nxt.append(left)
+            if c1 < b1:
+                right = dict(b)
+                right["t0Ms"] = int(c1)
+                nxt.append(right)
+        cur = nxt
+    return cur
+
+
+def compute_non_teaching_gaps(non_teaching_drops: list[dict], kept: list[dict],
+                              min_gap_ms: int) -> list[dict]:
+    """由非教学剔除帧合并出非课件间隙；挖掉保留页原始画面区间，且过滤过短闪切。"""
+    merged = _merge_intervals(non_teaching_drops)
+    cuts = [(int(k["frame"].get("t0Ms") or 0),
+             int(k["frame"].get("t1Ms") or k["frame"].get("t0Ms") or 0))
+            for k in kept]
+    carved = _subtract_intervals(merged, cuts)
+    out = []
+    for g in sorted(carved, key=lambda x: int(x["t0Ms"])):
+        if int(g["t1Ms"]) - int(g["t0Ms"]) >= max(0, int(min_gap_ms)):
+            out.append({"t0Ms": int(g["t0Ms"]), "t1Ms": int(g["t1Ms"]),
+                        "reason": "非教学画面已剔除，该时段语音不并入前页课件"})
+    return out
+
+
 def filter_frames(entries: list[dict], *, provider: str, duration_ms: int = 0,
-                  ocr_enabled: bool = True) -> dict:
+                  ocr_enabled: bool = True, pre_drop: dict | None = None,
+                  min_gap_ms: int | None = None) -> dict:
     """entries=[{"frame": frame dict(image), "ocr": ocr dict}]。
 
-    → {"kept": [entry + relevance/category/cropped/cropBBox], "dropped": [...],
-       "total": n, "keptCount": k, "cropped": c, "fallback": bool}
+    pre_drop: 可选 {entry下标: {"reason": str, "nonTeaching": bool}}，用于两级 OCR
+    在进入 VL/语义去重前预先剔除本地判非课程或非规范代表帧的画面。其中 nonTeaching=True
+    的时段计入非课件间隙（gaps），重复合并帧不形成间隙。
+
+    → {"kept": [...], "dropped": [...], "gaps": [{"t0Ms","t1Ms","reason"}], ...}
     会就地删除被剔除帧的文件、裁切保留帧的文件、重算保留帧时间区间。
     """
     total = len(entries)
+    gaps: list[dict] = []
     if not entries or provider == "mock" or not ocr_enabled:
         kept = []
         for e in entries:
@@ -208,16 +271,30 @@ def filter_frames(entries: list[dict], *, provider: str, duration_ms: int = 0,
                 "category": ocr.get("category") or "",
                 "cropped": False, "cropBBox": None,
             })
-        _retime(kept, duration_ms)
-        return {"kept": kept, "dropped": [], "total": total,
+        _retime(kept, duration_ms, gaps)
+        return {"kept": kept, "dropped": [], "gaps": gaps, "total": total,
                 "keptCount": len(kept), "cropped": 0, "fallback": False}
 
+    pre_drop = pre_drop or {}
     decisions: list[dict] = []
     dropped: list[dict] = []
-    for e in entries:
+    non_teaching_raw: list[dict] = []
+    for idx, e in enumerate(entries):
         fr = e["frame"]
         ocr = e.get("ocr") or {}
-        keep, reason, score = assess_keep(ocr, provider)
+        if idx in pre_drop:
+            pd = pre_drop[idx] or {}
+            reason = str(pd.get("reason") or "两级OCR粗筛剔除")
+            score = float(ocr.get("confidence") or 0.0) * 0.5
+            keep = False
+            if pd.get("nonTeaching"):
+                non_teaching_raw.append({"t0Ms": fr["t0Ms"], "t1Ms": fr["t1Ms"],
+                                         "reason": reason})
+        else:
+            keep, reason, score = assess_keep(ocr, provider)
+            if not keep:
+                non_teaching_raw.append({"t0Ms": fr["t0Ms"], "t1Ms": fr["t1Ms"],
+                                         "reason": reason or "与教学无关"})
         item = {
             "frame": fr, "ocr": ocr, "keep": keep, "reason": reason, "score": score,
             "lines": _line_set(str(ocr.get("text") or "")),
@@ -247,11 +324,16 @@ def filter_frames(entries: list[dict], *, provider: str, duration_ms: int = 0,
     fallback = False
     if not kept and decisions:
         # 兜底：全部被剔除时保留得分最高的一帧，避免零页导致后续流程崩（诚实标注低相关）
-        best = max(decisions, key=lambda d: d["score"])
+        # 注意：两级粗筛判为「非教学且非重复」的 pre_drop 帧不参与兜底恢复，防止聊天页被救回当课件。
+        pool_rest = [d for i, d in enumerate(decisions)
+                     if i not in pre_drop or not (pre_drop[i] or {}).get("nonTeaching")]
+        best = max(pool_rest or decisions, key=lambda d: d["score"])
         best["keep"] = True
         best["fallback"] = True
         kept = [best]
         dropped = [d for d in dropped if d["pageId"] != best["frame"]["pageId"]]
+        non_teaching_raw = [n for n in non_teaching_raw
+                            if not (int(n["t0Ms"]) <= int(best["frame"]["t0Ms"]) <= int(n["t1Ms"]))]
         fallback = True
 
     # 保持时间顺序
@@ -278,7 +360,10 @@ def filter_frames(entries: list[dict], *, provider: str, duration_ms: int = 0,
         if d.get("cropBBox") and crop_frame(Path(fr["framePath"]), d["cropBBox"]):
             d["cropped"] = True
             cropped_n += 1
-    _retime(kept, duration_ms)
+    gap_min = int(getattr(config, "NON_TEACHING_GAP_MIN_MS", 3000)
+                  if min_gap_ms is None else min_gap_ms)
+    gaps = compute_non_teaching_gaps(non_teaching_raw, kept, gap_min)
+    _retime(kept, duration_ms, gaps)
 
     # 清理被剔除帧文件
     dropped_ids = {d["pageId"] for d in dropped}
@@ -294,13 +379,14 @@ def filter_frames(entries: list[dict], *, provider: str, duration_ms: int = 0,
                 except OSError:
                     pass
 
-    return {"kept": kept, "dropped": dropped, "total": total,
+    return {"kept": kept, "dropped": dropped, "gaps": gaps, "total": total,
             "keptCount": len(kept), "cropped": cropped_n, "fallback": fallback}
 
 
-def _retime(kept: list[dict], duration_ms: int) -> None:
-    """保留帧的 t1Ms 延伸到下一保留帧 t0Ms（末帧到课时结束），避免 0 秒页。"""
+def _retime(kept: list[dict], duration_ms: int, gaps: list[dict] | None = None) -> None:
+    """保留帧 t1Ms 延伸至下一保留帧 t0Ms，但在非课件间隙起点处收束，绝不跨过间隙填缝。"""
     n = len(kept)
+    sorted_gaps = sorted(gaps or [], key=lambda g: int(g["t0Ms"]))
     for i, d in enumerate(kept):
         fr = d["frame"]
         t0 = int(fr.get("t0Ms") or 0)
@@ -309,6 +395,10 @@ def _retime(kept: list[dict], duration_ms: int) -> None:
             t1 = nxt if nxt > t0 else int(fr.get("t1Ms") or t0)
         else:
             t1 = max(int(fr.get("t1Ms") or 0), int(duration_ms or 0))
-            if t1 <= t0:
-                t1 = t0 + 1000
+        for g in sorted_gaps:
+            g0 = int(g["t0Ms"])
+            if t0 < g0 < t1:
+                t1 = g0
+        if t1 <= t0:
+            t1 = t0 + 1000
         fr["t1Ms"] = t1

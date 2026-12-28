@@ -21,7 +21,6 @@ import pytest
 import test_contract as base
 from test_contract import (assert_error, assert_schema, client, new_id,  # noqa: F401
                            resp_schema, upload, wait_status, wav_bytes)
-
 from server import config  # noqa: E402
 
 API = "/api/v1"
@@ -328,8 +327,9 @@ def test_deck_not_ready_409(client, video_lesson, monkeypatch):
     assert "outline" not in g.json()
 
 
-def test_consent_false_downgrades_cloud_ocr(client, monkeypatch):
-    # OCR_PROVIDER=dashscope-vl 但 consentCloud=false → 自动降级 mock＋badge＋审计
+def test_consent_false_uses_local_ocr_not_mock(client, monkeypatch):
+    # P1 新口径：OCR_PROVIDER=dashscope-vl 但 consentCloud=false → 使用本地离线 OCR，绝不回退 MockOCR 模板假词
+    from server import ai as ai_mod
     monkeypatch.setattr(config, "OCR_PROVIDER", "dashscope-vl")
     lid = new_id("ls")
     asset = upload_video(client, lid)
@@ -337,10 +337,15 @@ def test_consent_false_downgrades_cloud_ocr(client, monkeypatch):
                     options={"consentCloud": False})
     wait_status(client, job["jobId"], timeout=120.0)
     result = result_of(client, lid)
-    assert result["ocrProvider"] == "mock"
+    assert result["ocrProvider"] == "local-rapidocr", result["ocrProvider"]
     assert result["visualPages"]
+    mock_canned = ai_mod.MockOCR().ocr("", "slide", 1)["text"]
+    mock_canned_b = ai_mod.MockOCR().ocr("", "board", 2)["text"]
     for vp in result["visualPages"]:
-        assert "mock-ocr" in vp["badges"]
+        assert "mock-ocr" not in vp["badges"], "consent=false 不得打 mock-ocr 徽章"
+        assert "local-ocr" in vp["badges"] or "ocr-unavailable" in vp["badges"]
+        assert vp.get("ocrText") not in (mock_canned, mock_canned_b), \
+            "consent=false 不得返回 MockOCR 模板罐头文本（应真实识别画面）"
     conn = sqlite3.connect(config.DB_PATH)
     try:
         row = conn.execute("SELECT consent_cloud FROM jobs WHERE job_id=?",

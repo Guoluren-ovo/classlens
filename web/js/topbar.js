@@ -182,6 +182,11 @@
       stat('积分', points, 'avatar-points'),
       stat('连续签到', streak + ' 天', 'avatar-streak')
     ]));
+    card.appendChild(el('div', { class: 'avatar-grid cl-quick-grid' }, [
+      el('a', { class: 'avatar-entry', id: 'avatar-entry-notes', href: 'notes.html', text: '📓 我的笔记本' }),
+      el('a', { class: 'avatar-entry', id: 'avatar-entry-paper', href: 'assessment.html#paper', text: '🗂️ 智能组卷' }),
+      el('a', { class: 'avatar-entry', id: 'avatar-entry-review', href: 'assessment.html#wrong', text: '📅 错题复习' })
+    ]));
 
     if (logged) {
       card.appendChild(el('div', { class: 'avatar-grid' }, [

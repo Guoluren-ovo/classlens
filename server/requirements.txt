@@ -15,3 +15,6 @@ python-pptx==1.0.2
 # v0.4.0-draft 视频链：imageio-ffmpeg 自带 ffmpeg 可执行（免系统安装）；Pillow 用于 dhash 去重/帧分类/板书二值化
 imageio-ffmpeg==0.8.2
 Pillow==13.0.0
+# 本地离线 OCR（两级 OCR 本地粗筛、未授权云时真实识别与题目截图离线识别；CPU 运行免下载权重）
+rapidocr_onnxruntime==1.4.4
+onnxruntime==1.32.0

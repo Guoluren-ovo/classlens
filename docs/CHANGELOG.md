@@ -2,6 +2,15 @@
 
 约定：12/16 契约冻结（v0.2.1）后，任何接口变更须双人同意并在此记一行（日期｜范围｜变更｜理由/证据）；冻结前的语义变更同样记录。证据用仓库相对路径。
 
+## 2026-12-28（v1.0.0）
+
+- contract＋server＋web｜契约版本升级 `v0.2.1` → `v1.0.0`（`/healthz` `contract=1.0.0`，`docs/contract/openapi.yaml` `1.0.0`）｜版本口径说明：v0.2.1 的冻结约定为当时双人开发纪律；本次经项目负责人（用户）明确指令进行 P1–P6 整体能力升级与全局 UI 美化，统一升级主版本号至 `1.0.0`。新增/扩展接口全部登记于 `docs/contract/openapi.yaml` 并有契约测试覆盖（144 passed）。证据：`docs/reports/2026-12-28-p1-p6-optimization-report.md`。
+- server（P1/P2）｜两级 OCR 与非课件间隙保护｜新增 `server/ocr_local.py`（本地 RapidOCR 离线识别，免下载权重），`config.py`/`frame_filter.py`/`pipeline.py` 支持 `TWO_STAGE_OCR=1` 本地粗筛去重＋规范页云 VL 精识；`consentCloud=false` 强制本地 RapidOCR 不上传云端；多源时间轴对齐偏移冲突检测与非课件间隙 `gap` 保护、真实置信度披露。
+- server＋tools（P3）｜机械证据审计｜新增 `server/audit_lib.py`/`audit.py` 与 CLI `tools/audit_note.py`：逐条检查笔记/速览/自测/闪卡是否有原句或画面证据支撑，未命中判 error（退出码 2），词面弱关联判 warning 单独披露，支持 Markdown/JSON 报告导出与网页审计弹窗。
+- server＋web（P4）｜同源学习包与艾宾浩斯闪卡｜新增 `server/pack.py`：速览/自测/笔记/闪卡按同一素材指纹同步生成与失效，闪卡支持艾宾浩斯 1/2/4/7/15/30 天复习排程、原句逐字回填与定位跳转。
+- server＋web（P5）｜笔记独立资产化｜新增 `server/vault.py`/`vault_lib.py` 与独立页面 `web/notes.html`（`web/js/notes.js`）：学伴问答一键沉淀笔记（`Q1：`/`A1：` 结构）、Markdown 编辑/标签/全文检索/置顶、个人私有与「我的资料」发布幂等同步及公共发布、账号间越权隔离。
+- server＋web（P6a/b/c）｜分级判分、掌握度建模、举一反三与平行卷｜新增 `server/grading.py`/`mastery.py`（重构 `assessment.py`/`assessment_lib.py`）：客观题（单选/多选/判断/精确填空）纯本地确定性判分不调 AI 且不影响 0~5 星重要度，开放题/非精确填空 AI 语义核验或转人工待确认，改判幂等；掌握概率由做题历史驱动（默认阈值 0.75，`new/learning/mastered`）；个人错题与共享题库隔离，举一反三「题库优先＋AI 生成/交叉核验/人工确认晋升」双轨；受控题库导入未确认题禁止自动判分（422）；智能组卷与 A/B 平行卷（零重合、按分值判分、学生卷与解析卷分离打印、可发布班级任务）；错题课堂原句溯源与一键生成复盘笔记。在线验收补丁：登录用户对课内共享自动自测提交时物化个人副本（修 403 误判，私人 quiz 仍 403）；`_ensure_auto_quiz` 只匹配系统共享自测不误删手动 quiz；`ai.py` 学伴兼容模型把 `answer` 返回为字符串数组的情况（拼接多行要点，仍走原实体与引用过滤）并忽略非字符串引用元素。
+- web｜全局 UI 美化｜新增 `web/css/enhance.css`、`web/js/lesson-pack.js`、`web/js/assessment-plus.js` 等：参考开源学习/笔记产品设计语言（卡片层级、侧栏工作台、胶囊徽标、空态引导、暗色主题、390 移动端适配），不改变原 `--cl-*` 设计 token 与顶栏 6 项导航契约。证据：`docs/reports/ui-upgrade-v10-shots/`。
 ## 2026-12-21
 
 - server｜funasr 常驻 worker＋启动预热｜server/asr.py FunASR 以 `--serve` 常驻（stdin/stdout 逐行 JSON），stderr 抽干线程防 64KB 管道死锁，进程死亡自动回退一次性子进程，FUNASR_SERVE=0 强制回退；server/app.py 启动时 ASR_PROVIDER=funasr 后台预热（FUNASR_PREWARM=0 关）｜冷启动 25–28s 若每任务都付会顶穿 ≤40s 预算；实测 617.1s 演练音温推理 29.1–30.0s（RTF≈0.047–0.049）在预算内。证据：docs/reports/2026-12-21-asr-bench-rehearsal.md。契约 v0.2.1 未改。

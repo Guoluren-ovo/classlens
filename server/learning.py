@@ -139,19 +139,24 @@ def _weak_points(conn, limit: int = 5) -> tuple[list[dict], int]:
     """跨测验统计「最近一次仍答错」的题（复合键 quizId:questionId），返回 (前 N 条, 总数)。"""
     last: dict[str, dict] = {}
     rows = conn.execute(
-        "SELECT qa.quiz_id, qa.answers_json, q.questions_json, q.lesson_id "
+        "SELECT qa.quiz_id, qa.answers_json, qa.per_question_json, q.questions_json, q.lesson_id "
         "FROM quiz_answers qa JOIN quizzes q ON q.quiz_id=qa.quiz_id "
         "ORDER BY qa.created_at, qa.id").fetchall()
     for r in rows:
         qs = {q["id"]: q for q in storage.loads(r["questions_json"])}
+        cols = set(r.keys())
+        per_list = storage.loads(r["per_question_json"], []) if "per_question_json" in cols and r["per_question_json"] else []
+        per_map = {p["questionId"]: p for p in per_list if isinstance(p, dict) and p.get("questionId")}
         for a in storage.loads(r["answers_json"]):
             q = qs.get(a["questionId"])
             if q is None:
                 continue
             key = f"{r['quiz_id']}:{a['questionId']}"
+            ok_val = bool(per_map[a["questionId"]].get("correct")) if a["questionId"] in per_map else (
+                a.get("choice") is not None and a.get("choice") == q.get("answerIndex"))
             last[key] = {"key": key, "lessonId": r["lesson_id"], "quizId": r["quiz_id"],
                          "questionId": a["questionId"], "stem": q["stem"],
-                         "correct": a["choice"] == q["answerIndex"]}
+                         "correct": ok_val}
     weak = [v for v in last.values() if not v["correct"]]
     return weak[:limit], len(weak)
 
@@ -209,8 +214,14 @@ def _quiz_citations_valid(questions: list[dict], ctx: dict | None) -> bool:
             cited.append(by_pno[pno])
         if not cited:
             return False
-        if not any(ground.evidence_score(claim, c["text"]) >= ai_mod.CACHED_CITE_MIN_SCORE
-                   for c in cited):
+        # 与生成期 bind_claim_evidence 口径一致：题干/选项词面覆盖达标，
+        # 或题目携带的逐字原句 quote 真实出现在该被引块文本中（防止合法改写被误判 stale 反复重出）。
+        if not any(
+            ground.evidence_score(claim, c["text"]) >= ai_mod.CACHED_CITE_MIN_SCORE
+            or (str(q.get("quote") or "").strip()
+                and ground.quote_supported(str(q.get("quote") or "").strip(), c["text"]))
+            for c in cited
+        ):
             return False
     return True
 
@@ -254,6 +265,50 @@ def _quiz_cache_current(row, questions: list[dict], ctx: dict | None) -> bool:
     return True
 
 
+def _is_shared_auto_quiz(row) -> bool:
+    """课内系统生成的共享随堂自测（区别于用户手动创建的私人 quiz 或按用户物化的副本）。
+
+    特征：kind='practice'、非计划结业测验、归属公共演示用户（DEMO_USER_ID）且 meta 由 _ensure_auto_quiz 写入版本/指纹。
+    """
+    keys = row.keys() if hasattr(row, "keys") else []
+    if row["kind"] != "practice":
+        return False
+    if "plan_id" in keys and row["plan_id"]:
+        return False
+    uid = row["user_id"] if "user_id" in keys and row["user_id"] else storage.DEMO_USER_ID
+    if uid != storage.DEMO_USER_ID:
+        return False
+    meta = storage.loads(row["meta_json"], {}) if "meta_json" in keys else {}
+    return bool(isinstance(meta, dict) and (meta.get("version") or meta.get("fingerprint")))
+
+
+def _find_shared_auto_quiz(conn, lesson_id: str):
+    rows = conn.execute(
+        "SELECT * FROM quizzes WHERE lesson_id=? AND kind='practice' "
+        "ORDER BY created_at, rowid", (lesson_id,)).fetchall()
+    for r in rows:
+        if _is_shared_auto_quiz(r):
+            return r
+    return None
+
+
+def _materialize_user_quiz(conn, shared_row, user_id: str) -> str:
+    """为登录用户物化（或复用）一份共享自动自测的个人副本，作答、成绩与错题只归属该用户。"""
+    src_qid = shared_row["quiz_id"]
+    for r in conn.execute(
+            "SELECT quiz_id, meta_json FROM quizzes WHERE lesson_id=? AND user_id=? AND kind='practice' "
+            "ORDER BY created_at, rowid", (shared_row["lesson_id"], user_id)).fetchall():
+        m = storage.loads(r["meta_json"], {})
+        if isinstance(m, dict) and m.get("sharedFrom") == src_qid:
+            return r["quiz_id"]
+    meta = storage.loads(shared_row["meta_json"], {}) or {}
+    meta = dict(meta, sharedFrom=src_qid)
+    saved = _save_quiz(conn, shared_row["lesson_id"], storage.loads(shared_row["questions_json"], []),
+                       shared_row["provider"], kind="practice", plan_id=None,
+                       user_id=user_id, meta=meta)
+    return saved["quiz_id"]
+
+
 def _ensure_auto_quiz(lesson_id: str) -> str | None:
     """自动随堂自测：已有 practice 测验且版本/材料/事实/证据仍有效则复用；否则重出。
 
@@ -263,9 +318,7 @@ def _ensure_auto_quiz(lesson_id: str) -> str | None:
     - 已有作答历史的测验保留不删（不破坏用户记录），即使版本升级也不覆盖旧作答。
     LLM 调用放在数据库事务之外（SQLite 单写者，短事务）。"""
     with storage.db() as conn:
-        row = conn.execute(
-            "SELECT * FROM quizzes WHERE lesson_id=? AND kind='practice' "
-            "ORDER BY created_at, rowid LIMIT 1", (lesson_id,)).fetchone()
+        row = _find_shared_auto_quiz(conn, lesson_id)
         ctx = _lesson_ctx(conn, lesson_id)
         if row is not None:
             questions = storage.loads(row["questions_json"], [])
@@ -311,10 +364,8 @@ def _ensure_auto_quiz(lesson_id: str) -> str | None:
                 if ev.get("pageNo") is not None:
                     q["pageNo"] = ev["pageNo"]
     with storage.db() as conn:
-        row = conn.execute(
-            "SELECT quiz_id FROM quizzes WHERE lesson_id=? AND kind='practice' "
-            "ORDER BY created_at, rowid LIMIT 1", (lesson_id,)).fetchone()
-        if row is not None:  # 并发生成去重：复用先落库的那份
+        row = _find_shared_auto_quiz(conn, lesson_id)
+        if row is not None:  # 并发生成去重：复用先落库的共享自动自测
             return row["quiz_id"]
         saved = _save_quiz(conn, lesson_id, qs, provider_used, kind="practice", meta=meta)
         return saved["quiz_id"]
@@ -532,11 +583,18 @@ def create_quiz(lessonId: str, body: QuizRequest, request: Request):
 
 class AnswerItem(BaseModel):
     questionId: str
-    choice: int = Field(ge=0, le=3)
+    # 单选/判断用 choice（0 起始选项下标，按题目实际选项数校验）；多选用 choices；填空/简答用 text
+    choice: Optional[int] = Field(default=None, ge=0, le=9)
+    choices: Optional[list[int]] = Field(default=None, max_length=12)
+    text: Optional[str] = Field(default=None, max_length=8000)
 
 
 class QuizAnswersRequest(BaseModel):
     answers: list[AnswerItem]
+
+
+def _answer_sort_key_ok(q: dict) -> int:
+    return len(q.get("options") or []) or (2 if (q.get("type") or "single") == "judge" else 4)
 
 
 @router.post("/quizzes/{quizId}/answers")
@@ -550,45 +608,156 @@ def submit_answers(quizId: str, body: QuizAnswersRequest, request: Request):
         current_uid = auth_lib.user_id_for_request(conn, request)
         quiz_uid = row["user_id"] if "user_id" in row.keys() and row["user_id"] else storage.DEMO_USER_ID
         if quiz_uid != current_uid:
-            err(403, "QUIZ_FORBIDDEN", "无权提交其他账号的测验")
+            if _is_shared_auto_quiz(row):
+                # 课内共享自动自测：为当前登录用户物化个人副本后再判分，错题/掌握度仅归属当前用户
+                quizId = _materialize_user_quiz(conn, row, current_uid)
+                row = conn.execute("SELECT * FROM quizzes WHERE quiz_id=?", (quizId,)).fetchone()
+                quiz_uid = current_uid
+            else:
+                err(403, "QUIZ_FORBIDDEN", "无权提交其他账号的测验")
         questions = storage.loads(row["questions_json"])
         by_id = {q["id"]: q for q in questions}
         chosen: dict[str, int] = {}
+        sub_map: dict[str, AnswerItem] = {}
         for a in body.answers:
             if a.questionId not in by_id:
                 err(422, "INVALID_REQUEST", f"questionId {a.questionId} 不属于该测验")
-            if a.questionId in chosen:
+            if a.questionId in sub_map:
                 err(422, "INVALID_REQUEST", f"questionId {a.questionId} 重复作答")
-            chosen[a.questionId] = a.choice
+            sub_map[a.questionId] = a
+            q = by_id[a.questionId]
+            qtype = q.get("type") or "single"
+            opts_len = _answer_sort_key_ok(q)
+            if qtype in ("single", "judge"):
+                idx = a.choice if a.choice is not None else (
+                    a.choices[0] if isinstance(a.choices, list) and len(a.choices) == 1 else None)
+                if not isinstance(idx, int) or isinstance(idx, bool):
+                    err(422, "INVALID_REQUEST", f"题目 {a.questionId} 需提交 choice 选项下标")
+                if idx < 0 or idx >= opts_len or (qtype == "judge" and idx not in (0, 1)):
+                    err(422, "INVALID_REQUEST", f"choice {idx} 超出题目选项范围（共 {opts_len} 个选项）")
+                chosen[a.questionId] = idx
+            elif qtype == "multi":
+                raw = a.choices if a.choices is not None else (
+                    [a.choice] if a.choice is not None else None)
+                if not raw or not isinstance(raw, list):
+                    err(422, "INVALID_REQUEST", f"多选题 {a.questionId} 需通过 choices 提交所选选项")
+                for ci in raw:
+                    if not isinstance(ci, int) or isinstance(ci, bool) or ci < 0 or ci >= max(opts_len, 1):
+                        err(422, "INVALID_REQUEST", f"多选题 {a.questionId} 选项下标 {ci} 超出范围")
+            else:
+                if a.text is None:
+                    err(422, "INVALID_REQUEST", f"题目 {a.questionId} 为填空/主观题，需通过 text 提交作答内容")
+
+        from . import assessment_lib, grading as grading_mod
         per, score = [], 0
-        for q in questions:  # 未提交的题计错，判分以服务端答案为准
-            correct = q["id"] in chosen and chosen[q["id"]] == q["answerIndex"]
+        has_points = any(q.get("points") is not None for q in questions)
+        total_pts = 0.0
+        earned_pts = 0.0
+        graded_map: dict[str, dict] = {}
+        for q in questions:  # 未提交的题在总分中计错，但不自动塞入错题本
+            ans_idx = q.get("answerIndex") if isinstance(q.get("answerIndex"), int) and not isinstance(q.get("answerIndex"), bool) else -1
+            a = sub_map.get(q["id"])
+            if a is not None:
+                g = grading_mod.grade_answer(q, choice=a.choice, choices=a.choices, text=a.text, allow_ai=True)
+                graded_map[q["id"]] = g
+            else:
+                g = grading_mod.grade_answer(q, allow_ai=False)
+                g["judgeNote"] = "未作答"
+                g["userAnswerLabel"] = ""
+            correct = bool(g["correct"])
             score += int(correct)
+            q_pts = float(q.get("points") or 0) if q.get("points") is not None else 0.0
+            total_pts += q_pts
+            if correct:
+                earned_pts += q_pts
             per.append({"questionId": q["id"], "correct": correct,
-                        "answerIndex": q["answerIndex"], "analysis": q["analysis"],
-                        # 测评 v1：补充回显与错题本同步需要的题目快照（旧字段保持兼容）
+                        "answerIndex": ans_idx, "analysis": str(q.get("analysis") or ""),
+                        # 测评 v1 快照字段（旧字段保持兼容）
                         "stem": q.get("stem"), "options": q.get("options"),
                         "answerText": q.get("answerText"),
+                        "answerLabel": g.get("answerLabel") or "",
                         "bankQuestionId": q.get("bankQuestionId"),
                         "qtype": q.get("type") or "single",
                         "source": q.get("sourceName") or q.get("source"),
                         "sourceNo": q.get("sourceNo"),
                         "verified": bool(q.get("verified", False)),
                         "domain": q.get("domain"), "category": q.get("category"),
-                        "subcategory": q.get("subcategory"), "tags": q.get("tags") or []})
-        conn.execute(
-            "INSERT INTO quiz_answers(quiz_id, score, total, answers_json, created_at)"
-            " VALUES (?,?,?,?,?)",
-            (quizId, score, len(questions),
-             storage.dumps([a.model_dump() for a in body.answers]), storage.now_iso()))
-        # 测评 v1：答错自动进错题本、答对把已有错题标为已掌握（既有随堂测验同样生效）
+                        "subcategory": q.get("subcategory"), "tags": q.get("tags") or [],
+                        # 判分分级与溯源字段
+                        "gradingMode": g.get("gradingMode") or "deterministic",
+                        "aiJudged": bool(g.get("aiJudged")),
+                        "pendingReview": bool(g.get("pendingReview")),
+                        "judgeNote": str(g.get("judgeNote") or ""),
+                        "userAnswerLabel": str(g.get("userAnswerLabel") or ""),
+                        "answerIndices": list(q.get("answerIndices") or ([] if q.get("type") != "multi" else grading_mod.multi_answer_indices(q))),
+                        "submitted": a is not None,
+                        "wrongId": None})
+            if has_points:
+                per[-1]["points"] = q_pts
+                per[-1]["earnedPoints"] = round(q_pts if correct else 0.0, 1)
+        submitted_qids = {a.questionId for a in body.answers}
+        # 测评错题本与掌握度同步（答错自动收录、答对按掌握概率推进；重要度 stars 不变）
         try:
-            from . import assessment_lib
-            assessment_lib.sync_quiz_result(conn, quizId, questions, chosen, per, user_id=quiz_uid)
+            assessment_lib.sync_quiz_result(conn, quizId, questions, chosen, per, user_id=quiz_uid,
+                                            graded=graded_map, submitted_qids=submitted_qids)
         except Exception as exc:  # noqa: BLE001 —— 错题同步失败不影响判分主流程
             import logging
             logging.getLogger(__name__).warning("sync wrong questions failed: %s", exc)
-    return {"quizId": quizId, "score": score, "total": len(questions), "perQuestion": per}
+        raw_answers = []
+        for a in body.answers:
+            d = {"questionId": a.questionId, "choice": a.choice}
+            if a.choices is not None:
+                d["choices"] = a.choices
+            if a.text is not None:
+                d["text"] = a.text
+            raw_answers.append(d)
+        cols_info = {r["name"] for r in conn.execute("PRAGMA table_info(quiz_answers)")}
+        if "per_question_json" in cols_info:
+            conn.execute(
+                "INSERT INTO quiz_answers(quiz_id, score, total, answers_json, per_question_json, created_at)"
+                " VALUES (?,?,?,?,?,?)",
+                (quizId, score, len(questions), storage.dumps(raw_answers),
+                 storage.dumps(per), storage.now_iso()))
+        else:
+            conn.execute(
+                "INSERT INTO quiz_answers(quiz_id, score, total, answers_json, created_at)"
+                " VALUES (?,?,?,?,?)",
+                (quizId, score, len(questions), storage.dumps(raw_answers), storage.now_iso()))
+    out_res = {"quizId": quizId, "score": score, "total": len(questions), "perQuestion": per}
+    if has_points:
+        out_res["earnedPoints"] = round(earned_pts, 1)
+        out_res["totalPoints"] = round(total_pts, 1)
+    return out_res
+
+
+@router.get("/quizzes/{quizId}/result")
+def get_quiz_result(quizId: str, request: Request):
+    from . import assessment_lib
+    with storage.db() as conn:
+        uid = auth_lib.user_id_for_request(conn, request)
+        try:
+            return assessment_lib.get_latest_quiz_result(conn, quizId, user_id=uid)
+        except assessment_lib.AssessmentError as e:
+            err(e.status, e.code, e.message, **e.details)
+
+
+class RegradeRequest(BaseModel):
+    questionId: str
+    correct: bool
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.post("/quizzes/{quizId}/regrade")
+def regrade_quiz(quizId: str, body: RegradeRequest, request: Request):
+    """人工改判（申诉）：用于 AI 语义判分或开放题自评后纠正判分结果并回写掌握度。"""
+    from . import assessment_lib
+    with storage.db() as conn:
+        uid = auth_lib.user_id_for_request(conn, request)
+        try:
+            return assessment_lib.regrade_quiz_item(conn, quizId, body.questionId, bool(body.correct),
+                                                   body.reason or "", user_id=uid)
+        except assessment_lib.AssessmentError as e:
+            err(e.status, e.code, e.message, **e.details)
 
 
 # ---------- 学习计划 ----------
@@ -603,18 +772,21 @@ def _plan_candidates(conn, lesson_id: str) -> list[tuple[str, str, str]]:
     last_correct: dict[str, bool] = {}
     stems: dict[str, str] = {}
     rows = conn.execute(
-        "SELECT qa.quiz_id, qa.answers_json, qa.created_at, q.questions_json FROM quiz_answers qa "
+        "SELECT qa.quiz_id, qa.answers_json, qa.per_question_json, qa.created_at, q.questions_json FROM quiz_answers qa "
         "JOIN quizzes q ON q.quiz_id=qa.quiz_id WHERE q.lesson_id=? "
         "ORDER BY qa.created_at, qa.id", (lesson_id,)).fetchall()
     for r in rows:
         qs = {q["id"]: q for q in storage.loads(r["questions_json"])}
+        per_list = storage.loads(r["per_question_json"], []) if "per_question_json" in r.keys() and r["per_question_json"] else []
+        per_map = {p["questionId"]: p for p in per_list if isinstance(p, dict) and p.get("questionId")}
         for a in storage.loads(r["answers_json"]):
             q = qs.get(a["questionId"])
             if q is None:
                 continue
             # 题号 q_01 等仅在单个测验内唯一：跨测验须带 quizId 前缀，避免错题状态串号
             key = f"{r['quiz_id']}:{a['questionId']}"
-            last_correct[key] = a["choice"] == q["answerIndex"]
+            last_correct[key] = (bool(per_map[a["questionId"]].get("correct")) if a["questionId"] in per_map
+                                 else (a.get("choice") is not None and a.get("choice") == q.get("answerIndex")))
             stems[key] = q["stem"]
     for key, ok in last_correct.items():
         if not ok:
@@ -1097,8 +1269,13 @@ class LessonChatRequest(BaseModel):
 
 
 @router.post("/lessons/{lessonId}/chat")
-def lesson_chat(lessonId: str, body: LessonChatRequest):
-    """问答学伴：多轮追问，回答带课堂原句出处（citations/citationDetails）与追问建议。"""
+def lesson_chat(lessonId: str, body: LessonChatRequest, request: Request):
+    """问答学伴：多轮追问，回答带课堂原句出处（citations/citationDetails）与追问建议。
+
+    第四期起对话持久化到 `chat_messages`：前端未显式传 history 时自动从数据库读取最近多轮，
+    刷新页面或换设备不丢上下文；前端也可一键把问答沉淀进「我的笔记本」。
+    """
+    from . import vault_lib
     question = (body.question or "").strip()
     if not question:
         err(422, "INVALID_REQUEST", "question 不能为空")
@@ -1107,8 +1284,14 @@ def lesson_chat(lessonId: str, body: LessonChatRequest):
     history = [{"role": h.role, "content": (h.content or "").strip()}
                for h in (body.history or [])
                if h.role in ("user", "assistant") and (h.content or "").strip()][-6:]
+    uid = storage.DEMO_USER_ID
     with storage.db() as conn:
         _require_lesson(conn, lessonId)
+        uid = auth_lib.user_id_for_request(conn, request)
+        if not history:
+            saved_hist = vault_lib.load_chat_history(conn, lessonId, uid, limit=8)
+            history = [{"role": h["role"], "content": h["content"]}
+                       for h in saved_hist if h["role"] in ("user", "assistant")][-6:]
         ctx = _lesson_ctx(conn, lessonId)
         if ctx is None:
             err(404, "RESULT_NOT_FOUND", f"课时 {lessonId} 暂无已完成结果")
@@ -1118,11 +1301,15 @@ def lesson_chat(lessonId: str, body: LessonChatRequest):
     details = [{"sentenceId": sid, "text": sent_by_id[sid]["text"],
                 "startMs": sent_by_id[sid]["startMs"]}
                for sid in (res.get("citations") or []) if sid in sent_by_id]
+    prov_name = res.get("_provider", provider.name)
+    with storage.db() as conn:
+        vault_lib.save_chat_turn(conn, lessonId, uid, question, res["answer"],
+                                 [d["sentenceId"] for d in details], prov_name)
     return {"lessonId": lessonId, "answer": res["answer"],
             "citations": [d["sentenceId"] for d in details],
             "citationDetails": details,
             "followups": res.get("followups") or [],
-            "provider": res.get("_provider", provider.name)}
+            "provider": prov_name, "historyPersisted": True}
 
 
 class QuizHintRequest(BaseModel):

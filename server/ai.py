@@ -603,7 +603,12 @@ def brief_citations_valid(brief: dict, lesson: dict,
             cited.append(page_by_no[pno])
         if not cited:
             return False
-        if not any(ground.evidence_score(text, c["text"]) >= min_score for c in cited):
+        quote_txt = str(p.get("quote") or "").strip()
+        if not any(
+            ground.evidence_score(text, c["text"]) >= min_score
+            or (quote_txt and ground.quote_supported(quote_txt, c["text"]))
+            for c in cited
+        ):
             return False
     return True
 
@@ -1945,12 +1950,16 @@ class DashscopeAI(BaseAI):
                       "请只使用材料里的实体重新回答，禁止再次出现这些名字。")
             data = self._chat_json(system, u)
             answer = data.get("answer")
+            if isinstance(answer, list):
+                # 真实模型在回答「要点/易错点」类问题时偶发把 answer 输出为字符串数组：拼接为多行要点，后续仍走原实体与引用过滤
+                parts = [x.strip() for x in answer if isinstance(x, str) and x.strip()]
+                answer = "\n".join(p if p.startswith(("-", "•", "*")) else "• " + p for p in parts)
             if not isinstance(answer, str) or not answer.strip():
                 raise AIError(f"dashscope chat 输出不符合约定: {json.dumps(data, ensure_ascii=False)[:300]}")
             answer = answer.strip()
             bad = ground.entity_violations(answer, source_text)
             citations = data.get("citations")
-            raw_cits = [c for c in citations if c in valid_ids] if isinstance(citations, list) else []
+            raw_cits = [c for c in citations if isinstance(c, str) and c in valid_ids] if isinstance(citations, list) else []
             cits: list[str] = []
             sent_by_id = {s["id"]: s["text"] for s in sentences}
             for sid in raw_cits:
@@ -2412,9 +2421,27 @@ class DashscopeVLOCR(BaseOCR):
                 "OCR_PROVIDER=dashscope-vl 未配置 ASR_API_KEY：请在 classlens/.env "
                 "填写百炼 API Key，或改 OCR_PROVIDER=mock。")
         import base64
+        import io
         import httpx
 
-        b64 = base64.b64encode(Path(frame_path).read_bytes()).decode("ascii")
+        # P1 图片瘦身：先压到最长边 VL_IMAGE_MAX_SIDE（默认 1600）的 JPEG 再转 base64，
+        # 避免整屏 PNG 几 MB 导致上传慢、VL 预处理慢与超时；保持文字清晰度。
+        img_mime = "image/png"
+        raw_bytes = Path(frame_path).read_bytes()
+        try:
+            from PIL import Image
+            with Image.open(io.BytesIO(raw_bytes)) as im:
+                im = im.convert("RGB")
+                limit = int(getattr(config, "VL_IMAGE_MAX_SIDE", 1600) or 1600)
+                if max(im.size) > limit:
+                    im.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                im.save(buf, format="JPEG", quality=86, optimize=True)
+                raw_bytes = buf.getvalue()
+                img_mime = "image/jpeg"
+        except Exception:  # noqa: BLE001 —— Pillow 异常时退回原图字节，不影响识别
+            img_mime = "image/png"
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
         prompt = (
             "你是课堂录屏画面的质检＋OCR助手。一步完成两件事并只输出 JSON：\n"
             "1) 逐行识别画面中的文字（text 按行 \\n 分隔，不要编造画面中不存在的文字；板书给较低 confidence）；\n"
@@ -2434,7 +2461,7 @@ class DashscopeVLOCR(BaseOCR):
             "model": self.model,
             "messages": [{"role": "user", "content": [
                 {"type": "image_url",
-                 "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                 "image_url": {"url": f"data:{img_mime};base64,{b64}"}},
                 {"type": "text", "text": prompt}]}],
             "temperature": 0.1,
             # qwen3-vl-plus 默认会输出大段 reasoning 且不带 max_tokens 时易被截断（实测 JSON 未闭合
@@ -2448,7 +2475,7 @@ class DashscopeVLOCR(BaseOCR):
         last_err = "未知错误"
         for _attempt in range(2):  # 首次 + 失败重试 1 次
             try:
-                with httpx.Client(timeout=60) as client:
+                with httpx.Client(timeout=float(getattr(config, "VL_OCR_TIMEOUT", 45) or 45)) as client:
                     r = client.post(self.URL, json=body, headers=headers)
                 if r.status_code != 200:
                     raise ValueError(f"HTTP {r.status_code}: {r.text[:200]}")
@@ -2519,11 +2546,31 @@ _OCR_PROVIDERS = {"mock": MockOCR, "dashscope-vl": DashscopeVLOCR}
 
 
 def get_ocr(provider: str | None = None) -> BaseOCR:
-    """工厂：默认读 OCR_PROVIDER（未配置=mock）。未知值明确报错。"""
+    """工厂：默认读 OCR_PROVIDER（未配置=mock）。支持 mock|dashscope-vl|local-rapidocr。"""
     name = (provider or config.OCR_PROVIDER or "mock").lower()
+    if name in ("local-rapidocr", "local"):
+        from .ocr_local import LocalOCR
+        return LocalOCR()
     if name not in _OCR_PROVIDERS:
-        raise AIConfigError(f"未知 OCR_PROVIDER={name}（可选 mock|dashscope-vl）")
+        raise AIConfigError(f"未知 OCR_PROVIDER={name}（可选 mock|dashscope-vl|local-rapidocr）")
     return _OCR_PROVIDERS[name]()
+
+
+def dashscope_chat_json(system: str, user: str, timeout: float = 60,
+                        max_tokens: int | None = None, model: str | None = None) -> dict:
+    """通用 DashScope JSON 对话调用（供举一反三、主观题语义核验、审计修复建议等复用）。
+
+    未配置 key 或失败时抛 AIError/AIConfigError，调用方自行决定回退策略（绝不伪造模型调用）。
+    """
+    client = DashscopeAI()
+    if model:
+        client.MODEL = model
+    return client._chat_json(system, user, timeout=timeout, max_tokens=max_tokens)
+
+
+def dashscope_available() -> bool:
+    """当前是否具备可用的 DashScope 云文本模型调用条件（AI_PROVIDER=dashscope 且配了 key）。"""
+    return (config.AI_PROVIDER or "").lower() == "dashscope" and bool(config.ASR_API_KEY)
 
 
 def make_outline(title: str, chapters: list[dict], max_keypoints: int = 3,

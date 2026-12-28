@@ -10,7 +10,7 @@
   var EXT_KIND = { board: '板书推导', digression: '拓展/跑题', other: '其他' };
   CLUI.initBanner();
 
-  var lessonId = CLUI.qs('lessonId');
+  var lessonId = CLUI.qs('lessonId') || CLUI.qs('id');
   if (!lessonId) {
     $('load-error').textContent = '缺少 lessonId 参数。请从首页或录音页进入。';
     $('load-error').classList.remove('hidden');
@@ -349,8 +349,39 @@
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     seekTo(s.startMs);
   }
-  // 供 ai.js（AI 速览要点 / 学伴引用句 chip）跳转回原句
-  window.CLLesson = { showSentence: showSentence };
+  // 供 ai.js（AI 速览要点 / 学伴引用句 chip）与闪卡/错题溯源跳转回原句
+  function seekToMsAndFlash(ms) {
+    var target = Number(ms || 0);
+    if (!(target >= 0) || !R || !R.sentences || !R.sentences.length) return false;
+    var bestS = null, bestD = Infinity;
+    R.sentences.forEach(function (s) {
+      var d = Math.abs(Number(s.startMs || 0) - target);
+      if (d < bestD) { bestD = d; bestS = s; }
+    });
+    switchView('sentences');
+    if (bestS) {
+      showSentence(bestS.id);
+      setTimeout(function () {
+        var rowEl = document.querySelector('#sentences-list [data-sid="' + bestS.id + '"]');
+        if (rowEl) {
+          rowEl.classList.add('cl-flash-highlight');
+          rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(function () { rowEl.classList.remove('cl-flash-highlight'); }, 2400);
+        } else {
+          $('sentences-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 120);
+    } else {
+      seekTo(target, true);
+    }
+    return true;
+  }
+  window.CLLesson = {
+    showSentence: showSentence,
+    seekToMs: seekToMsAndFlash,
+    refreshNotes: function () { if (R) loadStudyNotes(); },
+    getSentences: function () { return R && R.sentences ? R.sentences.slice() : []; }
+  };
 
   function renderPages() {
       var list = $('pages-list');
@@ -1180,6 +1211,12 @@
     refreshStats();
     setupAudio();
     loadStudyNotes();
+    var seekMsParam = Number(CLUI.qs('seekMs') || 0);
+    if (seekMsParam > 0) {
+      setTimeout(function () {
+        if (seekToMsAndFlash(seekMsParam)) CLUI.toast('已定位到课堂原句 ' + CLUI.fmtMs(seekMsParam) + ' 附近（点原句行可回听音频）', 'ok');
+      }, 220);
+    }
   }).catch(function (err) {
     $('load-error').textContent = '课时结果加载失败：' + ((err && err.message) || err);
     $('load-error').classList.remove('hidden');

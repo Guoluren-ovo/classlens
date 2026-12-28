@@ -149,7 +149,8 @@ def test_submit_wrong_collects_stars_mastered_and_delete(client):
     assert len(rlb["items"]) >= 1 and all(x["reason"] and x["title"] for x in rlb["items"])
     assert_error(client.get(f"{ASSESS}/wrong-questions/wq_missing/resources"), 404)
 
-    # 错题重做：答对 → 已有错题标 mastered
+    # 错题重做：重要度 5 星不变；答对 1 次进入「复习中 learning」而不直接毕业；
+    # 连续达标（掌握概率达到阈值）后才转 mastered
     redo = client.post(f"{ASSESS}/practice", json={"mode": "wrong", "wrongIds": [wid], "count": 1})
     assert redo.status_code == 200, redo.text
     assert_schema(redo.json(), _schema(f"{ASSESS}/practice", "post"))
@@ -160,8 +161,24 @@ def test_submit_wrong_collects_stars_mastered_and_delete(client):
     sub2 = client.post(f"{API}/quizzes/{redo.json()['quizId']}/answers",
                        json={"answers": [{"questionId": rq["id"], "choice": seed_q["answerIndex"]}]})
     assert sub2.status_code == 200 and sub2.json()["score"] == 1
+    assert_schema(sub2.json(), {"$ref": "#/components/schemas/QuizResult"})
     d2 = client.get(f"{ASSESS}/wrong-questions/{wid}").json()
-    assert d2["status"] == "mastered"
+    assert d2["stars"] == 5, "重要度星级不得被作答自动修改"
+    assert d2["status"] == "review" and d2["masteryState"] == "learning"
+    assert 0 < d2["masteryProb"] < d2["masteryThreshold"]
+    # 继续答对，直到连续答对概率达到阈值
+    for _ in range(3):
+        d_cur = client.get(f"{ASSESS}/wrong-questions/{wid}").json()
+        if d_cur["masteryState"] == "mastered":
+            break
+        r_redo = client.post(f"{ASSESS}/practice", json={"mode": "wrong", "wrongIds": [wid], "count": 1}).json()
+        q_redo = r_redo["questions"][0]
+        s_redo = client.post(f"{API}/quizzes/{r_redo['quizId']}/answers",
+                             json={"answers": [{"questionId": q_redo["id"], "choice": seed_q["answerIndex"]}]})
+        assert s_redo.status_code == 200 and s_redo.json()["score"] == 1
+    d_master = client.get(f"{ASSESS}/wrong-questions/{wid}").json()
+    assert d_master["status"] == "mastered" and d_master["masteryState"] == "mastered"
+    assert d_master["stars"] == 5 and d_master["masteryProb"] >= d_master["masteryThreshold"]
     mastered_list = client.get(f"{ASSESS}/wrong-questions", params={"status": "mastered", "limit": 200}).json()
     assert any(x["id"] == wid for x in mastered_list["items"])
 

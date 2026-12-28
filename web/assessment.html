@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>课镜 ClassLens · 测评中心</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/enhance.css">
   <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 <body class="assessment-page">
@@ -61,6 +62,11 @@
         <span class="asm-tab-ico" aria-hidden="true">🔎</span>
         <span>AI 搜题</span>
         <span class="asm-tab-badge" id="asm-tab-search-badge">题库优先</span>
+      </button>
+      <button type="button" class="asm-tab" id="asm-tab-paper" data-asm-tab="paper" role="tab" aria-selected="false" aria-controls="asm-panel-paper">
+        <span class="asm-tab-ico" aria-hidden="true">🗂️</span>
+        <span>智能组卷</span>
+        <span class="asm-tab-badge" id="asm-tab-paper-badge">A/B 卷</span>
       </button>
       <span class="asm-tabs-note" id="asm-tabs-note">数据加载中…</span>
     </div>
@@ -191,8 +197,13 @@
         <div class="asm-wrong-actions">
           <button type="button" id="asm-add-wrong-btn" class="btn btn-primary">＋ 录入错题</button>
           <button type="button" id="asm-redo-wrong-btn" class="btn">♻ 重做待复习错题</button>
+          <button type="button" id="asm-due-review-btn" class="btn">📅 今日到期复习</button>
+          <button type="button" id="asm-variants-open-btn" class="btn">🧬 举一反三练习</button>
+          <button type="button" id="asm-import-bank-btn" class="btn">📥 导入题库</button>
+          <a href="notes.html" id="asm-goto-notes-link" class="btn">📒 笔记本</a>
         </div>
       </div>
+      <div id="asm-today-banner-slot"></div>
 
       <div class="card asm-wrong-toolbar" aria-label="错题筛选">
         <div class="asm-search">
@@ -267,6 +278,11 @@
       </div>
 
       <div id="asm-search-result" class="asm-search-result" aria-live="polite"></div>
+    </section>
+
+    <!-- 第 4 Tab：智能组卷（均衡抽题 / A/B 平行卷 / 打印 / 在线作答 / 班级发布） -->
+    <section id="asm-panel-paper" class="asm-panel hidden" role="tabpanel" aria-labelledby="asm-tab-paper">
+      <div id="cl-paper-root" class="cl-paper-root"></div>
     </section>
   </main>
 
@@ -392,5 +408,6 @@
   <script src="js/common.js"></script>
   <script src="js/topbar.js"></script>
   <script src="js/assessment.js"></script>
+  <script src="js/assessment-plus.js"></script>
 </body>
 </html>

@@ -476,3 +476,25 @@ def test_class_organization_permissions_and_flow(client):
     assert client.delete(f"{API}/classes/{cid}", headers=ht).status_code == 204
     assert client.get(f"{API}/classes/{cid}", headers=ht).status_code == 404
     assert client.get(f"{API}/classes", headers=ht).json()["total"] == 0
+
+
+def test_auth_register_optional_role_defaults_student_and_rejects_invalid(client):
+    """回归（在线真链路实测发现）：model_dump() 把未填的 role 以 None 传入 partial 规范化，
+    不得误报 AUTH_BAD_ROLE；省略 role 或显式传 null 均默认 student；非法 role 仍 422 拒绝。"""
+    for payload in (
+        {"username": _name("norole"), "password": "pass123456", "displayName": "省略身份用户"},
+        {"username": _name("nullrole"), "password": "pass123456", "displayName": "空角色用户", "role": None},
+        {"username": _name("blankrole"), "password": "pass123456", "displayName": "空串角色用户", "role": ""},
+    ):
+        r = client.post(f"{API}/auth/register", json=payload)
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["user"]["role"] == "student" and body["profile"]["role"] == "student"
+        assert body["token"]
+        assert_schema(body, _schema(f"{API}/auth/register", "post", "201"))
+
+    for bad_role in ("admin", "   "):
+        r_bad = client.post(f"{API}/auth/register", json={
+            "username": _name("badrole"), "password": "pass123456", "displayName": "非法角色", "role": bad_role,
+        })
+        assert r_bad.status_code == 422 and r_bad.json()["code"] == "AUTH_BAD_ROLE"

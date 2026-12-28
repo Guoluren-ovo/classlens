@@ -41,7 +41,8 @@ def _get(name: str, default: str = "") -> str:
 ASR_PROVIDER = _get("ASR_PROVIDER", "mock").lower()
 # 学习闭环 AI 两态：mock（确定性演示模板）| dashscope（qwen-plus，复用 ASR_API_KEY）
 AI_PROVIDER = _get("AI_PROVIDER", "mock").lower()
-# 视频链 OCR 两态（v0.4.0-draft）：mock（确定性演示文本）| dashscope-vl（qwen3-vl-plus）
+# 视频链 OCR：mock（显式演示文本）| dashscope-vl（qwen3-vl-plus；consent=false 时自动用本地离线 OCR 替代 mock）
+# | local-rapidocr（本地离线 OCR，不上传云端）
 OCR_PROVIDER = _get("OCR_PROVIDER", "mock").lower()
 # dashscope-vl 模型名：本机 key 实测可用 qwen3-vl-plus（qwen-vl-max 返回 404/403 Model not exist/Access denied）
 OCR_MODEL = _get("OCR_MODEL", "qwen3-vl-plus")
@@ -97,6 +98,15 @@ FRAME_CAP = int(_get("CLASSLENS_FRAME_CAP", "40") or 40)
 FRAME_RELEVANCE_MIN = float(_get("CLASSLENS_FRAME_RELEVANCE_MIN", "0.55") or 0.55)
 # 画面质检后：原始停留时长低于该阈值的瞬态画面（快速切窗/加载闪屏）并入相邻教学画面
 FRAME_MIN_MS = int(_get("CLASSLENS_FRAME_MIN_MS", "1200") or 1200)
+# P1 两级 OCR：本地离线 RapidOCR 粗筛 + 规范页精细云 VL（仅在 consentCloud=true 且有 key 时调云）
+TWO_STAGE_OCR = _get("TWO_STAGE_OCR", "1").strip().lower() in ("1", "true", "yes", "on")
+LOCAL_OCR_WORKERS = int(_get("LOCAL_OCR_WORKERS", "2") or 2)
+LOCAL_OCR_MAX_SIDE = int(_get("LOCAL_OCR_MAX_SIDE", "1600") or 1600)
+# 云视觉 VL 图片瘦身：最长边压到该像素再发 JPEG（避免整屏原图 base64 过大导致超时/慢响应）
+VL_IMAGE_MAX_SIDE = int(_get("VL_IMAGE_MAX_SIDE", "1600") or 1600)
+VL_OCR_TIMEOUT = float(_get("VL_OCR_TIMEOUT", "45") or 45)
+# P2 非课件间隙保护：非教学画面合并时段达到该毫秒数才切为非课件间隙（避免 1s 闪切切碎笔记）
+NON_TEACHING_GAP_MIN_MS = int(_get("NON_TEACHING_GAP_MIN_MS", "3000") or 3000)
 DHASH_SIZE = 16
 DHASH_MAX_DIST = 6
 

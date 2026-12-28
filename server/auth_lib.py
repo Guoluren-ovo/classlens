@@ -115,8 +115,13 @@ def _normalize_profile_payload(body: dict, *, partial: bool = True) -> dict:
             raise AuthError(422, "AUTH_BAD_PROFILE", "显示名最多 24 字")
         if name or not partial:
             out["display_name"] = name
-    if "role" in body or not partial:
-        out["role"] = _validate_role(body.get("role") or ("student" if not partial else ""))
+    # Pydantic model_dump() 会把未填的可选字段以 None 带入：partial=True 时空 role 视为未提供，不触发误拒。
+    raw_role = body.get("role")
+    has_explicit_role = raw_role is not None and str(raw_role).strip() != ""
+    if has_explicit_role:
+        out["role"] = _validate_role(raw_role)
+    elif not partial:
+        out["role"] = _validate_role("student")
     if "school" in body:
         out["school"] = _validate_text(body.get("school"), "学校", 40)
     if "major" in body:

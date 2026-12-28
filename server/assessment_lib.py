@@ -21,6 +21,8 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from . import ai as ai_mod
+from . import grading as grading_mod
+from . import mastery as mastery_mod
 from . import resource_lib
 from . import storage
 
@@ -31,11 +33,20 @@ QUESTION_CATEGORIES: dict[str, list[str]] = {
     "软件工程": ["软件工程基础", "软件过程模型", "可行性研究与需求", "软件设计", "编码与维护", "项目管理"],
 }
 TYPE_LABELS = {
-    "single": "单选题", "judge": "判断题", "fill": "填空题", "short": "简答题", "comprehensive": "综合题",
+    "single": "单选题", "judge": "判断题", "multi": "多选题",
+    "fill": "填空题", "short": "简答题", "comprehensive": "综合题",
 }
+# OBJECTIVE_TYPES 保持「标准单选/判断」口径（overview 客观题计数 160 与默认盲抽池口径不变）；
+# 多选/填空通过 LOCAL_OBJECTIVE_TYPES 走本地确定性判分，显式 qtype / 组卷抽屉 / 错题重做可选中。
 OBJECTIVE_TYPES = ("single", "judge")
+LOCAL_OBJECTIVE_TYPES = grading_mod.LOCAL_OBJECTIVE_TYPES
 WRONG_STATUS = ("review", "mastered")
-WRONG_ORIGINS = ("quiz", "manual", "search")
+MASTERY_STATES = ("new", "learning", "mastered")
+WRONG_ORIGINS = ("quiz", "manual", "search", "paper", "variant")
+ORIGIN_LABELS = {
+    "quiz": "练习自测", "manual": "手动录入", "search": "AI搜题收录",
+    "paper": "试卷作答", "variant": "举一反三",
+}
 
 # 搜题阈值（确定性检索 + 防误答）：高置信直接给标准答案；中间区间列出候选请用户确认；低置信明确未收录
 DIRECT_THRESHOLD = 0.82
@@ -83,39 +94,74 @@ def load_seed() -> list[dict]:
 # 题库同步 / 查询
 # ---------------------------------------------------------------------------
 
+def _col(row, key, default=None):
+    """兼容 sqlite3.Row / dict 的安全取列（新增迁移列在旧游标上也不报错）。"""
+    try:
+        keys = row.keys() if hasattr(row, "keys") else row
+        if key in keys:
+            v = row[key]
+            return default if v is None else v
+    except Exception:  # noqa: BLE001
+        pass
+    return default
+
+
 def ensure_seeded(conn) -> None:
-    """首次访问把种子题库同步到 SQLite（272 题，幂等）；种子更新时按 id 覆盖。"""
+    """首次访问把种子题库同步到 SQLite（272 题，幂等）；只补缺不覆盖已存在题目。
+
+    这样受控导入/审核晋升的新题（origin_kind != 'seed'）不会被误判为种子数量不符而反复触发重写。
+    """
     seed = load_seed()
     if not seed:
         return
-    count = conn.execute("SELECT COUNT(*) c FROM question_bank").fetchone()["c"]
-    if count == len(seed):
-        return
+    existing = {r["question_id"] for r in conn.execute("SELECT question_id FROM question_bank")}
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(question_bank)")}
+    has_ext = "answer_indices_json" in cols and "origin_kind" in cols
     now = storage.now_iso()
     for q in seed:
-        conn.execute(
-            "INSERT OR REPLACE INTO question_bank(question_id, source_name, source_no, type, stem,"
-            " options_json, answer_index, answer_text, analysis, domain, category, subcategory,"
-            " difficulty, tags_json, verified, verified_by, created_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (q["id"], q.get("source") or "", q.get("sourceNo"), q.get("type") or "single",
-             q.get("stem") or "", storage.dumps(q.get("options") or []),
-             q.get("answerIndex"), q.get("answerText"), q.get("analysis") or "",
-             q.get("domain") or "cs", q.get("category") or "软件测试",
-             q.get("subcategory") or "测试基础", q.get("difficulty") or "入门",
-             storage.dumps(q.get("tags") or []), 1 if q.get("verified") else 0,
-             q.get("verifiedBy") or "source-answer", now))
+        if q["id"] in existing:
+            continue
+        base_vals = (
+            q["id"], q.get("source") or "", q.get("sourceNo"), q.get("type") or "single",
+            q.get("stem") or "", storage.dumps(q.get("options") or []),
+            q.get("answerIndex"), q.get("answerText"), q.get("analysis") or "",
+            q.get("domain") or "cs", q.get("category") or "软件测试",
+            q.get("subcategory") or "测试基础", q.get("difficulty") or "入门",
+            storage.dumps(q.get("tags") or []), 1 if q.get("verified") else 0,
+            q.get("verifiedBy") or "source-answer", now)
+        if has_ext:
+            conn.execute(
+                "INSERT OR IGNORE INTO question_bank(question_id, source_name, source_no, type, stem,"
+                " options_json, answer_index, answer_text, analysis, domain, category, subcategory,"
+                " difficulty, tags_json, verified, verified_by, created_at, answer_indices_json, origin_kind)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                base_vals + (storage.dumps(q.get("answerIndices") or []), "seed"))
+        else:
+            conn.execute(
+                "INSERT OR IGNORE INTO question_bank(question_id, source_name, source_no, type, stem,"
+                " options_json, answer_index, answer_text, analysis, domain, category, subcategory,"
+                " difficulty, tags_json, verified, verified_by, created_at)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", base_vals)
 
 
 def _row_to_q(row) -> dict:
+    qtype = row["type"] or "single"
+    ans_indices = _loads(_col(row, "answer_indices_json", "[]"), [])
+    if not isinstance(ans_indices, list):
+        ans_indices = []
+    if qtype == "multi" and not ans_indices:
+        tmp = {"type": qtype, "options": _loads(row["options_json"], []),
+               "answerIndex": row["answer_index"], "answerText": row["answer_text"]}
+        ans_indices = grading_mod.multi_answer_indices(tmp)
     return {
         "id": row["question_id"],
         "source": row["source_name"],
         "sourceNo": row["source_no"],
-        "type": row["type"],
+        "type": qtype,
         "stem": row["stem"],
         "options": _loads(row["options_json"], []),
         "answerIndex": row["answer_index"],
+        "answerIndices": ans_indices,
         "answerText": row["answer_text"],
         "analysis": row["analysis"] or "",
         "domain": row["domain"],
@@ -125,27 +171,39 @@ def _row_to_q(row) -> dict:
         "tags": _loads(row["tags_json"], []),
         "verified": bool(row["verified"]),
         "verifiedBy": row["verified_by"],
+        "originKind": _col(row, "origin_kind", "seed") or "seed",
     }
 
 
 def _answer_key(q: dict) -> str | None:
+    if q.get("type") == "multi":
+        idxs = grading_mod.multi_answer_indices(q)
+        return grading_mod.letter_list(idxs) if idxs else None
     idx = q.get("answerIndex")
     opts = q.get("options") or []
     if isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(opts):
         if q.get("type") == "judge":
             return "正确" if idx == 0 else "错误"
-        return "ABCD"[idx] if idx < 4 else str(idx + 1)
+        return grading_mod.LETTERS[idx] if idx < len(grading_mod.LETTERS) else str(idx + 1)
     return None
 
 
 def _answer_label(q: dict) -> str:
+    if q.get("type") == "multi":
+        idxs = grading_mod.multi_answer_indices(q)
+        opts = q.get("options") or []
+        parts = []
+        for i in idxs:
+            if 0 <= i < len(opts):
+                parts.append(f"{grading_mod.LETTERS[i]}．{opts[i]}" if i < len(grading_mod.LETTERS) else str(opts[i]))
+        return "、".join(parts) or (q.get("answerText") or "")
     key = _answer_key(q)
     opts = q.get("options") or []
     idx = q.get("answerIndex")
     if isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(opts):
         if q.get("type") == "judge":
             return opts[idx]
-        return f"{'ABCD'[idx]}．{opts[idx]}" if idx < 4 else str(opts[idx])
+        return f"{grading_mod.LETTERS[idx]}．{opts[idx]}" if idx < len(grading_mod.LETTERS) else str(opts[idx])
     return q.get("answerText") or ""
 
 
@@ -159,6 +217,7 @@ def question_view(q: dict) -> dict:
         "type": q.get("type") or "single", "typeLabel": TYPE_LABELS.get(q.get("type") or "", "题目"),
         "stem": q.get("stem") or "", "options": q.get("options") or [],
         "answerIndex": q.get("answerIndex") if isinstance(q.get("answerIndex"), int) else None,
+        "answerIndices": list(q.get("answerIndices") or (grading_mod.multi_answer_indices(q) if q.get("type") == "multi" else [])),
         "answerKey": key, "answerLabel": label if q.get("verified") else None,
         "answerText": ans_text if q.get("verified") else None,
         "analysis": q.get("analysis") or "",
@@ -167,6 +226,7 @@ def question_view(q: dict) -> dict:
         "difficulty": q.get("difficulty") or "入门",
         "tags": q.get("tags") or [],
         "verified": bool(q.get("verified")), "verifiedBy": q.get("verifiedBy") or "pending",
+        "originKind": q.get("originKind") or "seed",
     }
 
 
@@ -199,24 +259,34 @@ def bank_facets(questions: list[dict]) -> dict:
             if subs.get(cat, {}).get(sub, 0) > 0
         ],
         "types": [{"type": t, "label": TYPE_LABELS.get(t, t), "count": types[t]}
-                  for t in ("single", "judge", "fill", "short", "comprehensive") if types.get(t)],
+                  for t in ("single", "judge", "multi", "fill", "short", "comprehensive") if types.get(t)],
         "difficulties": [{"name": d, "count": diffs[d]} for d in ("入门", "进阶", "高级") if diffs.get(d)],
         "sources": [{"source": s, "count": sources[s]} for s in sources],
     }
 
 
 def _wrong_stats(conn, user_id: str = storage.DEMO_USER_ID) -> dict:
-    rows = conn.execute("SELECT status, stars FROM wrong_questions WHERE user_id=?", (user_id,)).fetchall()
+    rows = conn.execute("SELECT status, stars, mastery_state, next_review_at FROM wrong_questions WHERE user_id=?",
+                        (user_id,)).fetchall()
     by_stars = [{"stars": i, "count": 0} for i in range(6)]
-    review = mastered = 0
+    review = mastered = new_cnt = learning = due = 0
     for r in rows:
-        if r["status"] == "mastered":
+        ms = _col(r, "mastery_state", None) or ("mastered" if r["status"] == "mastered" else "new")
+        if r["status"] == "mastered" or ms == "mastered":
             mastered += 1
         else:
             review += 1
+            if ms == "learning":
+                learning += 1
+            else:
+                new_cnt += 1
+            if mastery_mod.is_due(_col(r, "next_review_at")):
+                due += 1
         st = r["stars"] if isinstance(r["stars"], int) and 0 <= r["stars"] <= 5 else 0
         by_stars[st]["count"] += 1
-    return {"total": len(rows), "review": review, "mastered": mastered, "byStars": by_stars}
+    return {"total": len(rows), "review": review, "mastered": mastered, "byStars": by_stars,
+            "new": new_cnt, "learning": learning, "dueToday": due,
+            "masteryThreshold": mastery_mod.MASTERY_THRESHOLD}
 
 
 def overview(conn, user_id: str = storage.DEMO_USER_ID) -> dict:
@@ -263,13 +333,32 @@ def overview(conn, user_id: str = storage.DEMO_USER_ID) -> dict:
 # 练习组卷 + 判分后错题同步
 # ---------------------------------------------------------------------------
 
+def _answer_format(qtype: str) -> str:
+    if qtype == "multi":
+        return "multi"
+    if qtype in ("single", "judge"):
+        return "single"
+    return "text"
+
+
+def _grading_policy_label(qtype: str) -> str:
+    if qtype in ("single", "judge"):
+        return "本地规则判分"
+    if qtype == "multi":
+        return "本地规则判分（全对得分）"
+    if qtype == "fill":
+        return "本地比对＋语义核验（可改判）"
+    return "AI 语义核验 / 人工自评（可改判）"
+
+
 def _sanitize_quiz_question(q: dict, number: int) -> dict:
+    qtype = q.get("type") or "single"
     return {
         "id": q.get("id") or f"q_{number:02d}",
         "stem": q.get("stem") or "",
         "options": q.get("options") or [],
-        "type": q.get("type") or "single",
-        "typeLabel": TYPE_LABELS.get(q.get("type") or "single", "题目"),
+        "type": qtype,
+        "typeLabel": TYPE_LABELS.get(qtype, "题目"),
         "domain": q.get("domain") or "cs",
         "category": q.get("category") or "软件测试",
         "subcategory": q.get("subcategory") or "测试基础",
@@ -279,13 +368,77 @@ def _sanitize_quiz_question(q: dict, number: int) -> dict:
         "sourceNo": q.get("sourceNo"),
         "verified": bool(q.get("verified", True)),
         "wrongId": q.get("wrongId"),
+        "answerFormat": _answer_format(qtype),
+        "gradingPolicy": _grading_policy_label(qtype),
     }
+
+
+def _multi_from_wrong_row(r) -> list[int]:
+    tmp = {"type": "multi", "options": _loads(r["options_json"], []),
+           "answerIndices": _loads(_col(r, "answer_indices_json", "[]"), []),
+           "answerIndex": r["answer_index"], "answerText": r["answer_text"]}
+    return grading_mod.multi_answer_indices(tmp)
+
+
+def _wrong_row_redoable(r, include_text: bool = True) -> bool:
+    qt = r["qtype"] or "single"
+    opts = _loads(r["options_json"], [])
+    if qt == "judge" and not opts:
+        opts = ["正确", "错误"]
+    if qt in ("single", "judge"):
+        return isinstance(r["answer_index"], int) and not isinstance(r["answer_index"], bool) and len(opts) >= 2
+    if qt == "multi":
+        return len(opts) >= 2 and bool(_multi_from_wrong_row(r))
+    if qt in ("fill", "short", "comprehensive"):
+        return include_text and bool((r["answer_text"] or "").strip())
+    return False
+
+
+def _wrong_row_to_practice_q(r, number: int) -> dict:
+    qt = r["qtype"] or "single"
+    opts = _loads(r["options_json"], [])
+    if qt == "judge" and not opts:
+        opts = ["正确", "错误"]
+    return {
+        "id": f"q_{number:02d}",
+        "stem": r["stem"], "options": opts,
+        "answerIndex": r["answer_index"] if isinstance(r["answer_index"], int) else None,
+        "answerIndices": _multi_from_wrong_row(r) if qt == "multi" else [],
+        "answerText": r["answer_text"],
+        "analysis": r["analysis"] or "",
+        "type": qt,
+        "domain": r["domain"], "category": r["category"], "subcategory": r["subcategory"],
+        "difficulty": r["difficulty"], "tags": _loads(r["tags_json"], []),
+        "sourceName": r["source_name"] or "错题本", "sourceNo": r["source_no"],
+        "verified": bool(r["verified"]), "bankQuestionId": r["question_id"],
+        "wrongId": r["wrong_id"], "origin": "wrong",
+        "lessonId": _col(r, "lesson_id"), "sourceSentenceId": _col(r, "source_sentence_id"),
+    }
+
+
+def _bank_q_practiceable(q: dict, qtype: str | None) -> bool:
+    if not q.get("verified"):
+        return False
+    qt = q.get("type") or "single"
+    opts = q.get("options") or []
+    if qtype:
+        if qt != qtype:
+            return False
+        if qt in ("single", "judge"):
+            return isinstance(q.get("answerIndex"), int) and len(opts) >= 2
+        if qt == "multi":
+            return len(opts) >= 2 and bool(grading_mod.multi_answer_indices(q))
+        if qt == "fill":
+            return bool(str(q.get("answerText") or "").strip())
+        return False
+    # 未指定题型时维持「已校验单选/判断」高确定性盲抽池口径
+    return qt in OBJECTIVE_TYPES and isinstance(q.get("answerIndex"), int) and len(opts) >= 2
 
 
 def create_practice(conn, req: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
     mode = (req.get("mode") or "bank").strip().lower()
-    if mode not in ("bank", "wrong"):
-        raise AssessmentError(422, "ASSESSMENT_BAD_MODE", "mode 只能是 bank 或 wrong")
+    if mode not in ("bank", "wrong", "due"):
+        raise AssessmentError(422, "ASSESSMENT_BAD_MODE", "mode 只能是 bank / wrong / due")
     raw_count = req.get("count")
     try:
         count = 5 if raw_count is None else int(raw_count)
@@ -296,8 +449,12 @@ def create_practice(conn, req: dict, user_id: str = storage.DEMO_USER_ID) -> dic
     seed = req.get("seed")
     rng = random.Random(int(seed) if isinstance(seed, int) and not isinstance(seed, bool) else time.time_ns())
     questions: list[dict] = []
+    qtype_req = str(req.get("qtype") or req.get("type") or "").strip()
+    if qtype_req and qtype_req not in ("single", "judge", "multi", "fill"):
+        raise AssessmentError(422, "ASSESSMENT_BAD_TYPE", "练习题型仅支持 single / judge / multi / fill；开放题可在错题重做或试卷中进行")
+    include_text = (req.get("includeText") is not False)
 
-    if mode == "wrong":
+    if mode in ("wrong", "due"):
         ensure_seeded(conn)
         rows = conn.execute("SELECT * FROM wrong_questions WHERE user_id=? ORDER BY stars DESC, updated_at DESC",
                             (user_id,)).fetchall()
@@ -306,64 +463,65 @@ def create_practice(conn, req: dict, user_id: str = storage.DEMO_USER_ID) -> dic
         for r in rows:
             if want_ids and r["wrong_id"] not in want_ids:
                 continue
-            if not want_ids and r["status"] != "review":
+            if mode == "wrong" and not want_ids and r["status"] != "review":
                 continue
-            if r["answer_index"] is None or not _loads(r["options_json"], []):
+            if mode == "due":
+                if r["status"] == "mastered":
+                    continue
+                if not mastery_mod.is_due(_col(r, "next_review_at")):
+                    continue
+            if not _wrong_row_redoable(r, include_text=include_text):
                 continue
             picked_rows.append(r)
-        if want_ids:
-            order = {wid: i for i, wid in enumerate(want_ids)}
-            picked_rows.sort(key=lambda r: order.get(r["wrong_id"], 999))
-        if len(picked_rows) > count:
+        if mode == "due":
+            # 按最早到期排序（同刻再按星级降序），不随机打散到期顺序
+            picked_rows.sort(key=lambda r: (str(_col(r, "next_review_at") or ""), -int(r["stars"] or 0), r["wrong_id"]))
+            picked_rows = picked_rows[:count]
+            if not picked_rows:
+                raise AssessmentError(422, "NO_DUE_QUESTIONS", "今日到期的错题已全部复习完成，暂无到期题目")
+        else:
             if want_ids:
-                picked_rows = picked_rows[:count]
-            else:
-                picked_rows = rng.sample(picked_rows, count)
+                order = {wid: i for i, wid in enumerate(want_ids)}
+                picked_rows.sort(key=lambda r: order.get(r["wrong_id"], 999))
+            if len(picked_rows) > count:
+                picked_rows = picked_rows[:count] if want_ids else rng.sample(picked_rows, count)
+            if not picked_rows:
+                raise AssessmentError(422, "NO_WRONG_QUESTIONS",
+                                      "错题本里还没有可重做的错题，请先在测评中答题、导入题目或手动录入错题")
         for r in picked_rows:
-            questions.append({
-                "id": f"q_{len(questions) + 1:02d}",
-                "stem": r["stem"], "options": _loads(r["options_json"], []),
-                "answerIndex": r["answer_index"], "analysis": r["analysis"] or "",
-                "type": r["qtype"] or ("judge" if _loads(r["options_json"], []) == ["正确", "错误"] else "single"),
-                "domain": r["domain"], "category": r["category"], "subcategory": r["subcategory"],
-                "difficulty": r["difficulty"], "tags": _loads(r["tags_json"], []),
-                "sourceName": r["source_name"] or "错题本", "sourceNo": r["source_no"],
-                "verified": bool(r["verified"]), "bankQuestionId": r["question_id"],
-                "wrongId": r["wrong_id"], "origin": "wrong",
-            })
-        if not questions:
-            raise AssessmentError(422, "NO_WRONG_QUESTIONS", "错题本里还没有可重做的客观题，请先在测评中答题或手动录入错题")
+            questions.append(_wrong_row_to_practice_q(r, len(questions) + 1))
     else:
         questions_all = list_bank(conn)
-        pool = [q for q in questions_all if q["verified"] and q["type"] in OBJECTIVE_TYPES
-                and isinstance(q.get("answerIndex"), int) and q.get("options")]
+        pool = [q for q in questions_all if _bank_q_practiceable(q, qtype_req or None)]
         want_qids = [str(x) for x in (req.get("questionIds") or []) if str(x).strip()]
         if want_qids:
             by_id = {q["id"]: q for q in pool}
             missing = [x for x in want_qids if x not in by_id]
             if missing:
-                raise AssessmentError(422, "ASSESSMENT_BAD_QUESTION", f"题目不在已校验客观题库中: {missing[0]}")
+                raise AssessmentError(422, "ASSESSMENT_BAD_QUESTION",
+                                      f"题目不在已校验可判分题库中（或题型与筛选不符）: {missing[0]}")
             selected = [by_id[x] for x in want_qids][:count]
         else:
             domain = (req.get("domain") or "").strip()
             category = (req.get("category") or "").strip()
             subcategory = (req.get("subcategory") or "").strip()
             difficulty = (req.get("difficulty") or "").strip()
-            qtype = (req.get("qtype") or req.get("type") or "").strip()
             filtered = [q for q in pool
                         if (not domain or q["domain"] == domain)
                         and (not category or q["category"] == category)
                         and (not subcategory or q["subcategory"] == subcategory)
-                        and (not difficulty or q["difficulty"] == difficulty)
-                        and (not qtype or q["type"] == qtype)]
+                        and (not difficulty or q["difficulty"] == difficulty)]
             if not filtered:
-                raise AssessmentError(422, "NO_QUESTIONS", "当前筛选条件下暂无可用题目，请放宽条件重试")
+                raise AssessmentError(422, "NO_QUESTIONS", "当前筛选条件下暂无可用题目，请放宽条件或切换题型重试")
             selected = rng.sample(filtered, min(count, len(filtered)))
         for q in selected:
+            qt = q.get("type") or "single"
             questions.append({
                 "id": f"q_{len(questions) + 1:02d}",
                 "stem": q["stem"], "options": q["options"], "answerIndex": q["answerIndex"],
-                "analysis": q["analysis"], "type": q["type"], "domain": q["domain"],
+                "answerIndices": list(q.get("answerIndices") or (grading_mod.multi_answer_indices(q) if qt == "multi" else [])),
+                "answerText": q.get("answerText"),
+                "analysis": q["analysis"], "type": qt, "domain": q["domain"],
                 "category": q["category"], "subcategory": q["subcategory"],
                 "difficulty": q["difficulty"], "tags": q["tags"],
                 "sourceName": q["source"], "sourceNo": q["sourceNo"],
@@ -373,14 +531,15 @@ def create_practice(conn, req: dict, user_id: str = storage.DEMO_USER_ID) -> dic
 
     quiz_id = storage.new_id("qz")
     created = storage.now_iso()
+    provider_tag = "question-bank" if mode == "bank" else "wrong-book"
     conn.execute(
         "INSERT INTO quizzes(quiz_id, lesson_id, kind, plan_id, provider, questions_json, user_id, created_at)"
         " VALUES (?,?,?,?,?,?,?,?)",
-        (quiz_id, "assessment", "assessment", None, "question-bank",
+        (quiz_id, "assessment", "assessment", None, provider_tag,
          storage.dumps(questions), user_id, created))
     return {
         "quizId": quiz_id, "lessonId": "assessment", "kind": "assessment",
-        "mode": mode, "provider": "question-bank", "createdAt": created,
+        "mode": mode, "provider": provider_tag, "createdAt": created,
         "total": len(questions),
         "questions": [_sanitize_quiz_question(q, i + 1) for i, q in enumerate(questions)],
     }
@@ -414,85 +573,541 @@ def _scope_dedupe(user_id: str, raw: str) -> str:
     return f"u:{user_id}:{raw}"
 
 
-def _upsert_wrong(conn, q: dict, *, my_choice=None, my_answer_text=None,
-                  origin: str = "quiz", source_ref: str = "", stars: int | None = None,
-                  status: str | None = None, user_id: str = storage.DEMO_USER_ID) -> str:
+def _upsert_wrong(conn, q: dict, *, my_choice=None, my_answer_text=None, my_choices=None,
+                  answer_indices=None, origin: str = "quiz", source_ref: str = "",
+                  stars: int | None = None, status: str | None = None,
+                  increment_wrong: bool = True, lesson_id: str | None = None,
+                  source_sentence_id: str | None = None, source_start_ms: int | None = None,
+                  source_page_no: int | None = None,
+                  user_id: str = storage.DEMO_USER_ID) -> str:
     now = storage.now_iso()
     _invalidate_rec(conn, user_id)
     raw_dedupe = q.get("dedupe_key") or _wrong_dedupe_key_from_q(q)
     dedupe = _scope_dedupe(user_id, raw_dedupe)
     row = conn.execute("SELECT * FROM wrong_questions WHERE dedupe_key=? AND user_id=?",
                        (dedupe, user_id)).fetchone()
-    qtype = q.get("type") or "single"
-    options = q.get("options") or []
-    answer_index = q.get("answerIndex") if isinstance(q.get("answerIndex"), int) else None
+    qtype = q.get("type") or q.get("qtype") or "single"
+    options = list(q.get("options") or [])
+    if qtype == "judge" and not options:
+        options = ["正确", "错误"]
+    answer_index = q.get("answerIndex") if isinstance(q.get("answerIndex"), int) and not isinstance(q.get("answerIndex"), bool) else None
     answer_text = q.get("answerText")
     analysis = q.get("analysis") or ""
+    if qtype == "multi":
+        ai_list = list(answer_indices) if answer_indices is not None else grading_mod.multi_answer_indices(dict(q, options=options))
+    else:
+        ai_list = []
+    q_lesson = lesson_id or q.get("lessonId") or None
+    if q_lesson in ("assessment", ""):
+        q_lesson = None
+    q_sid = source_sentence_id or q.get("sourceSentenceId") or q.get("sentenceId") or None
+    q_start = source_start_ms if source_start_ms is not None else q.get("sourceStartMs")
+    q_page = source_page_no if source_page_no is not None else q.get("pageNo")
+    if q_page is not None and not isinstance(q_page, int):
+        try:
+            q_page = int(q_page)
+        except (TypeError, ValueError):
+            q_page = None
+    my_choices_json = storage.dumps(my_choices) if my_choices is not None else None
+
     if row is not None:
-        new_stars = row["stars"] if stars is None else max(0, min(5, int(stars)))
-        new_status = row["status"] if status is None else status
-        new_origin = row["origin"] if origin == "quiz" else origin
-        # 只保留更有信息量的快照字段（不覆盖已有标准答案）
-        conn.execute(
-            "UPDATE wrong_questions SET my_choice=?, my_answer_text=?, answer_index=COALESCE(answer_index, ?),"
-            " answer_text=COALESCE(answer_text, ?), analysis=CASE WHEN ?!='' THEN ? ELSE analysis END,"
-            " stars=?, status=?, wrong_count=wrong_count+?, origin=?, source_ref=?, updated_at=?"
-            " WHERE wrong_id=?",
-            (my_choice, my_answer_text, answer_index, answer_text, analysis, analysis,
-             new_stars, new_status, 1, new_origin,
-             source_ref or row["source_ref"], now, row["wrong_id"]))
+        vals = {
+            "my_choice": my_choice if my_choice is not None else row["my_choice"],
+            "my_answer_text": my_answer_text if my_answer_text is not None else row["my_answer_text"],
+            "answer_index": answer_index if answer_index is not None else row["answer_index"],
+            "answer_text": answer_text if answer_text is not None else row["answer_text"],
+            "analysis": analysis if analysis else row["analysis"],
+            "stars": row["stars"] if stars is None else max(0, min(5, int(stars))),
+            "status": row["status"] if status is None else status,
+            "wrong_count": int(row["wrong_count"] or 0) + (1 if increment_wrong else 0),
+            "origin": row["origin"] if origin == "quiz" else (origin if origin in WRONG_ORIGINS else row["origin"]),
+            "source_ref": source_ref or row["source_ref"],
+            "qtype": qtype if qtype else row["qtype"],
+            "updated_at": now,
+        }
+        if my_choices_json is not None:
+            vals["my_choices_json"] = my_choices_json
+        if ai_list:
+            vals["answer_indices_json"] = storage.dumps(ai_list)
+        for col_name, col_val in (("lesson_id", q_lesson), ("source_sentence_id", q_sid),
+                                  ("source_start_ms", q_start), ("source_page_no", q_page)):
+            if col_val is not None:
+                vals[col_name] = col_val
+        sets = ", ".join(f"{k}=?" for k in vals)
+        conn.execute(f"UPDATE wrong_questions SET {sets} WHERE wrong_id=? AND user_id=?",
+                     list(vals.values()) + [row["wrong_id"], user_id])
         return row["wrong_id"]
-    wrong_id = "wq_" + hashlib.sha1(dedupe.encode("utf-8")).hexdigest()[:14]
+
+    vals = {
+        "wrong_id": "wq_" + hashlib.sha1(dedupe.encode("utf-8")).hexdigest()[:14],
+        "dedupe_key": dedupe,
+        "user_id": user_id,
+        "question_id": q.get("bankQuestionId") or q.get("questionId") or q.get("question_id"),
+        "qtype": qtype,
+        "stem": q.get("stem") or "",
+        "options_json": storage.dumps(options),
+        "answer_index": answer_index,
+        "answer_text": answer_text,
+        "my_choice": my_choice,
+        "my_answer_text": my_answer_text,
+        "analysis": analysis,
+        "domain": q.get("domain") or "cs",
+        "category": q.get("category") or "软件测试",
+        "subcategory": q.get("subcategory") or "测试基础",
+        "difficulty": q.get("difficulty") or "入门",
+        "tags_json": storage.dumps(q.get("tags") or []),
+        "stars": max(0, min(5, int(stars))) if stars is not None else 0,
+        "status": status if status in WRONG_STATUS else "review",
+        "wrong_count": 1,
+        "origin": origin if origin in WRONG_ORIGINS else "quiz",
+        "source_name": q.get("sourceName") or q.get("source") or "",
+        "source_no": q.get("sourceNo"),
+        "verified": 1 if q.get("verified", True) else 0,
+        "source_ref": source_ref,
+        "created_at": now,
+        "updated_at": now,
+        "mastery_prob": 0.0,
+        "mastery_state": "new",
+        "attempts_count": 0,
+        "correct_attempts": 0,
+        "correct_streak": 0,
+        "review_stage": 0,
+        "next_review_at": now,
+        "last_reviewed_at": None,
+        "mastery_overridden": 0,
+        "my_choices_json": my_choices_json or "[]",
+        "answer_indices_json": storage.dumps(ai_list),
+        "lesson_id": q_lesson,
+        "source_sentence_id": q_sid,
+        "source_start_ms": q_start if isinstance(q_start, int) else None,
+        "source_page_no": q_page if isinstance(q_page, int) else None,
+        "recent_results_json": "[]",
+    }
+    cols = list(vals.keys())
     conn.execute(
-        "INSERT INTO wrong_questions(wrong_id, dedupe_key, user_id, question_id, qtype, stem, options_json,"
-        " answer_index, answer_text, my_choice, my_answer_text, analysis, domain, category, subcategory,"
-        " difficulty, tags_json, stars, status, wrong_count, origin, source_name, source_no, verified,"
-        " source_ref, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (wrong_id, dedupe, user_id, q.get("bankQuestionId") or q.get("questionId") or q.get("question_id"), qtype,
-         q.get("stem") or "", storage.dumps(options), answer_index, answer_text,
-         my_choice, my_answer_text, analysis, q.get("domain") or "cs",
-         q.get("category") or "软件测试", q.get("subcategory") or "测试基础",
-         q.get("difficulty") or "入门", storage.dumps(q.get("tags") or []),
-         max(0, min(5, int(stars))) if stars is not None else 0,
-         status if status in WRONG_STATUS else "review", 1, origin if origin in WRONG_ORIGINS else "quiz",
-         q.get("sourceName") or q.get("source") or "", q.get("sourceNo"),
-         1 if q.get("verified", True) else 0, source_ref, now, now))
-    return wrong_id
+        f"INSERT INTO wrong_questions({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+        [vals[c] for c in cols])
+    return vals["wrong_id"]
+
+
+def _results_mastery(results: list[dict]) -> dict:
+    n = len(results)
+    c = sum(int(r["ok"]) for r in results)
+    streak = 0
+    for r in reversed(results):
+        if r["ok"]:
+            streak += 1
+        else:
+            break
+    prob = mastery_mod.compute_mastery_prob(n, c, streak)
+    state = mastery_mod.state_of(prob, n)
+    stage = 0
+    interval = mastery_mod.EBBINGHAUS_DAYS[0]
+    for r in results:
+        stage, interval = mastery_mod.stage_after(bool(r["ok"]), stage)
+    interval = mastery_mod.EBBINGHAUS_DAYS[stage]
+    return {
+        "n": n, "c": c, "streak": streak, "prob": prob, "state": state,
+        "status": "mastered" if state == "mastered" else "review",
+        "stage": stage, "interval": interval,
+    }
+
+
+def _apply_attempt_to_wrong(conn, wrong_id: str, user_id: str, *, ok: bool, attempt_key: str,
+                            source_tag: str = "quiz", my_choice=None, my_answer_text=None,
+                            my_choices=None, wrong_count_delta: int = 0) -> dict:
+    row = conn.execute("SELECT * FROM wrong_questions WHERE wrong_id=? AND user_id=?",
+                       (wrong_id, user_id)).fetchone()
+    if row is None:
+        raise AssessmentError(404, "WRONG_NOT_FOUND", f"错题 {wrong_id} 不存在")
+    results = [r for r in _loads(_col(row, "recent_results_json", "[]"), []) if isinstance(r, dict) and r.get("k") != attempt_key]
+    results.append({"k": attempt_key, "ok": 1 if ok else 0})
+    results = results[-50:]
+    m = _results_mastery(results)
+    now_dt = mastery_mod.now_dt()
+    now_s = now_dt.isoformat(timespec="seconds")
+    next_s = mastery_mod.due_iso(m["interval"], now_dt)
+    new_wc = max(0, int(row["wrong_count"] or 0) + int(wrong_count_delta))
+    sets = {
+        "mastery_prob": m["prob"], "mastery_state": m["state"], "status": m["status"],
+        "attempts_count": m["n"], "correct_attempts": m["c"], "correct_streak": m["streak"],
+        "review_stage": m["stage"], "last_reviewed_at": now_s, "next_review_at": next_s,
+        "recent_results_json": storage.dumps(results), "mastery_overridden": 0,
+        "wrong_count": new_wc, "updated_at": now_s,
+    }
+    if my_choice is not None:
+        sets["my_choice"] = my_choice
+    if my_answer_text is not None:
+        sets["my_answer_text"] = my_answer_text
+    if my_choices is not None:
+        sets["my_choices_json"] = storage.dumps(my_choices)
+    conn.execute(f"UPDATE wrong_questions SET {', '.join(f'{k}=?' for k in sets)} WHERE wrong_id=? AND user_id=?",
+                 list(sets.values()) + [wrong_id, user_id])
+    conn.execute(
+        "INSERT INTO review_events(user_id, target_kind, target_id, result, rating, next_interval_days,"
+        " next_review_at, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        (user_id, "wrong", wrong_id, "correct" if ok else "wrong", 1 if ok else 0,
+         m["interval"], next_s, f"{source_tag}:{attempt_key}", now_s))
+    _invalidate_rec(conn, user_id)
+    return m
+
+
+def _lesson_sentence_lookup(conn, lesson_id: str | None) -> dict[str, dict]:
+    if not lesson_id or lesson_id in ("assessment", "paper"):
+        return {}
+    try:
+        row = conn.execute(
+            "SELECT result_json FROM jobs WHERE lesson_id=? AND status='done' AND result_json IS NOT NULL"
+            " ORDER BY created_at DESC, rowid DESC LIMIT 1", (lesson_id,)).fetchone()
+        if row is None:
+            row = conn.execute(
+                "SELECT result_json FROM jobs WHERE lesson_id=? AND status='done' AND result_json IS NOT NULL"
+                " ORDER BY rowid DESC LIMIT 1", (lesson_id,)).fetchone()
+        if row is None or not row["result_json"]:
+            return {}
+        data = json.loads(row["result_json"])
+        out = {}
+        for s in (data.get("sentences") or []):
+            if isinstance(s, dict) and s.get("id"):
+                out[s["id"]] = s
+        return out
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def sync_quiz_result(conn, quiz_id: str, questions: list[dict], chosen: dict[str, int],
-                     per_question: list[dict], user_id: str = storage.DEMO_USER_ID) -> None:
-    """测验提交后自动维护错题本：答错→收录/累加错误次数；答对→已有错题标为已掌握。"""
+                     per_question: list[dict], user_id: str = storage.DEMO_USER_ID,
+                     graded: dict[str, dict] | None = None,
+                     submitted_qids: set[str] | None = None) -> None:
+    """测验提交后自动维护错题本与掌握度（重要度 stars 绝不动；答对一次不直接毕业）。
+
+    - 答错：收录进错题本（新收录 `attempts_count=0`、`mastery_state='new'` 立即到期可复习；已有错题累加 wrong_count 并记一次练习）；
+    - 答对：若错题本已有该题，记一次掌握度练习（按概率阈值决定 learning/mastered），不进新错题；
+    - 把错题掌握结果回填到 `per_question` 对应项（`wrongId`/`masteryProb`/`masteryState`/`masteryStateLabel`）。
+    """
     _invalidate_rec(conn, user_id)
+    now = storage.now_iso()
+    qrow = conn.execute("SELECT lesson_id, kind FROM quizzes WHERE quiz_id=?", (quiz_id,)).fetchone()
+    quiz_lesson_id = qrow["lesson_id"] if qrow and qrow["lesson_id"] not in (None, "", "assessment", "paper") else None
+    sents_by_id = _lesson_sentence_lookup(conn, quiz_lesson_id) if quiz_lesson_id else {}
+
+    by_qid = {q.get("id"): q for q in questions}
+    pq_by_id = {p.get("questionId"): p for p in per_question if p.get("questionId")}
+    if submitted_qids is None:
+        if graded is not None:
+            submitted_qids = set(graded.keys())
+        else:
+            submitted_qids = set(chosen.keys())
+
     for q in questions:
         qid = q.get("id")
-        if qid not in chosen:
-            continue  # 未作答未提交的题不自动塞错题本
-        idx = q.get("answerIndex")
-        correct = isinstance(idx, int) and chosen.get(qid) == idx
-        raw_dedupe = _wrong_dedupe_key_from_q(q)
-        if correct:
-            conn.execute(
-                "UPDATE wrong_questions SET status='mastered', updated_at=? WHERE dedupe_key=? AND user_id=?",
-                (storage.now_iso(), _scope_dedupe(user_id, raw_dedupe), user_id))
+        if qid not in submitted_qids:
+            continue
+        g = None
+        if graded and qid in graded:
+            g = graded[qid]
         else:
-            # 若题来自错题本重做，则复用原 wrongId 对应的 dedupe（已归属当前用户）
-            if q.get("wrongId"):
-                row = conn.execute("SELECT dedupe_key FROM wrong_questions WHERE wrong_id=? AND user_id=?",
-                                   (q["wrongId"], user_id)).fetchone()
-                if row is not None:
-                    q = dict(q, dedupe_key=row["dedupe_key"])
-            _upsert_wrong(conn, q, my_choice=chosen[qid], origin="quiz",
-                          source_ref=f"{quiz_id}:{qid}", user_id=user_id)
-    # 在判分结果中回填错题本 id，便于前端展示/重做
-    for item in per_question:
-        if not item.get("correct") and item.get("questionId"):
-            q = next((x for x in questions if x.get("id") == item["questionId"]), None)
-            if q is not None:
-                row = conn.execute("SELECT wrong_id FROM wrong_questions WHERE dedupe_key=? AND user_id=?",
-                                   (_scope_dedupe(user_id, _wrong_dedupe_key_from_q(q)), user_id)).fetchone()
-                if row is not None:
-                    item["wrongId"] = row["wrong_id"]
+            pq = pq_by_id.get(qid) or {}
+            ch = chosen.get(qid)
+            if pq.get("submitted") is False:
+                continue
+            g = grading_mod.grade_answer(q, choice=ch, allow_ai=False)
+        correct = bool(g.get("correct"))
+        qtype = q.get("type") or "single"
+
+        raw_dedupe = _wrong_dedupe_key_from_q(q)
+        dedupe = _scope_dedupe(user_id, raw_dedupe)
+        target_row = None
+        if q.get("wrongId"):
+            target_row = conn.execute("SELECT * FROM wrong_questions WHERE wrong_id=? AND user_id=?",
+                                      (q["wrongId"], user_id)).fetchone()
+            if target_row is not None:
+                q = dict(q, dedupe_key=target_row["dedupe_key"])
+                dedupe = target_row["dedupe_key"]
+        if target_row is None:
+            target_row = conn.execute("SELECT * FROM wrong_questions WHERE dedupe_key=? AND user_id=?",
+                                      (dedupe, user_id)).fetchone()
+
+        lesson_id = q.get("lessonId") or quiz_lesson_id
+        sid = q.get("sourceSentenceId") or q.get("sentenceId")
+        if not sid and isinstance(q.get("citations"), list) and q["citations"]:
+            c0 = q["citations"][0]
+            sid = c0.get("sentenceId") if isinstance(c0, dict) else str(c0)
+        start_ms = q.get("sourceStartMs")
+        page_no = q.get("pageNo") or q.get("sourcePageNo")
+        if sid and sid in sents_by_id:
+            sinfo = sents_by_id[sid]
+            if start_ms is None and isinstance(sinfo.get("startMs"), int):
+                start_ms = sinfo["startMs"]
+            if not page_no and isinstance(sinfo.get("pageNo"), int):
+                page_no = sinfo["pageNo"]
+        if not lesson_id and q.get("origin") == "wrong" and target_row is not None:
+            lesson_id = _col(target_row, "lesson_id")
+            sid = sid or _col(target_row, "source_sentence_id")
+
+        my_choice = g.get("myChoice")
+        my_choices = g.get("myChoices") or []
+        my_atxt = g.get("myAnswerText")
+        origin_tag = q.get("sourceOrigin") or ("variant" if q.get("origin") == "variant" else ("paper" if q.get("origin") == "paper" else "quiz"))
+
+        if correct:
+            if target_row is not None:
+                wid = target_row["wrong_id"]
+                _apply_attempt_to_wrong(conn, wid, user_id, ok=True, attempt_key=f"{quiz_id}:{qid}",
+                                        source_tag="paper" if origin_tag == "paper" else "quiz",
+                                        my_choice=my_choice, my_answer_text=my_atxt, my_choices=my_choices)
+                was_attempt = 1
+            else:
+                wid = None
+                was_attempt = 0
+        else:
+            existed = target_row is not None
+            wid = _upsert_wrong(
+                conn, q, my_choice=my_choice, my_answer_text=my_atxt, my_choices=my_choices,
+                answer_indices=q.get("answerIndices"), origin=origin_tag,
+                source_ref=f"{quiz_id}:{qid}", increment_wrong=True,
+                lesson_id=lesson_id, source_sentence_id=sid, source_start_ms=start_ms,
+                source_page_no=page_no, user_id=user_id)
+            if existed:
+                _apply_attempt_to_wrong(conn, wid, user_id, ok=False, attempt_key=f"{quiz_id}:{qid}",
+                                        source_tag="paper" if origin_tag == "paper" else "quiz",
+                                        my_choice=my_choice, my_answer_text=my_atxt, my_choices=my_choices)
+                was_attempt = 1
+            else:
+                # 新收录错题：初始化即到期（今日复习可见），尚未做过复习练习（attempts_count=0 → 待复习 new）
+                conn.execute("UPDATE wrong_questions SET next_review_at=?, updated_at=? WHERE wrong_id=?",
+                             (now, now, wid))
+                was_attempt = 0
+
+        pq = pq_by_id.get(qid)
+        wrow_after = conn.execute("SELECT * FROM wrong_questions WHERE wrong_id=? AND user_id=?",
+                                  (wid, user_id)).fetchone() if wid else None
+        ms_state = (_col(wrow_after, "mastery_state", "new") if wrow_after is not None else None)
+        ms_prob = float(_col(wrow_after, "mastery_prob", 0.0) or 0.0) if wrow_after is not None else None
+        if pq is not None:
+            if wid:
+                pq["wrongId"] = wid
+            if ms_state:
+                pq["masteryState"] = ms_state
+                pq["masteryStateLabel"] = mastery_mod.STATE_LABELS.get(ms_state, ms_state)
+                pq["masteryProb"] = round(ms_prob or 0.0, 3)
+
+        # 持久化单题判分明细（供改判幂等回滚/重算与成绩回顾）
+        payload = {"choice": my_choice, "choices": my_choices, "text": my_atxt, "origin": origin_tag}
+        conn.execute(
+            "INSERT OR REPLACE INTO quiz_item_grades(quiz_id, question_id, correct, grading_mode, ai_judged,"
+            " user_answer_text, judge_note, overridden, override_reason, submission_id, updated_at,"
+            " wrong_id, was_attempt, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (quiz_id, qid, 1 if correct else 0, str(g.get("gradingMode") or "deterministic"),
+             1 if g.get("aiJudged") else 0, str(g.get("userAnswerLabel") or ""),
+             str(g.get("judgeNote") or ""), 0, "",
+             int(time.time() * 1000), storage.now_iso(),
+             wid, was_attempt, storage.dumps(payload)))
+
+
+def _per_question_from_answers(questions: list[dict], answers_raw: list[dict]) -> list[dict]:
+    """兼容旧提交（未存 per_question_json 的历史数据）重建判分明细。"""
+    by_qid = {}
+    for a in answers_raw or []:
+        if isinstance(a, dict) and a.get("questionId"):
+            by_qid[a["questionId"]] = a
+    per = []
+    for q in questions:
+        a = by_qid.get(q["id"])
+        ans_idx = q.get("answerIndex") if isinstance(q.get("answerIndex"), int) else -1
+        if a is None:
+            per.append({"questionId": q["id"], "correct": False, "answerIndex": ans_idx,
+                        "analysis": q.get("analysis") or "", "gradingMode": "deterministic",
+                        "submitted": False})
+            continue
+        g = grading_mod.grade_answer(q, choice=a.get("choice"), choices=a.get("choices"),
+                                     text=a.get("text"), allow_ai=False)
+        per.append({
+            "questionId": q["id"], "correct": bool(g["correct"]), "answerIndex": ans_idx,
+            "analysis": q.get("analysis") or "", "stem": q.get("stem"), "options": q.get("options"),
+            "answerText": q.get("answerText"), "answerLabel": g.get("answerLabel"),
+            "gradingMode": g.get("gradingMode"), "aiJudged": bool(g.get("aiJudged")),
+            "judgeNote": g.get("judgeNote"), "userAnswerLabel": g.get("userAnswerLabel"),
+            "submitted": True,
+        })
+    return per
+
+
+def get_latest_quiz_result(conn, quiz_id: str, user_id: str = storage.DEMO_USER_ID) -> dict:
+    qrow = conn.execute("SELECT * FROM quizzes WHERE quiz_id=?", (quiz_id,)).fetchone()
+    if qrow is None:
+        raise AssessmentError(404, "QUIZ_NOT_FOUND", f"测验 {quiz_id} 不存在")
+    quiz_uid = qrow["user_id"] if qrow["user_id"] else storage.DEMO_USER_ID
+    if quiz_uid != user_id:
+        meta = storage.loads(qrow["meta_json"], {}) if "meta_json" in qrow.keys() else {}
+        is_shared_auto = (
+            qrow["kind"] == "practice"
+            and not ("plan_id" in qrow.keys() and qrow["plan_id"])
+            and quiz_uid == storage.DEMO_USER_ID
+            and isinstance(meta, dict) and bool(meta.get("version") or meta.get("fingerprint"))
+        )
+        if not is_shared_auto:
+            raise AssessmentError(403, "QUIZ_FORBIDDEN", "无权查看其他账号的测验")
+        # 共享自动自测：解析为当前用户已物化的个人副本；尚未作答返回 404 而不是越权 403
+        owned_qid = None
+        for r in conn.execute(
+                "SELECT quiz_id, meta_json FROM quizzes WHERE lesson_id=? AND user_id=? AND kind='practice' "
+                "ORDER BY created_at, rowid", (qrow["lesson_id"], user_id)).fetchall():
+            m = storage.loads(r["meta_json"], {})
+            if isinstance(m, dict) and m.get("sharedFrom") == quiz_id:
+                owned_qid = r["quiz_id"]
+                break
+        if not owned_qid:
+            raise AssessmentError(404, "RESULT_NOT_FOUND", "该测验尚未提交作答")
+        quiz_id = owned_qid
+        qrow = conn.execute("SELECT * FROM quizzes WHERE quiz_id=?", (quiz_id,)).fetchone()
+    arow = conn.execute("SELECT * FROM quiz_answers WHERE quiz_id=? ORDER BY id DESC, rowid DESC LIMIT 1",
+                        (quiz_id,)).fetchone()
+    if arow is None:
+        raise AssessmentError(404, "RESULT_NOT_FOUND", "该测验尚未提交作答")
+    questions = storage.loads(qrow["questions_json"])
+    per = _loads(_col(arow, "per_question_json", "[]"), [])
+    if not per:
+        per = _per_question_from_answers(questions, _loads(arow["answers_json"], []))
+    by_qid = {q["id"]: q for q in questions}
+    gmap = {r["question_id"]: r for r in conn.execute("SELECT * FROM quiz_item_grades WHERE quiz_id=?", (quiz_id,)).fetchall()}
+    out_per = []
+    for item in per:
+        it = dict(item)
+        qid = it.get("questionId")
+        q = by_qid.get(qid, {})
+        it["answerIndex"] = q.get("answerIndex") if isinstance(q.get("answerIndex"), int) else -1
+        it["analysis"] = it.get("analysis") or q.get("analysis") or ""
+        gr = gmap.get(qid)
+        if gr is not None:
+            it["correct"] = bool(gr["correct"])
+            it["gradingMode"] = gr["grading_mode"]
+            it["aiJudged"] = bool(gr["ai_judged"])
+            if gr["judge_note"]:
+                it["judgeNote"] = gr["judge_note"]
+            if gr["user_answer_text"]:
+                it["userAnswerLabel"] = gr["user_answer_text"]
+            if gr["wrong_id"]:
+                it["wrongId"] = gr["wrong_id"]
+            it["overridden"] = bool(gr["overridden"])
+            if gr["override_reason"]:
+                it["overrideReason"] = gr["override_reason"]
+        out_per.append(it)
+    score = sum(1 for it in out_per if it.get("correct"))
+    return {"quizId": quiz_id, "score": score, "total": len(questions), "perQuestion": out_per}
+
+
+def regrade_quiz_item(conn, quiz_id: str, question_id: str, correct: bool, reason: str = "",
+                      user_id: str = storage.DEMO_USER_ID) -> dict:
+    """人工改判（申诉）：幂等更新该题判分、测验得分与错题掌握记录，不会重复累加次数。"""
+    result = get_latest_quiz_result(conn, quiz_id, user_id)  # 同时完成存在性与归属校验（共享自测会解析为个人副本）
+    quiz_id = result["quizId"]
+    qrow = conn.execute("SELECT * FROM quizzes WHERE quiz_id=?", (quiz_id,)).fetchone()
+    questions = storage.loads(qrow["questions_json"])
+    q = next((x for x in questions if x.get("id") == question_id), None)
+    if q is None:
+        raise AssessmentError(404, "QUESTION_NOT_FOUND", f"题目 {question_id} 不属于该测验")
+
+    old_result_item = next((x for x in result["perQuestion"] if x.get("questionId") == question_id), None)
+    old_correct = bool(old_result_item["correct"]) if old_result_item else False
+    grow = conn.execute("SELECT * FROM quiz_item_grades WHERE quiz_id=? AND question_id=?",
+                        (quiz_id, question_id)).fetchone()
+    payload = _loads(_col(grow, "payload_json", "{}"), {}) if grow is not None else {}
+    if not isinstance(payload, dict):
+        payload = {}
+    old_wid = (grow["wrong_id"] if grow is not None else None) or (old_result_item or {}).get("wrongId")
+    was_attempt = int(_col(grow, "was_attempt", 0) or 0) if grow is not None else 0
+    note = str(reason or "").strip() or "用户人工核对后改判"
+
+    attempt_key = f"{quiz_id}:{question_id}"
+    my_choice = payload.get("choice") if isinstance(payload.get("choice"), int) else None
+    my_choices = payload.get("choices") if isinstance(payload.get("choices"), list) else []
+    my_atxt = payload.get("text") if isinstance(payload.get("text"), str) else None
+
+    if old_correct != bool(correct):
+        wid = old_wid
+        if correct:
+            # 原判错 → 改判对：wrong_count 扣减 1（不低于 0），并将本次作答结果更新为对
+            if wid:
+                wrow = conn.execute("SELECT * FROM wrong_questions WHERE wrong_id=? AND user_id=?",
+                                    (wid, user_id)).fetchone()
+                if wrow is None:
+                    wid = None
+            if wid:
+                m = _apply_attempt_to_wrong(conn, wid, user_id, ok=True, attempt_key=attempt_key,
+                                            source_tag="regrade", my_choice=my_choice,
+                                            my_answer_text=my_atxt, my_choices=my_choices,
+                                            wrong_count_delta=-1)
+                was_attempt = 1
+                new_wid = wid
+            else:
+                m = None
+                new_wid = None
+        else:
+            # 原判对 → 改判错：收录/更新错题并记一次错误作答
+            source_origin = payload.get("origin") if payload.get("origin") in WRONG_ORIGINS else (
+                "paper" if q.get("origin") == "paper" else "quiz")
+            if q.get("origin") == "wrong" and wid:
+                wrow0 = conn.execute("SELECT dedupe_key FROM wrong_questions WHERE wrong_id=? AND user_id=?",
+                                     (wid, user_id)).fetchone()
+                if wrow0 is not None:
+                    q = dict(q, dedupe_key=wrow0["dedupe_key"])
+            existed = bool(wid) and conn.execute("SELECT 1 FROM wrong_questions WHERE wrong_id=?",
+                                                 (wid,)).fetchone() is not None
+            wid = _upsert_wrong(
+                conn, q, my_choice=my_choice, my_answer_text=my_atxt, my_choices=my_choices,
+                answer_indices=q.get("answerIndices"), origin=source_origin,
+                source_ref=f"{quiz_id}:{question_id}", increment_wrong=True, user_id=user_id)
+            _apply_attempt_to_wrong(conn, wid, user_id, ok=False, attempt_key=attempt_key,
+                                    source_tag="regrade", my_choice=my_choice,
+                                    my_answer_text=my_atxt, my_choices=my_choices)
+            was_attempt = 1
+            new_wid = wid
+    else:
+        # 判定结果未变（幂等重复点击/仅补充理由）：不动计数与错题统计
+        new_wid = old_wid
+
+    now = storage.now_iso()
+    conn.execute(
+        "INSERT OR REPLACE INTO quiz_item_grades(quiz_id, question_id, correct, grading_mode, ai_judged,"
+        " user_answer_text, judge_note, overridden, override_reason, submission_id, updated_at,"
+        " wrong_id, was_attempt, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (quiz_id, question_id, 1 if correct else 0, "manual-override",
+         int(grow["ai_judged"]) if grow is not None and "ai_judged" in grow.keys() else 0,
+         (grow["user_answer_text"] if grow is not None else "") or (old_result_item or {}).get("userAnswerLabel", ""),
+         note, 1, note, int(time.time() * 1000), now,
+         new_wid, was_attempt, storage.dumps(payload)))
+
+    # 同步更新最近一次 quiz_answers 行（保证 overview 历史均分同步准确）
+    arow = conn.execute("SELECT id, per_question_json, answers_json FROM quiz_answers"
+                        " WHERE quiz_id=? ORDER BY id DESC, rowid DESC LIMIT 1", (quiz_id,)).fetchone()
+    if arow is not None:
+        per = _loads(_col(arow, "per_question_json", "[]"), [])
+        if not per:
+            per = _per_question_from_answers(questions, _loads(arow["answers_json"], []))
+        for it in per:
+            if it.get("questionId") == question_id:
+                it["correct"] = bool(correct)
+                it["overridden"] = True
+                it["gradingMode"] = "manual-override"
+                it["judgeNote"] = note
+                if new_wid and not correct:
+                    it["wrongId"] = new_wid
+                if correct:
+                    # 若掌握状态已变则一并回填
+                    if new_wid:
+                        wr = conn.execute("SELECT mastery_state, mastery_prob FROM wrong_questions WHERE wrong_id=?",
+                                          (new_wid,)).fetchone()
+                        if wr is not None:
+                            ms = _col(wr, "mastery_state", "learning") or "learning"
+                            it["masteryState"] = ms
+                            it["masteryStateLabel"] = mastery_mod.STATE_LABELS.get(ms, ms)
+                            it["masteryProb"] = round(float(_col(wr, "mastery_prob", 0) or 0), 3)
+        new_score = sum(1 for it in per if it.get("correct"))
+        conn.execute("UPDATE quiz_answers SET score=?, per_question_json=? WHERE id=?",
+                     (new_score, storage.dumps(per), arow["id"]))
+    _invalidate_rec(conn, user_id)
+    return get_latest_quiz_result(conn, quiz_id, user_id)
 
 
 # ---------------------------------------------------------------------------
@@ -501,40 +1116,79 @@ def sync_quiz_result(conn, quiz_id: str, questions: list[dict], chosen: dict[str
 
 def _wrong_view(row) -> dict:
     q = {
-        "type": row["qtype"] or "single", "order": row["options_json"],
+        "type": row["qtype"] or "single",
+        "answerIndices": _loads(_col(row, "answer_indices_json", "[]"), []),
         "answerIndex": row["answer_index"], "options": _loads(row["options_json"], []),
         "answerText": row["answer_text"],
     }
+    if q["type"] == "multi":
+        q["answerIndices"] = grading_mod.multi_answer_indices(q)
     key = _answer_key(q)
     label = _answer_label(q)
     my = row["my_choice"]
+    my_choices = _loads(_col(row, "my_choices_json", "[]"), [])
+    if not isinstance(my_choices, list):
+        my_choices = []
+    if not my_choices and isinstance(my, int) and not isinstance(my, bool):
+        my_choices = [my]
     my_label = ""
     opts = q["options"]
-    if isinstance(my, int) and not isinstance(my, bool) and 0 <= my < len(opts):
-        my_label = ("正确" if my == 0 else "错误") if q["type"] == "judge" else f"{'ABCD'[my]}．{opts[my]}"
+    if q["type"] == "multi" and my_choices:
+        my_label = grading_mod.letter_list([int(i) for i in my_choices if isinstance(i, int) and 0 <= i < len(opts)])
+    elif isinstance(my, int) and not isinstance(my, bool) and 0 <= my < len(opts):
+        my_label = ("正确" if my == 0 else "错误") if q["type"] == "judge" else (
+            f"{grading_mod.LETTERS[my]}．{opts[my]}" if my < len(grading_mod.LETTERS) else str(opts[my]))
+    ms = _col(row, "mastery_state", None) or ("mastered" if row["status"] == "mastered" else "new")
+    if ms not in MASTERY_STATES:
+        ms = "learning"
+    mp = _col(row, "mastery_prob", 0.0)
+    try:
+        mp = round(float(mp or 0.0), 3)
+    except (TypeError, ValueError):
+        mp = 0.0
+    origin = row["origin"] if row["origin"] in WRONG_ORIGINS else "quiz"
     return {
         "id": row["wrong_id"], "questionId": row["question_id"],
         "type": q["type"], "typeLabel": TYPE_LABELS.get(q["type"], "题目"),
         "stem": row["stem"], "options": opts,
         "answerIndex": q["answerIndex"] if isinstance(q["answerIndex"], int) else None,
+        "answerIndices": q["answerIndices"] if q["type"] == "multi" else [],
         "answerKey": key, "answerLabel": label or None, "answerText": row["answer_text"],
         "myChoice": my if isinstance(my, int) and not isinstance(my, bool) else None,
+        "myChoices": my_choices,
         "myAnswerLabel": my_label or row["my_answer_text"] or None,
         "analysis": row["analysis"] or "",
         "domain": row["domain"], "category": row["category"], "subcategory": row["subcategory"],
         "difficulty": row["difficulty"], "tags": _loads(row["tags_json"], []),
         "stars": max(0, min(5, int(row["stars"] or 0))),
-        "status": row["status"] if row["status"] in WRONG_STATUS else "review",
+        "status": "mastered" if ms == "mastered" else "review",
+        "masteryState": ms,
+        "masteryStateLabel": mastery_mod.STATE_LABELS.get(ms, ms),
+        "masteryProb": mp,
+        "masteryThreshold": mastery_mod.MASTERY_THRESHOLD,
+        "attemptsCount": int(_col(row, "attempts_count", 0) or 0),
+        "correctAttempts": int(_col(row, "correct_attempts", 0) or 0),
+        "correctStreak": int(_col(row, "correct_streak", 0) or 0),
+        "reviewStage": int(_col(row, "review_stage", 0) or 0),
+        "nextReviewAt": _col(row, "next_review_at"),
+        "lastReviewedAt": _col(row, "last_reviewed_at"),
+        "isDue": (ms != "mastered" and mastery_mod.is_due(_col(row, "next_review_at"))),
         "wrongCount": int(row["wrong_count"] or 1),
-        "origin": row["origin"], "sourceName": row["source_name"] or "",
+        "origin": origin, "originLabel": ORIGIN_LABELS.get(origin, origin),
+        "sourceName": row["source_name"] or "",
         "sourceNo": row["source_no"], "verified": bool(row["verified"]),
         "sourceRef": row["source_ref"] or "",
+        "lessonId": _col(row, "lesson_id"),
+        "sourceSentenceId": _col(row, "source_sentence_id"),
+        "sourceStartMs": _col(row, "source_start_ms"),
+        "sourcePageNo": _col(row, "source_page_no"),
         "createdAt": row["created_at"], "updatedAt": row["updated_at"],
     }
 
 
 def list_wrong(conn, *, status: str = "all", stars: int | None = None, q: str = "",
                category: str = "", subcategory: str = "", limit: int = 100,
+               mastery_state: str = "", due_only: bool = False, origin: str = "",
                user_id: str = storage.DEMO_USER_ID) -> dict:
     clauses, params = ["user_id=?"], [user_id]
     if status in WRONG_STATUS:
@@ -542,6 +1196,21 @@ def list_wrong(conn, *, status: str = "all", stars: int | None = None, q: str = 
         params.append(status)
     elif status not in ("all", "", None):
         raise AssessmentError(422, "ASSESSMENT_BAD_STATUS", "status 只能是 all / review / mastered")
+    if mastery_state:
+        ms = str(mastery_state).strip()
+        if ms not in MASTERY_STATES:
+            raise AssessmentError(422, "ASSESSMENT_BAD_MASTERY_STATE", "masteryState 只能是 new / learning / mastered")
+        clauses.append("mastery_state=?")
+        params.append(ms)
+    if due_only:
+        clauses.append("(next_review_at IS NULL OR next_review_at <= ?) AND status!='mastered'")
+        params.append(mastery_mod.now_dt().isoformat(timespec="seconds"))
+    if origin:
+        o = str(origin).strip()
+        if o not in WRONG_ORIGINS:
+            raise AssessmentError(422, "ASSESSMENT_BAD_ORIGIN", f"origin 只能是 {list(WRONG_ORIGINS)}")
+        clauses.append("origin=?")
+        params.append(o)
     if stars is not None:
         if not isinstance(stars, int) or isinstance(stars, bool) or not (0 <= stars <= 5):
             raise AssessmentError(422, "ASSESSMENT_BAD_STARS", "stars 必须是 0~5 的整数")
@@ -560,8 +1229,11 @@ def list_wrong(conn, *, status: str = "all", stars: int | None = None, q: str = 
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     total = conn.execute(f"SELECT COUNT(*) c FROM wrong_questions{where}", params).fetchone()["c"]
     lim = max(1, min(200, int(limit)))
+    order_sql = "ORDER BY stars DESC, updated_at DESC, rowid DESC"
+    if due_only:
+        order_sql = "ORDER BY COALESCE(next_review_at, '') ASC, stars DESC, updated_at DESC"
     rows = conn.execute(
-        f"SELECT * FROM wrong_questions{where} ORDER BY stars DESC, updated_at DESC, rowid DESC LIMIT ?",
+        f"SELECT * FROM wrong_questions{where} {order_sql} LIMIT ?",
         params + [lim]).fetchall()
     stats = _wrong_stats(conn, user_id)
     return {"items": [_wrong_view(r) for r in rows], "total": total, "stats": stats}
@@ -576,7 +1248,15 @@ def get_wrong_row(conn, wrong_id: str, user_id: str = storage.DEMO_USER_ID):
 
 
 def create_wrong(conn, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
-    """手动录入错题：支持 `{questionId}` 从题库选择，或手动填写题干/选项/答案。"""
+    """手动录入错题 / 从题库选题加入 / 搜题结果加入错题本（origin 支持 manual/search）。"""
+    origin = str(body.get("origin") or "manual").strip()
+    if origin not in WRONG_ORIGINS:
+        raise AssessmentError(422, "ASSESSMENT_BAD_ORIGIN", f"origin 只能是 {list(WRONG_ORIGINS)}")
+    src_lid = str(body.get("lessonId") or "").strip() or None
+    src_sid = str(body.get("sourceSentenceId") or "").strip() or None
+    src_start = body.get("sourceStartMs") if isinstance(body.get("sourceStartMs"), int) else None
+    src_page = body.get("sourcePageNo") if isinstance(body.get("sourcePageNo"), int) else None
+
     if body.get("questionId"):
         q = get_bank_question(conn, str(body["questionId"]).strip())
         if q is None:
@@ -585,8 +1265,11 @@ def create_wrong(conn, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
         stars = body.get("stars")
         if stars is not None and (not isinstance(stars, int) or isinstance(stars, bool) or not (0 <= stars <= 5)):
             raise AssessmentError(422, "ASSESSMENT_BAD_STARS", "stars 必须是 0~5 的整数")
-        wid = _upsert_wrong(conn, q, my_choice=body.get("myChoice"), my_answer_text=body.get("myAnswerText"),
-                            origin="manual", stars=stars, status="review", user_id=user_id)
+        wid = _upsert_wrong(conn, q, my_choice=body.get("myChoice") if isinstance(body.get("myChoice"), int) else None,
+                            my_answer_text=body.get("myAnswerText"),
+                            origin=origin, stars=stars, status="review", user_id=user_id,
+                            lesson_id=src_lid, source_sentence_id=src_sid,
+                            source_start_ms=src_start, source_page_no=src_page)
         row = get_wrong_row(conn, wid, user_id)
         return _wrong_view(row)
 
@@ -596,12 +1279,13 @@ def create_wrong(conn, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
     if len(stem) > 4000:
         raise AssessmentError(422, "WRONG_STEM_TOO_LONG", "题干不能超过 4000 字")
     qtype = str(body.get("type") or "single").strip()
-    if qtype not in ("single", "judge", "fill", "short", "comprehensive"):
-        raise AssessmentError(422, "ASSESSMENT_BAD_TYPE", "题型不合法")
+    if qtype not in ("single", "judge", "multi", "fill", "short", "comprehensive"):
+        raise AssessmentError(422, "ASSESSMENT_BAD_TYPE", "题型不合法（支持 single/judge/multi/fill/short/comprehensive）")
     raw_opts = body.get("options") or []
     options = [str(x).strip() for x in raw_opts if str(x).strip()] if isinstance(raw_opts, list) else []
     answer_index = body.get("answerIndex")
     answer_text = str(body.get("answerText") or "").strip() or None
+    answer_indices: list[int] = []
     if qtype == "judge":
         options = ["正确", "错误"]
         if answer_index not in (0, 1) and not answer_text:
@@ -609,10 +1293,23 @@ def create_wrong(conn, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
         if answer_index not in (0, 1) and answer_text in ("正确", "错误"):
             answer_index = 0 if answer_text == "正确" else 1
     elif qtype == "single":
-        if len(options) < 2 or len(options) > 6:
-            raise AssessmentError(422, "WRONG_BAD_OPTIONS", "单选题需提供 2~6 个选项")
+        if len(options) < 2 or len(options) > 8:
+            raise AssessmentError(422, "WRONG_BAD_OPTIONS", "单选题需提供 2~8 个选项")
         if not isinstance(answer_index, int) or isinstance(answer_index, bool) or not (0 <= answer_index < len(options)):
             raise AssessmentError(422, "WRONG_BAD_ANSWER", "单选题需选择正确的选项作为答案")
+    elif qtype == "multi":
+        if len(options) < 2 or len(options) > 8:
+            raise AssessmentError(422, "WRONG_BAD_OPTIONS", "多选题需提供 2~8 个选项")
+        raw_ai = body.get("answerIndices")
+        cand_q = {"type": "multi", "options": options, "answerIndices": raw_ai,
+                  "answerIndex": answer_index, "answerText": answer_text}
+        answer_indices = grading_mod.multi_answer_indices(cand_q)
+        if len(answer_indices) < 2:
+            raise AssessmentError(422, "WRONG_BAD_ANSWER", "多选题需至少指定 2 个正确选项（answerIndices 或 answerText 如 A、C）")
+        if any(i >= len(options) for i in answer_indices):
+            raise AssessmentError(422, "WRONG_BAD_ANSWER", "多选题正确选项下标超出选项范围")
+        answer_index = answer_indices[0]
+        answer_text = answer_text or grading_mod.letter_list(answer_indices)
     else:
         if not answer_text:
             raise AssessmentError(422, "WRONG_BAD_ANSWER", "简答/填空题需填写参考答案")
@@ -637,19 +1334,23 @@ def create_wrong(conn, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
     tags = list(dict.fromkeys([str(x).strip() for x in tags if str(x).strip()] + [category, subcategory]))[:6]
     q = {
         "bankQuestionId": None, "stem": stem, "options": options, "answerIndex": answer_index,
+        "answerIndices": answer_indices,
         "answerText": answer_text, "analysis": str(body.get("analysis") or "").strip(),
         "type": qtype, "domain": "cs", "category": category, "subcategory": subcategory,
-        "difficulty": difficulty, "tags": tags, "sourceName": "手动录入", "sourceNo": None,
-        "verified": False, "dedupe_key": "manual:" + storage.new_id("m"),
+        "difficulty": difficulty, "tags": tags, "sourceName": body.get("sourceName") or ("AI搜题收录" if origin == "search" else "手动录入"),
+        "sourceNo": None, "verified": False,
+        "dedupe_key": ("manual:" if origin == "manual" else "search:") + storage.new_id("m"),
     }
-    wid = _upsert_wrong(conn, q, my_choice=body.get("myChoice") if isinstance(body.get("myChoice"), int) else None,
-                        my_answer_text=body.get("myAnswerText"), origin="manual", stars=stars, status="review",
-                        user_id=user_id)
+    my_ch = body.get("myChoice") if isinstance(body.get("myChoice"), int) and not isinstance(body.get("myChoice"), bool) else None
+    wid = _upsert_wrong(conn, q, my_choice=my_ch,
+                        my_answer_text=body.get("myAnswerText"), origin=origin, stars=stars, status="review",
+                        lesson_id=src_lid, source_sentence_id=src_sid, source_start_ms=src_start,
+                        source_page_no=src_page, user_id=user_id)
     return _wrong_view(get_wrong_row(conn, wid, user_id))
 
 
 def update_wrong(conn, wrong_id: str, body: dict, user_id: str = storage.DEMO_USER_ID) -> dict:
-    get_wrong_row(conn, wrong_id, user_id)
+    row = get_wrong_row(conn, wrong_id, user_id)
     sets, params = [], []
     if "stars" in body and body["stars"] is not None:
         stars = body["stars"]
@@ -661,8 +1362,19 @@ def update_wrong(conn, wrong_id: str, body: dict, user_id: str = storage.DEMO_US
         st = str(body["status"]).strip()
         if st not in WRONG_STATUS:
             raise AssessmentError(422, "ASSESSMENT_BAD_STATUS", "status 只能是 review / mastered")
-        sets.append("status=?")
-        params.append(st)
+        cur_prob = float(_col(row, "mastery_prob", 0.0) or 0.0)
+        cur_n = int(_col(row, "attempts_count", 0) or 0)
+        if st == "mastered":
+            # 用户手动确认掌握：保留阈值以上的掌握概率并做手动标记
+            new_prob = max(cur_prob, mastery_mod.MASTERY_THRESHOLD)
+            sets.extend(["status=?", "mastery_state=?", "mastery_prob=?", "mastery_overridden=1"])
+            params.extend(["mastered", "mastered", new_prob])
+        else:
+            # 手动标回待复习：降级为复习中/待复习，不直接清零历史作答痕迹
+            new_state = "learning" if cur_n > 0 else "new"
+            new_prob = min(cur_prob, round(mastery_mod.MASTERY_THRESHOLD - 0.05, 3))
+            sets.extend(["status=?", "mastery_state=?", "mastery_prob=?", "mastery_overridden=0", "next_review_at=?"])
+            params.extend(["review", new_state, new_prob, mastery_mod.now_dt().isoformat(timespec="seconds")])
     if not sets:
         raise AssessmentError(422, "INVALID_REQUEST", "至少提供 stars 或 status")
     sets.append("updated_at=?")
@@ -829,8 +1541,9 @@ def _explain_question_cached(conn, q: dict, reference: str, verified: bool) -> t
     """AI 讲解（带缓存）；失败回退 Mock 模板并如实标注 rule-fallback。"""
     provider = ai_mod.get_ai()
     try:
+        cache_key = f"{provider.name}:p6-v2"
         row = conn.execute("SELECT payload_json, provider FROM question_explanations WHERE question_id=? AND provider=?",
-                           (q["id"], provider.name)).fetchone()
+                           (q["id"], cache_key)).fetchone()
         if row is not None:
             payload = _loads(row["payload_json"], {})
             if payload:
@@ -846,7 +1559,7 @@ def _explain_question_cached(conn, q: dict, reference: str, verified: bool) -> t
                    "keyPoints": [str(x).strip() for x in (payload.get("keyPoints") or []) if str(x).strip()][:4]}
         conn.execute(
             "INSERT OR REPLACE INTO question_explanations(question_id, provider, payload_json, created_at)"
-            " VALUES (?,?,?,?)", (q["id"], provider.name, storage.dumps(payload), storage.now_iso()))
+            " VALUES (?,?,?,?)", (q["id"], cache_key, storage.dumps(payload), storage.now_iso()))
         return payload, provider.name
     except Exception:
         fallback = ai_mod.MockAI().explain_question(view, reference, verified=verified)
@@ -856,7 +1569,7 @@ def _explain_question_cached(conn, q: dict, reference: str, verified: bool) -> t
 def _search_response(query: str, q: dict, score: float, conn) -> dict:
     view = question_view(q)
     verified = bool(q.get("verified"))
-    is_objective = q.get("type") in OBJECTIVE_TYPES
+    is_objective = q.get("type") in ("single", "judge", "multi")
     status = "verified" if (verified and is_objective) else ("reference" if verified else "unverified")
     ref_answer = ""
     standard_answer = None

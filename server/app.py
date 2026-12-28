@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""课镜 ClassLens API（契约 v0.2.1 已冻结，唯一来源：03_接口契约/openapi.yaml）。
+"""课镜 ClassLens API（契约 v1.0.0，唯一来源：docs/contract/openapi.yaml）。
 
 路由/字段/状态码一律以契约为准：
   POST   /api/v1/uploads                     上传音频或课件（multipart）→ 201 Asset
@@ -41,7 +41,7 @@ from .slides import (AUDIO_EXTS, AUDIO_MIME, SLIDE_EXTS, SLIDE_MIME,
 from .video import (VIDEO_EXTS, VIDEO_MIME, FFmpegMissingError, VideoError,
                     probe_duration_ms)
 
-app = FastAPI(title="课镜 ClassLens API", version="0.2.1")
+app = FastAPI(title="课镜 ClassLens API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
                    allow_headers=["*"])
 
@@ -111,7 +111,7 @@ def healthz():
     """运维健康检查（非契约产品接口）：冒烟脚本与集成检查用。"""
     return {"status": "ok", "asrProvider": config.ASR_PROVIDER,
             "aiProvider": config.AI_PROVIDER,
-            "storage": "sqlite", "contract": "0.2.1"}
+            "storage": "sqlite", "contract": "1.0.0"}
 
 
 # ---------- uploads ----------
@@ -642,3 +642,15 @@ app.include_router(recommend_mod.router)
 from . import classes as classes_mod  # noqa: E402
 
 app.include_router(classes_mod.router)
+
+# ---------- 同源学习包 / 闪卡 / 今日复习 与 机械审计 路由 ----------
+from . import pack as pack_mod  # noqa: E402
+from . import audit as audit_mod  # noqa: E402
+
+app.include_router(pack_mod.router)
+app.include_router(audit_mod.router)
+
+# ---------- 第四期：举一反三 / 题库导入 / 组卷 / 笔记本 路由 ----------
+from . import vault as vault_mod  # noqa: E402
+
+app.include_router(vault_mod.router)

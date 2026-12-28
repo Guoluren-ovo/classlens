@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: 课镜 ClassLens API
-  version: 0.7.0-draft
-  x-revision: v0.7.0-draft
+  version: 1.0.0
+  x-revision: v1.0.0
   description: |
-    课镜 ClassLens 接口契约（当前版本 v0.7.0-draft，2026-12-23 commit 1e3fee7）。
-    覆盖课堂实录流水线、AI 学习工作台（速览/逐页笔记/自测/学伴/PPT/计划）、
-    资源库与个性化推荐、测评中心与错题本、账号与班级组织；统一错误体 {code,message,requestId}。
-    历史沿革：v0.2.1（2026-12-16 双方确认冻结，MR#4）→ v0.4 视频→PPT → v0.7 账号/推荐/班级与通用事实锚定 v2。
+    课镜 ClassLens 接口契约（当前版本 v1.0.0，2026-12-28）。
+    覆盖课堂实录流水线（两级 OCR、非课件间隙保护、真实置信度）、AI 学习工作台（速览/逐页笔记/自测/学伴/PPT/计划/同源学习包/闪卡/机械审计）、
+    资源库与个性化推荐、测评中心与错题本（分级判分、掌握度与星级分离、艾宾浩斯到期复习、举一反三双轨、受控题库导入、智能与 A/B 平行卷、笔记资产化）、
+    账号与班级组织；统一错误体 {code,message,requestId}。
+    历史沿革：v0.2.1（2026-12-16 双方确认冻结，MR#4）→ v0.4 视频→PPT → v0.7 账号/推荐/班级与通用事实锚定 v2 → v1.0.0（2026-12-28 学习闭环与测评深度升级）。
     约定：
     - 所有时间字段单位为毫秒（integer）。
     - 所有页码从 1 开始。
@@ -1993,6 +1994,871 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ClassOverview'}
 
+  /api/v1/quizzes/{quizId}/result:
+    get:
+      tags: [learning]
+      summary: 查询测验最近一次提交与改判后的判分结果
+      parameters:
+        - {name: quizId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 最近一次判分结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuizResult'}
+        '403':
+          description: 无权查看其他账号的测验
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/quizzes/{quizId}/regrade:
+    post:
+      tags: [learning]
+      summary: 人工改判（申诉）：纠正 AI 语义判分或开放题自评并幂等回写掌握度
+      parameters:
+        - {name: quizId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegradeRequest'}
+      responses:
+        '200':
+          description: 改判后的最新判分结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuizResult'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assessment/wrong-questions/{wrongId}/source:
+    get:
+      tags: [assessment]
+      summary: 错题课堂出处溯源（原句文本、时间戳、所属页与画面帧）
+      parameters:
+        - {name: wrongId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 课堂出处定位结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WrongSourceTrace'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/learning-pack:
+    get:
+      tags: [learning]
+      summary: 查询同源学习包状态（速览/自测/逐页笔记/闪卡 与统一 materialHash 比对）
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 同源学习包状态与闪卡列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LearningPack'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/learning-pack/sync:
+    post:
+      tags: [learning]
+      summary: 一键同步当前课时的速览、自测、逐页笔记与同源闪卡到同一材料指纹
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                withFlashcards: {type: boolean, default: true}
+                flashcardTarget: {type: integer, default: 8, minimum: 4, maximum: 30}
+      responses:
+        '200':
+          description: 同步后的同源学习包
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LearningPack'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/flashcards:
+    get:
+      tags: [learning]
+      summary: 查询课时知识闪卡
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+        - {name: allVersions, in: query, required: false, schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: 闪卡列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FlashcardListResponse'}
+    post:
+      tags: [learning]
+      summary: 为课时生成缺失的知识闪卡（AI 优先＋规则兜底，按 materialHash 隔离）
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target: {type: integer, default: 8, minimum: 4, maximum: 30}
+      responses:
+        '200':
+          description: 生成后的闪卡列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FlashcardGenResponse'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/flashcards/due:
+    get:
+      tags: [learning]
+      summary: 查询到期的闪卡
+      parameters:
+        - {name: limit, in: query, required: false, schema: {type: integer, default: 50}}
+      responses:
+        '200':
+          description: 到期闪卡列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, items]
+                properties:
+                  count: {type: integer}
+                  items: {type: array, items: {$ref: '#/components/schemas/Flashcard'}}
+
+  /api/v1/flashcards/{cardId}/review:
+    post:
+      tags: [learning]
+      summary: 闪卡间隔复习自评（1 不认识 / 2 模糊 / 3 认识），按艾宾浩斯排下次复习
+      parameters:
+        - {name: cardId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: {type: integer, enum: [1, 2, 3]}
+      responses:
+        '200':
+          description: 复习后的闪卡
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Flashcard'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/flashcards/{cardId}:
+    delete:
+      tags: [learning]
+      summary: 删除闪卡
+      parameters:
+        - {name: cardId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: 已删除
+
+  /api/v1/review/today:
+    get:
+      tags: [learning]
+      summary: 今日复习统一队列（到期错题＋到期闪卡，按最早到期时间混排）
+      parameters:
+        - {name: limit, in: query, required: false, schema: {type: integer, default: 50}}
+      responses:
+        '200':
+          description: 今日复习队列与今日完成统计
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TodayReviewQueue'}
+
+  /api/v1/lessons/{lessonId}/audit:
+    get:
+      tags: [learning]
+      summary: 机械审计（确定性规则核查速览/自测/逐页笔记/闪卡是否有课堂证据支撑）
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 机械审计报告（JSON）
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditReport'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/audit/report.md:
+    get:
+      tags: [learning]
+      summary: 下载 Markdown 版机械审计报告
+      parameters:
+        - {name: lessonId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Markdown 报告
+          content:
+            text/markdown:
+              schema: {type: string}
+
+  /api/v1/variants/generate:
+    post:
+      tags:
+      - assessment
+      summary: 举一反三双轨生成（题库优先 + AI 变式交叉核验）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wrongId:
+                  type: string
+                  nullable: true
+                questionId:
+                  type: string
+                  nullable: true
+                count:
+                  type: integer
+                  default: 3
+                  minimum: 1
+                  maximum: 6
+                mode:
+                  type: string
+                  enum:
+                  - auto
+                  - bank
+                  - ai
+                  default: auto
+                difficulty:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantGenResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/variants/practice:
+    post:
+      tags:
+      - assessment
+      summary: 将选中的题库优选/变式题组成练习测验
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bankQuestionIds:
+                  type: array
+                  items:
+                    type: string
+                variantIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentPractice'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/variants/{variantId}/confirm:
+    post:
+      tags:
+      - assessment
+      summary: 人工核对后确认晋升标准题库（approved=false 则删除变式）
+      parameters:
+      - name: variantId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - approved
+              properties:
+                approved:
+                  type: boolean
+                answerIndex:
+                  type: integer
+                  nullable: true
+                answerText:
+                  type: string
+                  nullable: true
+                analysis:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantConfirmResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/variants:
+    get:
+      tags:
+      - assessment
+      summary: 我的变式题列表
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - total
+                - items
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VariantAIItem'
+  /api/v1/assessment/bank/import:
+    post:
+      tags:
+      - assessment
+      summary: 受控导入题库（答案确认后才标 verified）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sourceName:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: object
+                rawText:
+                  type: string
+                confirmAnswers:
+                  type: boolean
+                  default: false
+                category:
+                  type: string
+                subcategory:
+                  type: string
+                difficulty:
+                  type: string
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankImportResult'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/assessment/bank/{questionId}/confirm:
+    post:
+      tags:
+      - assessment
+      summary: 人工确认导入题答案并转为已校验题目
+      parameters:
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                verified:
+                  type: boolean
+                  default: true
+                answerIndex:
+                  type: integer
+                answerIndices:
+                  type: array
+                  items:
+                    type: integer
+                answerText:
+                  type: string
+                analysis:
+                  type: string
+                options:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentQuestion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/papers/assemble:
+    post:
+      tags:
+      - assessment
+      summary: 均衡组卷与 A/B 平行卷生成（知识点分层均衡、互不重复优先、种子可复现）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                questionCount:
+                  type: integer
+                  default: 10
+                  minimum: 2
+                  maximum: 40
+                totalScore:
+                  type: number
+                  default: 100
+                parallel:
+                  type: boolean
+                  default: true
+                originFilter:
+                  type: string
+                  enum:
+                  - bank
+                  - wrong
+                  - mixed
+                  default: bank
+                category:
+                  type: string
+                subcategories:
+                  type: array
+                  items:
+                    type: string
+                difficultyMix:
+                  type: object
+                typeScores:
+                  type: object
+                seed:
+                  type: integer
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperAssembleResult'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/papers:
+    get:
+      tags:
+      - assessment
+      summary: 我生成过的试卷列表
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - total
+                - items
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExamPaper'
+  /api/v1/papers/{paperId}:
+    get:
+      tags:
+      - assessment
+      summary: 获取试卷详情（withAnswers=false 默认隐藏答案解析）
+      parameters:
+      - &id001
+        name: paperId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: withAnswers
+        in: query
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamPaper'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/papers/{paperId}/print:
+    get:
+      tags:
+      - assessment
+      summary: 获取可直接打印的 A4 试卷 HTML（answers=0 学生卷 / answers=1 教师含解析卷）
+      parameters:
+      - *id001
+      - name: answers
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+          default: 0
+      responses:
+        '200':
+          description: 可打印 HTML
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/v1/papers/{paperId}/start:
+    post:
+      tags:
+      - assessment
+      summary: 开始在线作答试卷（提交后自动判分并将错题收录为 origin=paper）
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperStartQuizResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/papers/{paperId}/publish:
+    post:
+      tags:
+      - assessment
+      summary: 将试卷发布为班级任务（需班级创建者/教师权限）
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - classId
+              properties:
+                classId:
+                  type: string
+                title:
+                  type: string
+                description:
+                  type: string
+                dueAt:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - paperId
+                - classId
+                - task
+                properties:
+                  paperId:
+                    type: string
+                  classId:
+                    type: string
+                  task:
+                    type: object
+  /api/v1/lessons/{lessonId}/chat/history:
+    get:
+      tags:
+      - learning
+      summary: 查询本课学伴持久化对话历史
+      parameters:
+      - &id002
+        name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatHistoryList'
+    delete:
+      tags:
+      - learning
+      summary: 清空本课我的学伴对话记录
+      parameters:
+      - *id002
+      responses:
+        '204':
+          description: 已清空
+  /api/v1/lessons/{lessonId}/chat/save-note:
+    post:
+      tags:
+      - learning
+      summary: 将学伴问答沉淀为独立笔记（含课堂依据引用）
+      parameters:
+      - *id002
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                turns:
+                  type: integer
+                  default: 6
+                category:
+                  type: string
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/notes:
+    get:
+      tags:
+      - learning
+      summary: 我的笔记本列表（支持类型/关键词/课时过滤）
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNoteList'
+    post:
+      tags:
+      - learning
+      summary: 新建笔记
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              - contentMd
+              properties:
+                title:
+                  type: string
+                contentMd:
+                  type: string
+                noteKind:
+                  type: string
+                lessonId:
+                  type: string
+                category:
+                  type: string
+                subcategory:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/notes/{noteId}:
+    get:
+      tags:
+      - learning
+      summary: 获取笔记详情
+      parameters:
+      - &id003
+        name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - learning
+      summary: 编辑笔记标题/内容/分类/标签
+      parameters:
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                contentMd:
+                  type: string
+                category:
+                  type: string
+                subcategory:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - learning
+      summary: 删除笔记
+      parameters:
+      - *id003
+      responses:
+        '204':
+          description: 已删除
+  /api/v1/notes/from-wrong/{wrongId}:
+    post:
+      tags:
+      - learning
+      summary: 错题一键生成/更新复盘笔记（对比我的作答、解析、掌握度与课堂出处）
+      parameters:
+      - name: wrongId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aiTip:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/notes/{noteId}/publish:
+    post:
+      tags:
+      - learning
+      summary: 将笔记发布进资源库（publishPublic=true 公开到公共资源 / false 仅我的资料）
+      parameters:
+      - *id003
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                publishPublic:
+                  type: boolean
+                  default: true
+                category:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNotePublishResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/notes/{noteId}/unpublish:
+    post:
+      tags:
+      - learning
+      summary: 撤回笔记的公共资源发布（保留为我的私有资料）
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNote'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   parameters:
     JobId:
@@ -2253,7 +3119,8 @@ components:
             $ref: '#/components/schemas/VisualPage'
         ocrProvider:
           type: string
-          enum: [mock, dashscope-vl]
+          enum: [mock, dashscope-vl, local-rapidocr]
+          description: "画面 OCR 实际生效 provider：显式 mock 为演示口径；consentCloud=true 且 OCR_PROVIDER=dashscope-vl 为 dashscope-vl（内部两级粗筛+本地降级）；consentCloud=false 或未配 key 时为 local-rapidocr 本地离线 OCR"
           description: v0.4.0-draft：画面 OCR 实际生效 provider；consentCloud=false 时必为 mock
         videoPolicy:
           $ref: '#/components/schemas/VideoPolicy'
@@ -2933,14 +3800,22 @@ components:
           type: array
           items:
             type: object
-            required: [questionId, choice]
+            required: [questionId]
             properties:
               questionId:
                 type: string
               choice:
                 type: integer
                 minimum: 0
-                maximum: 3
+                maximum: 9
+                nullable: true
+              choices:
+                type: array
+                items: {type: integer}
+                nullable: true
+              text:
+                type: string
+                nullable: true
 
     QuizResult:
       type: object
@@ -2966,6 +3841,20 @@ components:
                 type: integer
               analysis:
                 type: string
+              answerLabel: {type: string}
+              answerIndices: {type: array, items: {type: integer}}
+              gradingMode: {type: string, enum: [deterministic, ai-semantic, deterministic-strict, self-review, manual-override]}
+              aiJudged: {type: boolean}
+              pendingReview: {type: boolean}
+              judgeNote: {type: string}
+              userAnswerLabel: {type: string}
+              submitted: {type: boolean}
+              wrongId: {type: string, nullable: true}
+              masteryState: {type: string, enum: [new, learning, mastered]}
+              masteryStateLabel: {type: string}
+              masteryProb: {type: number}
+              overridden: {type: boolean}
+              overrideReason: {type: string}
 
     PlanItem:
       type: object
@@ -3708,6 +4597,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WrongStarCount'
+        new: {type: integer}
+        learning: {type: integer}
+        dueToday: {type: integer}
+        masteryThreshold: {type: number}
 
     AssessmentFacets:
       type: object
@@ -3797,7 +4690,7 @@ components:
     AssessmentPracticeRequest:
       type: object
       properties:
-        mode: {type: string, enum: [bank, wrong], default: bank}
+        mode: {type: string, enum: [bank, wrong, due], default: bank}
         count: {type: integer, default: 5, minimum: 1, maximum: 20}
         domain: {type: string, nullable: true}
         category: {type: string, nullable: true}
@@ -3811,6 +4704,7 @@ components:
           type: array
           items: {type: string}
         seed: {type: integer, nullable: true}
+        includeText: {type: boolean, nullable: true}
 
     AssessmentQuizQuestion:
       type: object
@@ -3835,6 +4729,8 @@ components:
         sourceNo: {type: integer, nullable: true}
         verified: {type: boolean}
         wrongId: {type: string, nullable: true}
+        answerFormat: {type: string, enum: [single, multi, text]}
+        gradingPolicy: {type: string}
 
     AssessmentPractice:
       type: object
@@ -3843,7 +4739,7 @@ components:
         quizId: {type: string}
         lessonId: {type: string}
         kind: {type: string}
-        mode: {type: string, enum: [bank, wrong]}
+        mode: {type: string, enum: [bank, wrong, due]}
         provider: {type: string}
         createdAt: {type: string, format: date-time}
         total: {type: integer}
@@ -3904,13 +4800,31 @@ components:
         stars: {type: integer, minimum: 0, maximum: 5}
         status: {type: string, enum: [review, mastered]}
         wrongCount: {type: integer}
-        origin: {type: string, enum: [quiz, manual, search]}
+        origin: {type: string, enum: [quiz, manual, search, paper, variant]}
         sourceName: {type: string}
         sourceNo: {type: integer, nullable: true}
         verified: {type: boolean}
         sourceRef: {type: string}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
+        answerIndices: {type: array, items: {type: integer}}
+        myChoices: {type: array, items: {type: integer}}
+        masteryState: {type: string, enum: [new, learning, mastered]}
+        masteryStateLabel: {type: string}
+        masteryProb: {type: number}
+        masteryThreshold: {type: number}
+        attemptsCount: {type: integer}
+        correctAttempts: {type: integer}
+        correctStreak: {type: integer}
+        reviewStage: {type: integer}
+        nextReviewAt: {type: string, format: date-time, nullable: true}
+        lastReviewedAt: {type: string, format: date-time, nullable: true}
+        isDue: {type: boolean}
+        originLabel: {type: string}
+        lessonId: {type: string, nullable: true}
+        sourceSentenceId: {type: string, nullable: true}
+        sourceStartMs: {type: integer, nullable: true}
+        sourcePageNo: {type: integer, nullable: true}
 
     WrongQuestionDetail:
       allOf:
@@ -3946,6 +4860,7 @@ components:
           items: {type: string}
           nullable: true
         answerIndex: {type: integer, nullable: true}
+        answerIndices: {type: array, items: {type: integer}, nullable: true}
         answerText: {type: string, nullable: true}
         myChoice: {type: integer, nullable: true}
         myAnswerText: {type: string, nullable: true}
@@ -3955,6 +4870,724 @@ components:
         difficulty: {type: string, nullable: true}
         tags: {nullable: true}
         stars: {type: integer, nullable: true}
+        origin: {type: string, enum: [quiz, manual, search, paper, variant], nullable: true}
+        sourceName: {type: string, nullable: true}
+        lessonId: {type: string, nullable: true}
+        sourceSentenceId: {type: string, nullable: true}
+        sourceStartMs: {type: integer, nullable: true}
+        sourcePageNo: {type: integer, nullable: true}
+
+    RegradeRequest:
+      type: object
+      required: [questionId, correct]
+      properties:
+        questionId: {type: string}
+        correct: {type: boolean}
+        reason: {type: string, nullable: true}
+
+    PackArtifactBrief:
+      type: object
+      required: [present, headline, keywords, pointCount, materialHash, generatedAt, upToDate]
+      properties:
+        present: {type: boolean}
+        headline: {type: string}
+        keywords: {type: array, items: {type: string}}
+        pointCount: {type: integer}
+        materialHash: {type: string}
+        generatedAt: {type: string, nullable: true}
+        upToDate: {type: boolean}
+
+    PackArtifactQuiz:
+      type: object
+      required: [present, quizId, total, provider, materialHash, upToDate]
+      properties:
+        present: {type: boolean}
+        quizId: {type: string, nullable: true}
+        total: {type: integer}
+        provider: {type: string}
+        materialHash: {type: string}
+        upToDate: {type: boolean}
+
+    PackArtifactNotes:
+      type: object
+      required: [present, pageCount, provider, generatedAt, materialHash, canonicalHash, upToDate]
+      properties:
+        present: {type: boolean}
+        pageCount: {type: integer}
+        provider: {type: string}
+        generatedAt: {type: string, nullable: true}
+        materialHash: {type: string}
+        canonicalHash: {type: string}
+        upToDate: {type: boolean}
+
+    PackArtifactCards:
+      type: object
+      required: [present, count, materialHash, upToDate]
+      properties:
+        present: {type: boolean}
+        count: {type: integer}
+        materialHash: {type: string}
+        upToDate: {type: boolean}
+
+    LearningPackSyncStatus:
+      type: object
+      required: [materialHash, allUpToDate, staleItems, upToDateCount, totalKinds]
+      properties:
+        materialHash: {type: string}
+        allUpToDate: {type: boolean}
+        staleItems: {type: array, items: {type: string}}
+        upToDateCount: {type: integer}
+        totalKinds: {type: integer}
+
+    LearningPack:
+      type: object
+      required: [lessonId, title, materialHash, generatedAt, brief, quiz, notes, flashcards, cards, syncStatus]
+      properties:
+        lessonId: {type: string}
+        title: {type: string}
+        materialHash: {type: string}
+        generatedAt: {type: string}
+        brief: {$ref: '#/components/schemas/PackArtifactBrief'}
+        quiz: {$ref: '#/components/schemas/PackArtifactQuiz'}
+        notes: {$ref: '#/components/schemas/PackArtifactNotes'}
+        flashcards: {$ref: '#/components/schemas/PackArtifactCards'}
+        cards:
+          type: array
+          items: {$ref: '#/components/schemas/Flashcard'}
+        syncStatus: {$ref: '#/components/schemas/LearningPackSyncStatus'}
+
+    Flashcard:
+      type: object
+      required: [cardId, id, lessonId, lessonTitle, deckKey, materialHash, front, back, keywords,
+                 sourceSentenceId, sourceQuote, sourceStartMs, sourcePageNo, category, status,
+                 intervalStage, intervalDays, nextReviewAt, lastReviewedAt, isDue, reps, lapses, createdAt, updatedAt]
+      properties:
+        cardId: {type: string}
+        id: {type: string}
+        lessonId: {type: string, nullable: true}
+        lessonTitle: {type: string}
+        deckKey: {type: string}
+        materialHash: {type: string}
+        front: {type: string}
+        back: {type: string}
+        keywords: {type: array, items: {type: string}}
+        sourceSentenceId: {type: string, nullable: true}
+        sourceQuote: {type: string}
+        sourceStartMs: {type: integer, nullable: true}
+        sourcePageNo: {type: integer, nullable: true}
+        category: {type: string}
+        status: {type: string, enum: [new, learning, mastered]}
+        intervalStage: {type: integer}
+        intervalDays: {type: integer}
+        nextReviewAt: {type: string, format: date-time, nullable: true}
+        lastReviewedAt: {type: string, format: date-time, nullable: true}
+        isDue: {type: boolean}
+        reps: {type: integer}
+        lapses: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    FlashcardListResponse:
+      type: object
+      required: [lessonId, materialHash, count, cards]
+      properties:
+        lessonId: {type: string}
+        materialHash: {type: string}
+        count: {type: integer}
+        cards: {type: array, items: {$ref: '#/components/schemas/Flashcard'}}
+
+    FlashcardGenResponse:
+      type: object
+      required: [lessonId, materialHash, added, count, cards]
+      properties:
+        lessonId: {type: string}
+        materialHash: {type: string}
+        added: {type: integer}
+        count: {type: integer}
+        cards: {type: array, items: {$ref: '#/components/schemas/Flashcard'}}
+
+    TodayReviewItem:
+      type: object
+      required: [kind, id, title, nextReviewAt]
+      properties:
+        kind: {type: string, enum: [wrong, flashcard]}
+        id: {type: string}
+        title: {type: string}
+        nextReviewAt: {type: string}
+
+    TodayReviewQueue:
+      type: object
+      required: [date, wrongDue, flashcardDue, total, completedToday, wrongReviewedToday,
+                 flashcardsReviewedToday, intervalDays, items]
+      properties:
+        date: {type: string}
+        wrongDue: {type: integer}
+        flashcardDue: {type: integer}
+        total: {type: integer}
+        completedToday: {type: integer}
+        wrongReviewedToday: {type: integer}
+        flashcardsReviewedToday: {type: integer}
+        intervalDays: {type: array, items: {type: integer}}
+        items: {type: array, items: {$ref: '#/components/schemas/TodayReviewItem'}}
+
+    AuditIssue:
+      type: object
+      required: [severity, artifact, rule, itemId, pageNo, message, evidence]
+      properties:
+        severity: {type: string, enum: [error, warn, info]}
+        artifact: {type: string}
+        rule: {type: string}
+        itemId: {type: string}
+        pageNo: {type: integer, nullable: true}
+        message: {type: string}
+        evidence: {type: string}
+
+    AuditArtifactStat:
+      type: object
+      required: [present, checkedItems, citedItems, grounded]
+      properties:
+        present: {type: boolean}
+        checkedItems: {type: integer}
+        citedItems: {type: integer}
+        grounded: {type: boolean}
+
+    AuditReport:
+      type: object
+      required: [lessonId, title, materialHash, rulesVersion, checkedAt, passed, mode, summary, artifacts, issues]
+      properties:
+        lessonId: {type: string}
+        title: {type: string}
+        materialHash: {type: string}
+        rulesVersion: {type: string}
+        checkedAt: {type: string}
+        passed: {type: boolean}
+        mode: {type: string}
+        summary:
+          type: object
+          required: [totalItems, citedItems, evidenceCoverageRate, errors, warnings, infos]
+          properties:
+            totalItems: {type: integer}
+            citedItems: {type: integer}
+            evidenceCoverageRate: {type: number}
+            errors: {type: integer}
+            warnings: {type: integer}
+            infos: {type: integer}
+        artifacts:
+          type: object
+          required: [brief, quiz, notes, flashcards]
+          properties:
+            brief: {$ref: '#/components/schemas/AuditArtifactStat'}
+            quiz: {$ref: '#/components/schemas/AuditArtifactStat'}
+            notes: {$ref: '#/components/schemas/AuditArtifactStat'}
+            flashcards: {$ref: '#/components/schemas/AuditArtifactStat'}
+        issues: {type: array, items: {$ref: '#/components/schemas/AuditIssue'}}
+
+    VariantBankItem:
+      type: object
+      required:
+      - sourceKind
+      - bankQuestionId
+      - type
+      - stem
+      - verified
+      - verifyStatus
+      properties:
+        sourceKind:
+          type: string
+        bankQuestionId:
+          type: string
+        questionId:
+          type: string
+        type:
+          type: string
+        typeLabel:
+          type: string
+        stem:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        answerIndex:
+          type: integer
+          nullable: true
+        answerIndices:
+          type: array
+          items:
+            type: integer
+        answerLabel:
+          type: string
+        answerText:
+          type: string
+          nullable: true
+        analysis:
+          type: string
+        category:
+          type: string
+          nullable: true
+        subcategory:
+          type: string
+          nullable: true
+        difficulty:
+          type: string
+          nullable: true
+        verified:
+          type: boolean
+        verifyStatus:
+          type: string
+        verifyNote:
+          type: string
+    VariantAIItem:
+      type: object
+      required:
+      - variantId
+      - type
+      - stem
+      - options
+      - verifyStatus
+      - verifyNote
+      - sourceKind
+      properties:
+        variantId:
+          type: string
+        id:
+          type: string
+        type:
+          type: string
+        typeLabel:
+          type: string
+        stem:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        answerIndex:
+          type: integer
+          nullable: true
+        answerIndices:
+          type: array
+          items:
+            type: integer
+        answerLabel:
+          type: string
+        answerText:
+          type: string
+          nullable: true
+        analysis:
+          type: string
+        verifyStatus:
+          type: string
+          enum:
+          - cross-checked
+          - unverified
+          - confirmed
+          - bank
+        verifyNote:
+          type: string
+        sourceKind:
+          type: string
+        promotedBankId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    VariantGenResult:
+      type: object
+      required:
+      - origin
+      - bankItems
+      - aiVariants
+      - totalReturned
+      - bankCount
+      - aiCount
+      - aiAvailable
+      - warnings
+      - policy
+      properties:
+        origin:
+          type: object
+          required:
+          - stem
+          properties:
+            wrongId:
+              type: string
+              nullable: true
+            questionId:
+              type: string
+              nullable: true
+            stem:
+              type: string
+            type:
+              type: string
+            category:
+              type: string
+              nullable: true
+            subcategory:
+              type: string
+              nullable: true
+            answerLabel:
+              type: string
+        bankItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantBankItem'
+        aiVariants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantAIItem'
+        totalReturned:
+          type: integer
+        bankCount:
+          type: integer
+        aiCount:
+          type: integer
+        aiAvailable:
+          type: boolean
+        warnings:
+          type: array
+          items:
+            type: string
+        policy:
+          type: string
+    VariantConfirmResult:
+      type: object
+      required:
+      - variantId
+      - deleted
+      - promoted
+      - bankQuestionId
+      properties:
+        variantId:
+          type: string
+        deleted:
+          type: boolean
+        promoted:
+          type: boolean
+        bankQuestionId:
+          type: string
+          nullable: true
+    BankImportResult:
+      type: object
+      required:
+      - sourceName
+      - imported
+      - verifiedCount
+      - pendingCount
+      - items
+      - message
+      properties:
+        sourceName:
+          type: string
+        imported:
+          type: integer
+        verifiedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        items:
+          type: array
+          items:
+            type: object
+        message:
+          type: string
+    PaperItem:
+      type: object
+      required:
+      - key
+      - type
+      - typeLabel
+      - stem
+      - options
+      - score
+      - number
+      - subcategory
+      - difficulty
+      properties:
+        key:
+          type: string
+        bankId:
+          type: string
+          nullable: true
+        questionId:
+          type: string
+          nullable: true
+        wrongId:
+          type: string
+          nullable: true
+        type:
+          type: string
+        typeLabel:
+          type: string
+        stem:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        answerIndex:
+          type: integer
+          nullable: true
+        answerIndices:
+          type: array
+          items:
+            type: integer
+        answerText:
+          type: string
+          nullable: true
+        analysis:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+        score:
+          type: number
+        number:
+          type: integer
+        isWrongReview:
+          type: boolean
+    ExamPaper:
+      type: object
+      required:
+      - paperId
+      - title
+      - groupLabel
+      - totalScore
+      - questionCount
+      - overlapWithPair
+      - warnings
+      - createdAt
+      properties:
+        paperId:
+          type: string
+        id:
+          type: string
+        title:
+          type: string
+        groupLabel:
+          type: string
+        pairGroupId:
+          type: string
+          nullable: true
+        totalScore:
+          type: number
+        questionCount:
+          type: integer
+        overlapWithPair:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperItem'
+        subcategoryDistribution:
+          type: object
+        difficultyDistribution:
+          type: object
+        warnings:
+          type: array
+          items:
+            type: string
+        classId:
+          type: string
+          nullable: true
+        classTaskId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    PaperAssembleResult:
+      type: object
+      required:
+      - pairGroupId
+      - parallel
+      - papers
+      - answerKeyDisclosure
+      properties:
+        pairGroupId:
+          type: string
+          nullable: true
+        parallel:
+          type: boolean
+        papers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExamPaper'
+        answerKeyDisclosure:
+          type: string
+    PaperStartQuizResult:
+      type: object
+      required:
+      - quizId
+      - paperId
+      - total
+      - questions
+      properties:
+        quizId:
+          type: string
+        paperId:
+          type: string
+        paperTitle:
+          type: string
+        total:
+          type: integer
+        totalPoints:
+          type: number
+        questions:
+          type: array
+          items:
+            type: object
+    ChatMessageItem:
+      type: object
+      required:
+      - msgId
+      - role
+      - content
+      - citations
+      - citationDetails
+      - createdAt
+      properties:
+        msgId:
+          type: string
+        id:
+          type: string
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        content:
+          type: string
+        citations:
+          type: array
+          items:
+            type: string
+        citationDetails:
+          type: array
+          items:
+            type: object
+        provider:
+          type: string
+        createdAt:
+          type: string
+    ChatHistoryList:
+      type: object
+      required:
+      - lessonId
+      - count
+      - items
+      properties:
+        lessonId:
+          type: string
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessageItem'
+    UserNote:
+      type: object
+      required:
+      - noteId
+      - title
+      - noteKind
+      - noteKindLabel
+      - category
+      - tags
+      - status
+      - excerpt
+      - contentMd
+      - createdAt
+      - updatedAt
+      properties:
+        noteId:
+          type: string
+        id:
+          type: string
+        title:
+          type: string
+        noteKind:
+          type: string
+          enum:
+          - note
+          - wrong-review
+          - chat-digest
+        noteKindLabel:
+          type: string
+        lessonId:
+          type: string
+          nullable: true
+        wrongId:
+          type: string
+          nullable: true
+        category:
+          type: string
+        subcategory:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        resourceId:
+          type: string
+          nullable: true
+        status:
+          type: string
+        excerpt:
+          type: string
+        charCount:
+          type: integer
+        contentMd:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    UserNoteList:
+      type: object
+      required:
+      - total
+      - counts
+      - items
+      properties:
+        total:
+          type: integer
+        counts:
+          type: object
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserNote'
+    UserNotePublishResult:
+      allOf:
+      - $ref: '#/components/schemas/UserNote'
+      type: object
+      required:
+      - publishMessage
+      properties:
+        publishMessage:
+          type: string
+        resource:
+          type: object
+    WrongSourceTrace:
+      type: object
+      required: [wrongId, hasSource, lessonId, sentenceId, pageNo, startMs, endMs, text, title,
+                 frameUrl, lessonUrl, message]
+      properties:
+        wrongId: {type: string}
+        hasSource: {type: boolean}
+        lessonId: {type: string, nullable: true}
+        sentenceId: {type: string, nullable: true}
+        pageNo: {type: integer, nullable: true}
+        startMs: {type: integer, nullable: true}
+        endMs: {type: integer, nullable: true}
+        text: {type: string}
+        title: {type: string}
+        frameUrl: {type: string, nullable: true}
+        lessonUrl: {type: string, nullable: true}
+        message: {type: string}
 
     WrongQuestionPatchRequest:
       type: object

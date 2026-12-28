@@ -340,6 +340,29 @@ def test_chat_filters_irrelevant_citation_and_falls_back(monkeypatch):
     assert "s_1" in fb["citations"] and "s_1" in fb["answer"]
 
 
+def test_chat_accepts_list_answer_from_llm_and_normalizes(monkeypatch):
+    """回归（在线真链路实测发现）：qwen-plus 回答要点/易错点类问题偶发把 answer 输出为字符串数组，
+    旧逻辑 isinstance(answer, str) 直接判失败返回 502 AI_FAILED，丢弃本来正常且带真实引用的回答。
+    修复后自动拼接为多行要点，实体/引用安全过滤保持生效，非字符串引用元素不触发 TypeError。"""
+    ai = ai_mod.DashscopeAI()
+    lesson = copy.deepcopy(LESSON_DB)
+
+    def list_answer_chat(self, system, user, timeout=30, max_tokens=None):
+        return {
+            "answer": ["InnoDB 按主键组织数据。", "MySQL 的聚簇索引叶子节点存整行数据。"],
+            "citations": ["s_1", {"bad": "unhashable-dict"}, 123],
+            "followups": ["为什么按主键组织？", None, ""],
+        }
+
+    monkeypatch.setattr(ai_mod.DashscopeAI, "_chat_json", list_answer_chat)
+    out = ai.chat(lesson, "InnoDB 聚簇索引有什么特点？")
+    assert "_provider" not in out
+    assert out["answer"].count("• ") == 2
+    assert "InnoDB" in out["answer"] and "聚簇索引" in out["answer"]
+    assert all(isinstance(c, str) for c in out["citations"]) and "s_1" in out["citations"]
+    assert out["followups"] == ["为什么按主键组织？"]
+
+
 def test_note_and_outline_grounding_violations():
     lesson_src = ai_mod.lesson_material_text(LESSON_DB)
     page_src = "MySQL InnoDB 聚簇索引 主键"

@@ -389,6 +389,7 @@ def _task_view(conn, r, user_id: str, can_manage: bool) -> dict:
         "dueAt": r["due_at"], "createdBy": r["created_by"],
         "createdByName": _display_name(conn, r["created_by"]), "createdAt": r["created_at"],
         "myStatus": "done" if status == "done" else "todo", "completedAt": completed_at,
+        "paperId": (r["paper_id"] if "paper_id" in r.keys() else None),
     }
     if can_manage:
         view["completion"] = {"done": done, "total": total,
@@ -418,9 +419,17 @@ def add_task(conn, user_id: str, class_id: str, body: dict) -> dict:
         if not any(r.get("id") == public_id for r in pool):
             raise ClassError(404, "RESOURCE_NOT_FOUND", f"公共资源 {public_id} 不存在")
     tid = storage.new_id("tsk")
-    conn.execute(
-        "INSERT INTO class_tasks(id, class_id, title, description, resource_id, due_at, created_by, created_at)"
-        " VALUES (?,?,?,?,?,?,?,?)", (tid, class_id, title, desc, public_id, due or None, user_id, _now()))
+    paper_id = str(body.get("paperId") or "").strip() or None
+    cols = {c["name"] for c in conn.execute("PRAGMA table_info(class_tasks)")}
+    if paper_id and "paper_id" in cols:
+        conn.execute(
+            "INSERT INTO class_tasks(id, class_id, title, description, resource_id, due_at, created_by, created_at, paper_id)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
+            (tid, class_id, title, desc, public_id, due or None, user_id, _now(), paper_id))
+    else:
+        conn.execute(
+            "INSERT INTO class_tasks(id, class_id, title, description, resource_id, due_at, created_by, created_at)"
+            " VALUES (?,?,?,?,?,?,?,?)", (tid, class_id, title, desc, public_id, due or None, user_id, _now()))
     r = conn.execute("SELECT * FROM class_tasks WHERE id=?", (tid,)).fetchone()
     return _task_view(conn, r, user_id, True)
 

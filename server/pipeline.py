@@ -146,6 +146,7 @@ def assemble_result(job: dict, audio_asset: dict, slides_pages: list[dict] | Non
     page_no_to_idx = {p["pageNo"]: i for i, p in enumerate(pages_meta)}
 
     pages = []
+    calibrated = (align_out.get("confidenceScale") == "contract")
     for pg in align_out["pages"]:
         pidx = page_no_to_idx.get(pg["pageNo"])
         sids = pg["sentenceIds"]
@@ -165,21 +166,30 @@ def assemble_result(job: dict, audio_asset: dict, slides_pages: list[dict] | Non
             # 静音/无语音句页（如无声录屏）：用画面 OCR 文本行兜底笔记要点
             points = _text_points(pages_meta[pidx].get("text") or "",
                                   pg.get("title") or "")
+        page_conf = round(float(pg["confidence"]), 3) if calibrated else _calibrate(pg["confidence"])
         pages.append({
             "pageNo": pg["pageNo"], "title": pg.get("title") or "",
             "startMs": pg["startMs"], "endMs": pg["endMs"],
-            "confidence": _calibrate(pg["confidence"]),
+            "confidence": page_conf,
             "revisited": bool(pg.get("revisited", False)),
             "points": points, "quotes": quotes,
         })
 
     extensions = []
+    ext_notes = align_out.get("extensionNotes") or {}
     for ext in align_out["extensions"]:
         kind, note = _extension_kind([by_id[sid]["text"] for sid in ext["sentenceIds"]])
-        extensions.append({
+        if ext.get("segmentType") == "non_teaching":
+            note = ext_notes.get(ext["id"]) or "非课件时段（无关画面已剔除），语音保留在拓展段、未并入前页"
+        elif ext.get("note"):
+            note = ext["note"]
+        item_ext = {
             "id": ext["id"], "startMs": ext["startMs"], "endMs": ext["endMs"],
             "kind": kind, "sentenceIds": ext["sentenceIds"], "note": note,
-        })
+        }
+        if ext.get("segmentType"):
+            item_ext["segmentType"] = ext["segmentType"]
+        extensions.append(item_ext)
 
     # 可信度报告：六项计数与实际 sentences/pages 严格一致
     align_threshold = float(storage.loads(job["options_json"], {}).get(
@@ -192,14 +202,20 @@ def assemble_result(job: dict, audio_asset: dict, slides_pages: list[dict] | Non
         "lowConfidenceSentences": sum(1 for s in sentences
                                       if s["confidence"] < config.LOW_CONFIDENCE),
         "boundaryCount": len(boundaries),
-        "lowConfidenceBoundaries": sum(1 for b in boundaries
-                                       if _calibrate(b["confidence"]) < align_threshold),
+        "lowConfidenceBoundaries": sum(
+            1 for b in boundaries
+            if (round(float(b["confidence"]), 3) if calibrated else _calibrate(b["confidence"])) < align_threshold),
         "extensionSentenceCount": sum(len(e["sentenceIds"]) for e in extensions),
         "generatedAt": storage.now_iso(),
     }
     if not sentences:
         # 静音/无有效语音：合法空结果（集成期语义修订），计数全 0 并标注原因
         trust["note"] = "no_valid_speech"
+    align_meta = align_out.get("stats")
+    if align_meta:
+        trust["alignMeanConfidence"] = align_meta.get("meanAlignConfidence")
+        trust["alignGapSentences"] = align_meta.get("gapSentenceCount", 0)
+        trust["alignNonTeachingGaps"] = len(align_out.get("nonTeachingGaps") or [])
 
     return {
         "lessonId": lesson_id,
@@ -215,73 +231,413 @@ def assemble_result(job: dict, audio_asset: dict, slides_pages: list[dict] | Non
     }
 
 
-def _timestamp_align(visual_pages: list[dict], pages_meta: list[dict],
-                     raw: list[dict]) -> dict:
-    """视频链按时间戳对齐：句子 startMs 落入哪个稳定段就归哪页。
+def _pool_map(fn, items: list, workers: int = 4) -> list:
+    if not items:
+        return []
+    if len(items) == 1 or workers <= 1:
+        return [fn(x) for x in items]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=min(workers, len(items))) as pool:
+        return list(pool.map(fn, items))
 
-    OCR 演示文本与转写可能零词面重叠，不能走词面 DP（align_lesson）；
-    时间戳对齐是视频链的确定语义（契约：sentences 与 visualPages 时间戳对齐）。
-    每个 visualPage 必出一页（无句页用段边界）；未覆盖句归 extensions。
-    输出与 alignment.build_result 同构，供 assemble_result 复用。
+
+def _run_video_ocr(lesson_id: str, frames: list[dict], ocr_provider_cfg: str,
+                   consent: bool, ocr_enabled: bool, duration_ms: int) -> tuple:
+    """两级 OCR 与多路降级统一入口。
+
+    返回 (visual_pages, ocr_provider_label, frame_filter_info)。
+    - 显式 mock：保持 MockOCR 确定性口径（契约测试/离线演示用）。
+    - dashscope-vl 且 consent=True：本地 RapidOCR 粗筛非课程界面并合并文字高度重复帧，
+      仅对规范代表页调用云 VL；单帧云 VL 失败自动降级本地 OCR，绝不因单帧失败拖垮整任务。
+    - consent=False 或 OCR_PROVIDER=local-rapidocr：本地离线 RapidOCR 真实识别（不伪造高数假词，
+      不打 mock-ocr 徽章；组件不可用时诚实给空文本并标 ocr-unavailable）。
+    - 测试通过 monkeypatch pipeline.get_ocr 注入自定义 OCR 桩时，直接使用该桩。
     """
+    from . import ai as ai_mod, ocr_local
+
+    total_dur = duration_ms or 0
+    primary = get_ocr(ocr_provider_cfg)
+    primary_name = getattr(primary, "name", ocr_provider_cfg)
+    is_mock = ocr_provider_cfg == "mock" or primary_name == "mock"
+
+    def _safe_call(ocr_obj, f, idx1):
+        if not ocr_enabled:
+            return {"text": "", "confidence": 0.0, "teachingRelevant": True}, ""
+        try:
+            out = ocr_obj.ocr(f["ocrPath"] or f["framePath"], f["kind"], idx1)
+            if not isinstance(out, dict):
+                raise ValueError("OCR 返回非字典结果")
+            return out, ""
+        except Exception as e:  # noqa: BLE001
+            return None, f"{type(e).__name__}: {str(e)[:100]}"
+
+    def _build_visual_pages(filt, provider_label):
+        visual_pages = []
+        for k in filt["kept"]:
+            f = k["frame"]
+            ocr_out = k.get("ocr") or {}
+            text = str(ocr_out.get("text") or "")
+            conf = float(ocr_out.get("confidence") or 0.0)
+            engine = ocr_out.get("ocrEngine") or (
+                "mock" if provider_label == "mock" else
+                "local-rapidocr" if provider_label == "local-rapidocr" else provider_label)
+            badges = ["raster-not-editable"]
+            if engine == "mock":
+                badges.append("mock-ocr")
+            elif engine in ("local-rapidocr", "local"):
+                badges.append("local-ocr")
+                if ocr_out.get("ocrUnavailable"):
+                    badges.append("ocr-unavailable")
+            elif engine == "dashscope-vl":
+                badges.append("cloud-ocr")
+            if ocr_out.get("ocrFailed"):
+                badges.append("ocr-failed")
+            if conf < config.LOW_CONFIDENCE and "ocr-unavailable" not in badges:
+                badges.append("low-confidence")
+            vp = {
+                "pageId": f["pageId"], "t0Ms": f["t0Ms"], "t1Ms": f["t1Ms"],
+                "kind": f["kind"],
+                "frameUrl": f"/api/v1/media/{lesson_id}/frames/{f['pageId']}",
+                "ocrText": text, "ocrConfidence": round(conf, 3),
+                "badges": badges,
+            }
+            if k.get("relevance") is not None:
+                vp["relevance"] = k["relevance"]
+            if k.get("category"):
+                vp["category"] = k["category"]
+            if k.get("cropped"):
+                vp["cropped"] = True
+            visual_pages.append(vp)
+        return visual_pages
+
+    def _info(filt, label, two_stage=None):
+        info = {
+            "provider": label if ocr_enabled else "off",
+            "total": filt["total"], "kept": filt["keptCount"],
+            "droppedCount": len(filt["dropped"]), "dropped": filt["dropped"],
+            "cropped": filt["cropped"], "fallback": filt["fallback"],
+            "gaps": filt.get("gaps", []),
+        }
+        if two_stage is not None:
+            info["twoStage"] = two_stage
+        return info
+
+    # 1) 显式 mock 或 monkeypatched Mock 实例
+    if is_mock:
+        outs = _pool_map(lambda x: _safe_call(primary, x[1], x[0])[0]
+                         or {"text": "", "confidence": 0.0, "teachingRelevant": True},
+                         list(enumerate(frames, 1)), 4)
+        filt = frame_filter.filter_frames(
+            [{"frame": f, "ocr": outs[i]} for i, f in enumerate(frames)],
+            provider="mock", duration_ms=total_dur, ocr_enabled=ocr_enabled)
+        return _build_visual_pages(filt, "mock"), "mock", _info(filt, "mock", {"enabled": False})
+
+    # 2) 本地离线 OCR 显式模式，或云 VL 但未获 consent / 缺 key
+    cloud_vl_path = (ocr_provider_cfg == "dashscope-vl" and consent)
+    use_local_only = (not cloud_vl_path) and isinstance(primary, ai_mod.DashscopeVLOCR)
+    explicit_local = primary_name in ("local-rapidocr", "local")
+
+    if explicit_local or use_local_only:
+        loc = get_ocr("local-rapidocr")
+        def _one_loc(x):
+            i, f = x
+            r, err = _safe_call(loc, f, i)
+            if r is not None:
+                r = dict(r)
+                r["ocrEngine"] = "local-rapidocr"
+                return r
+            return {"text": "", "confidence": 0.0, "teachingRelevant": None, "category": "",
+                    "reason": f"本地离线 OCR 本帧失败：{err}", "ocrFailed": True,
+                    "ocrEngine": "local-rapidocr"}
+        outs = _pool_map(_one_loc, list(enumerate(frames, 1)),
+                         max(1, min(3, int(getattr(config, "LOCAL_OCR_WORKERS", 2) or 2))))
+        filt_label = getattr(loc, "name", "local-rapidocr")
+        filt = frame_filter.filter_frames(
+            [{"frame": f, "ocr": outs[i]} for i, f in enumerate(frames)],
+            provider=filt_label, duration_ms=total_dur, ocr_enabled=ocr_enabled)
+        label = filt_label if filt_label in ("local-rapidocr", "mock") else "local-rapidocr"
+        if filt_label == "mock":  # 测试桩显式返回 MockOCR
+            return _build_visual_pages(filt, "mock"), "mock", _info(filt, "mock", {"enabled": False})
+        return _build_visual_pages(filt, "local-rapidocr"), label, _info(filt, label, {"enabled": False})
+
+    # 3) 云路径（consent=True）：两级粗筛 + 仅规范页跑云 VL + 单帧失败降级本地
+    local_avail = ocr_local.available()
+    loc = get_ocr("local-rapidocr") if local_avail else None
+    do_two_stage = bool(getattr(config, "TWO_STAGE_OCR", True)) and local_avail \
+        and isinstance(primary, ai_mod.DashscopeVLOCR)
+
+    quick_results: list = [None] * len(frames)
+    local_rej_set: set[int] = set()
+    dup_map: dict[int, int] = {}
+    canonical_idx: list[int] = list(range(len(frames)))
+    local_workers = max(1, min(3, int(getattr(config, "LOCAL_OCR_WORKERS", 2) or 2)))
+
+    if do_two_stage and ocr_enabled:
+        def _quick(x):
+            i, f = x
+            r = loc.ocr(f["ocrPath"] or f["framePath"], f["kind"], i)
+            return r
+        qr_list = _pool_map(_quick, list(enumerate(frames, 1)), local_workers)
+        quick_results = qr_list
+        # 计算本地判非课程的帧与文字高度重复的合并关系
+        kept_texts: list[tuple[int, str]] = []
+        for i in range(len(frames)):
+            r = qr_list[i] or {}
+            if r.get("teachingRelevant") is False and ocr_local.local_non_course_reason(r.get("text") or ""):
+                local_rej_set.add(i)
+                continue
+            txt = r.get("text") or ""
+            merged_to = None
+            if len(txt.strip()) >= 10:
+                for ci, ctxt in kept_texts:
+                    if ocr_local.text_jaccard(txt, ctxt) >= 0.86:
+                        merged_to = ci
+                        break
+            if merged_to is not None:
+                dup_map[i] = merged_to
+            else:
+                kept_texts.append((i, txt))
+        canonical_idx = [i for i in range(len(frames))
+                         if i not in local_rej_set and i not in dup_map]
+        # 安全兜底：若本地粗筛把全部帧都判掉了（异常场景），退回全量交云 VL 复核，不静默丢课
+        if not canonical_idx and frames:
+            canonical_idx = list(range(len(frames)))
+            local_rej_set = set()
+            dup_map = {}
+
+    # Stage B：只对规范代表页调云 VL（单帧失败 → 本地降级 → 诚实空文本，绝不抛穿任务）
+    fallback_count, failed_count = 0, 0
+
+    def _vl_one(i: int):
+        nonlocal fallback_count, failed_count
+        r, err = _safe_call(primary, frames[i], i + 1)
+        if r is not None:
+            out = dict(r)
+            out.setdefault("ocrEngine", "dashscope-vl")
+            return out
+        # 单帧云 VL 失败：降级本地 OCR
+        if local_avail and loc is not None:
+            try:
+                lr = quick_results[i] if quick_results[i] is not None else loc.ocr(
+                    frames[i]["ocrPath"] or frames[i]["framePath"], frames[i]["kind"], i + 1)
+            except Exception:  # noqa: BLE001
+                lr = None
+            if lr and not lr.get("ocrUnavailable"):
+                fallback_count += 1
+                out = dict(lr)
+                out["ocrEngine"] = "local-rapidocr"
+                out["vlFallback"] = True
+                out["reason"] = f"云视觉本帧失败已降级本地OCR（{err[:32]}）"
+                return out
+        failed_count += 1
+        return {"text": "", "confidence": 0.0, "teachingRelevant": None, "category": "",
+                "reason": f"视觉 OCR 本帧失败（{err[:60]}），未编造文字", "ocrFailed": True,
+                "ocrEngine": "none"}
+
+    vl_results = _pool_map(_vl_one, canonical_idx, 4)
+    all_ocr: list = [None] * len(frames)
+    for pos, i in enumerate(canonical_idx):
+        all_ocr[i] = vl_results[pos]
+    for i in range(len(frames)):
+        if all_ocr[i] is None:
+            all_ocr[i] = quick_results[i] or {"text": "", "confidence": 0.0}
+
+    pre_drop: dict[int, dict] = {}
+    for i in dup_map:
+        pre_drop[i] = {"reason": "两级OCR粗筛：与规范代表页画面文字高度重复（已合并至代表帧）",
+                       "nonTeaching": False}
+    for i in local_rej_set:
+        why = (quick_results[i] or {}).get("reason") or "两级OCR粗筛：本地判非课程界面"
+        pre_drop[i] = {"reason": f"两级OCR粗筛：{why}", "nonTeaching": True}
+
+    filt_prov = getattr(primary, "name", "dashscope-vl")
+    if filt_prov in ("mock", "local", "local-rapidocr"):
+        filt_prov = "dashscope-vl" if filt_prov != "mock" else filt_prov
+    filt = frame_filter.filter_frames(
+        [{"frame": f, "ocr": all_ocr[i]} for i, f in enumerate(frames)],
+        provider=filt_prov, duration_ms=total_dur, ocr_enabled=ocr_enabled,
+        pre_drop=pre_drop)
+    two_stage_info = {
+        "enabled": do_two_stage,
+        "inputFrames": len(frames),
+        "canonicalPages": len(canonical_idx),
+        "vlCalled": len(canonical_idx) if ocr_enabled else 0,
+        "localScreened": len(local_rej_set),
+        "mergedDuplicates": len(dup_map),
+        "vlFallbackToLocal": fallback_count,
+        "vlFailedFrames": failed_count,
+    }
+    out_label = filt_prov if filt_prov in ("mock", "local-rapidocr") else "dashscope-vl"
+    return _build_visual_pages(filt, out_label), out_label, _info(filt, out_label, two_stage_info)
+
+
+def _timestamp_align(visual_pages: list[dict], pages_meta: list[dict],
+                     raw: list[dict], non_teaching_gaps: list[dict] | None = None) -> dict:
+    """视频链双源对齐（时间锚＋TF-IDF 画面文字/语音词面证据）＋非课件间隙保护。
+
+    规则：
+    1. 落入非教学剔除间隙（non_teaching_gaps）或不在任何保留页区间内的句子：
+       一律判 gap、pageNo=None，绝不回挂前页（杜绝聊天/切屏时段语音污染前一页）。
+    2. 落在某保留页区间内的句子：时间锚给出基础置信度（离页中位越近越稳），
+       再叠加该句与画面 OCR 文本的 TF-IDF 词面支持度形成真实置信度（非固定 0.9）。
+    3. 若相邻（±2 页内）另一页的画面文字与该句词面高度匹配且明显优于当前时间所在页，
+       且该句处于页边界附近或含回翻线索，则允许局部吸附到该页（教师翻页早于/晚于口述）。
+    4. 输出 confidenceScale='contract'：本函数直接产出契约 0~1 置信度，assemble_result
+       不再做词面尺度二次换算。
+    """
+    gaps = sorted(non_teaching_gaps or [], key=lambda g: int(g["t0Ms"]))
+    n_p = len(visual_pages)
+    S = None
+    if n_p and raw:
+        S = alignment.similarity_matrix(
+            [(vp.get("ocrText") or "") for vp in visual_pages],
+            [s.get("text") or "" for s in raw])
+
     sentence_pages, sentence_states = {}, {}
-    page_sents = {i: [] for i in range(1, len(visual_pages) + 1)}
+    page_sents = {k: [] for k in range(1, n_p + 1)}
     boundaries, gap_runs, cur = [], [], []
+    ext_is_nonteaching = {}
     last = None
+    prev_conf = 0.8
+    snap_count = 0
+    conf_list = []
+
+    def _gap_at(ms: int) -> bool:
+        return any(int(g["t0Ms"]) <= ms < int(g["t1Ms"]) for g in gaps)
+
     for i, s in enumerate(raw, 1):
         sid = f"s_{i}"
         start = int(s["start_ms"])
-        pno = next((k for k, vp in enumerate(visual_pages, 1)
-                    if vp["t0Ms"] <= start < vp["t1Ms"]), None)
-        if pno is None:
+        end = int(s.get("end_ms") or start)
+        mid = (start + max(start, end)) // 2
+        in_nt_gap = _gap_at(start)
+        time_pno = next((k for k, vp in enumerate(visual_pages, 1)
+                         if vp["t0Ms"] <= start < vp["t1Ms"]), None)
+        if in_nt_gap or time_pno is None:
             sentence_pages[sid] = None
             sentence_states[sid] = "gap"
             cur.append(sid)
+            ext_is_nonteaching[sid] = bool(in_nt_gap)
+            last = None
             continue
+
+        pno = time_pno
+        vp = visual_pages[pno - 1]
+        half_w = max(1.0, (vp["t1Ms"] - vp["t0Ms"]) / 2.0)
+        center = (vp["t0Ms"] + vp["t1Ms"]) / 2.0
+        prox = 1.0 - min(1.0, abs(mid - center) / half_w)
+        time_score = 0.64 + 0.31 * prox  # 0.64~0.95
+        sim_k = float(S[pno - 1, i - 1]) if S is not None else 0.0
+        lex_support = min(1.0, sim_k / 0.20)
+        has_ocr_text = len((vp.get("ocrText") or "").strip()) >= 4
+        snapped = False
+
+        # 双源吸附：相邻页画面文字与口述明显更吻合，且处于页边界附近或带「回到上一页」等线索
+        if S is not None and has_ocr_text:
+            col = [float(S[j, i - 1]) if len((visual_pages[j].get("ocrText") or "").strip()) >= 4 else -1.0
+                   for j in range(n_p)]
+            best_j = max(range(n_p), key=lambda j: col[j]) if n_p else -1
+            if best_j >= 0 and best_j != pno - 1 and abs(best_j - (pno - 1)) <= 2:
+                bvp = visual_pages[best_j]
+                near_time = (bvp["t0Ms"] - 20000) <= mid <= (bvp["t1Ms"] + 20000)
+                boundary_zone = (start >= vp["t1Ms"] - 8000) or (start <= vp["t0Ms"] + 8000)
+                cue_hit = any(c in (s.get("text") or "") for c in alignment.BACKTRACK_CUES)
+                if near_time and (boundary_zone or cue_hit) \
+                        and col[best_j] >= 0.28 and col[best_j] >= sim_k + 0.14:
+                    # 目标页自身不能落在该句非课件间隙里
+                    if (bvp["t0Ms"] <= start < bvp["t1Ms"]) or (near_time and not _gap_at(bvp["t0Ms"])):
+                        pno = best_j + 1
+                        vp = visual_pages[pno - 1]
+                        sim_k = col[best_j]
+                        lex_support = min(1.0, sim_k / 0.25)
+                        snapped = True
+                        snap_count += 1
+
+        if has_ocr_text:
+            conf = 0.68 * time_score + 0.32 * lex_support
+        else:
+            conf = time_score * 0.96
+        if snapped:
+            conf = max(conf, 0.66)
+        conf = round(min(0.97, max(0.35, conf)), 3)
+        conf_list.append(conf)
+
         if cur:
             gap_runs.append(cur)
             cur = []
-        page_sents[pno].append((sid, s))
+        page_sents[pno].append((sid, s, conf))
         sentence_pages[sid] = pno
         if last is not None and pno != last:
             back = pno < last
             sentence_states[sid] = "backtrack" if back else "forward"
+            bconf = round(min(0.98, (conf + prev_conf) / 2.0), 3)
+            if snapped:
+                bconf = round(max(0.6, bconf - 0.08), 3)
             boundaries.append({"pageNo": pno, "startMs": start,
-                               "confidence": 0.9,
+                               "confidence": bconf,
                                "kind": "backtrack" if back else "advance"})
         else:
             sentence_states[sid] = "forward"
         last = pno
+        prev_conf = conf
     if cur:
         gap_runs.append(cur)
+
     by_sid = {f"s_{i}": s for i, s in enumerate(raw, 1)}
     pages_out = []
     for k, vp in enumerate(visual_pages, 1):
-        ss = page_sents[k]
+        ss = page_sents.get(k, [])
         if ss:
-            start = min(int(s["start_ms"]) for _, s in ss)
-            end = max(int(s["end_ms"]) for _, s in ss)
+            start = min(int(s["start_ms"]) for _, s, _ in ss)
+            end = max(int(s.get("end_ms") or s["start_ms"]) for _, s, _ in ss)
+            # 页区间末端若跨入非课件间隙，收束到间隙起点，确保页面区间绝不覆盖非教学时段
+            for g in gaps:
+                if start < int(g["t0Ms"]) < end:
+                    end = int(g["t0Ms"])
+            conf = round(sum(c for _, _, c in ss) / len(ss), 3)
         else:
             start, end = vp["t0Ms"], vp["t1Ms"]
+            for g in gaps:
+                if start < int(g["t0Ms"]) < end:
+                    end = int(g["t0Ms"])
+            if end <= start:
+                end = start + 100
+            # 无语音句页：用该页真实画面 OCR 置信度（校准到 0.45~0.88 区间），不硬编码 0.9
+            conf = round(min(0.88, max(0.45, float(vp.get("ocrConfidence") or 0.5) * 0.9)), 3)
         pages_out.append({
-            "pageNo": k, "title": pages_meta[k - 1]["title"],
-            "startMs": start, "endMs": end, "confidence": 0.9,
+            "pageNo": k, "title": pages_meta[k - 1]["title"] if k - 1 < len(pages_meta) else "",
+            "startMs": start, "endMs": max(start + 1, end), "confidence": conf,
             "revisited": any(b["pageNo"] == k and b["kind"] == "backtrack"
                              for b in boundaries),
-            "sentenceIds": [sid for sid, _ in ss],
+            "sentenceIds": [sid for sid, _, _ in ss],
         })
     extensions = []
     for k, run in enumerate(gap_runs, 1):
-        extensions.append({
+        nt = sum(1 for sid in run if ext_is_nonteaching.get(sid)) > len(run) / 2
+        item = {
             "id": f"ext_{k}",
             "startMs": int(by_sid[run[0]]["start_ms"]),
             "endMs": int(by_sid[run[-1]]["end_ms"]),
-            "kind": "other",  # 生成阶段启发式再标 board/digression
+            "kind": "other",
             "sentenceIds": run,
-        })
+        }
+        if nt:
+            item["segmentType"] = "non_teaching"
+        extensions.append(item)
+    assigned_confs = [c for ss in page_sents.values() for _, _, c in ss]
+    stats = {
+        "method": "tfidf-time-dual-v1",
+        "sentenceCount": len(raw),
+        "assignedCount": len(assigned_confs),
+        "gapSentenceCount": len(raw) - len(assigned_confs),
+        "lexicalSnapCount": snap_count,
+        "meanAlignConfidence": round(sum(assigned_confs) / len(assigned_confs), 3) if assigned_confs else 0.0,
+        "lowAlignConfidenceCount": sum(1 for c in assigned_confs if c < config.LOW_CONFIDENCE),
+    }
     return {"sentencePages": sentence_pages, "sentenceStates": sentence_states,
             "boundaries": boundaries, "pages": pages_out,
-            "extensions": extensions}
+            "extensions": extensions, "confidenceScale": "contract",
+            "stats": stats, "nonTeachingGaps": gaps}
 
 
 def _delete_audio(conn, lesson_id: str) -> str | None:
@@ -522,81 +878,29 @@ def run_video_job(job_id: str):
         frames = video.process_video_frames(video_asset["path"], lesson_id,
                                             duration_ms or wav_ms)
 
-        # 4) OCR（consentCloud=false → 云自动降级 mock，诚实挂 badge）
+        # 4) 两级 OCR（云 consent 时本地粗筛＋规范页 VL＋本地降级；consent=false 时本地离线 OCR，不再用高数 mock）
         with storage.db() as conn:
             _set_stage(conn, job_id, "ocr", 50)
         _pause()
-        ocr_provider = config.OCR_PROVIDER
-        if ocr_provider == "dashscope-vl" and not consent:
-            ocr_provider = "mock"
-        ocr = get_ocr(ocr_provider)
-        visual_pages = []
-
-        def _ocr_one(item):
-            i, f = item
-            if not ocr_enabled:
-                return {"text": "", "confidence": 0.0, "teachingRelevant": True}
-            out = ocr.ocr(f["ocrPath"] or f["framePath"], f["kind"], i)
-            return out
-
-        # 帧间 OCR 相互独立且顺序只由帧序决定：并发 4 路（真模型单帧 ~20s，15+ 帧串行会超 5 分钟；
-        # mock 为纯函数同样安全）。pool.map 保持输入顺序 → 与串行版结果逐项一致。
-        if ocr_enabled and len(frames) > 1:
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                ocr_done = list(pool.map(_ocr_one, list(enumerate(frames, 1))))
-        else:
-            ocr_done = [_ocr_one((i, f)) for i, f in enumerate(frames, 1)]
-
-        # 画面质检＋主内容裁切：剔除无关截图（任务切换器/聊天/娱乐等）、同画面去重、
-        # 按 mainBBox 裁切、重算时间区间（详见 frame_filter.py）
-        filt = frame_filter.filter_frames(
-            [{"frame": f, "ocr": ocr_done[i]} for i, f in enumerate(frames)],
-            provider=ocr_provider, duration_ms=duration_ms or wav_ms,
-            ocr_enabled=ocr_enabled)
-        frame_filter_info = {
-            "provider": ocr_provider if ocr_enabled else "off",
-            "total": filt["total"], "kept": filt["keptCount"],
-            "droppedCount": len(filt["dropped"]), "dropped": filt["dropped"],
-            "cropped": filt["cropped"], "fallback": filt["fallback"],
-        }
-        for k in filt["kept"]:
-            f = k["frame"]
-            ocr_out = k.get("ocr") or {}
-            text = str(ocr_out.get("text") or "")
-            conf = float(ocr_out.get("confidence") or 0.0)
-            badges = ["raster-not-editable"]
-            if ocr_provider == "mock":
-                badges.append("mock-ocr")
-            if conf < config.LOW_CONFIDENCE:
-                badges.append("low-confidence")
-            vp = {
-                "pageId": f["pageId"], "t0Ms": f["t0Ms"], "t1Ms": f["t1Ms"],
-                "kind": f["kind"],
-                "frameUrl": f"/api/v1/media/{lesson_id}/frames/{f['pageId']}",
-                "ocrText": text, "ocrConfidence": round(conf, 3),
-                "badges": badges,
-            }
-            if k.get("relevance") is not None:
-                vp["relevance"] = k["relevance"]
-            if k.get("category"):
-                vp["category"] = k["category"]
-            if k.get("cropped"):
-                vp["cropped"] = True
-            visual_pages.append(vp)
+        ocr_provider_cfg = config.OCR_PROVIDER
+        visual_pages, ocr_provider, frame_filter_info = _run_video_ocr(
+            lesson_id, frames, ocr_provider_cfg, consent, ocr_enabled,
+            duration_ms or wav_ms)
+        non_teaching_gaps = frame_filter_info.get("gaps", [])
 
         # 5) 对齐：pages 由 visualPages 派生（pageNo=i+1、title=OCR 首行），
-        #    句子按时间戳归入稳定段（不走词面 DP）
+        #    TF-IDF 画面文字＋时间双源对齐；非课件间隙不并入前页
         with storage.db() as conn:
             _set_stage(conn, job_id, "aligning", 65)
         _pause()
         pages_meta = []
         for i, vp in enumerate(visual_pages, 1):
-            lines = vp["ocrText"].splitlines()
+            lines = [ln for ln in vp["ocrText"].splitlines() if ln.strip()]
             pages_meta.append({"pageNo": i,
-                               "title": lines[0] if lines else f"画面 {i}",
+                               "title": (lines[0][:40] if lines else f"课堂画面 {i}"),
                                "text": vp["ocrText"]})
-        align_out = _timestamp_align(visual_pages, pages_meta, raw)
+        align_out = _timestamp_align(visual_pages, pages_meta, raw,
+                                     non_teaching_gaps=non_teaching_gaps)
 
         # 6) 生成＋组装（复用 assemble_result，补 video 诚实字段）
         with storage.db() as conn:
@@ -620,6 +924,8 @@ def run_video_job(job_id: str):
         result["visualPages"] = visual_pages
         result["ocrProvider"] = ocr_provider
         result["frameFilter"] = frame_filter_info
+        result["nonTeachingGaps"] = non_teaching_gaps
+        result["alignmentMeta"] = align_out.get("stats") or {}
         result["videoPolicy"] = {"retention": video_retention,
                                  "serverDeletedAt": video_deleted_at}
 

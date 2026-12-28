@@ -1410,31 +1410,86 @@
       var daily = todayDaily(); daily.quizPassed += 1; off.set('daily.' + todayStr(), daily);
     }
   }
+  function offGradeOne(q, a) {
+    var opts = q.options || [];
+    var qtype = q.type || 'single';
+    var correct = false, mode = 'deterministic', aiJudged = false, pending = false, judgeNote = '';
+    var myLabel = '', rightLabel = qbAnswerLabel(q) || q.answerText || '';
+    function letter(i) { return i < 4 ? 'ABCD'[i] : String(i + 1); }
+    function normTxt(s) { return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[，。、；：,.;:!?？！（）()【】\[\]]/g, ''); }
+    if (!a) {
+      return { correct: false, mode: mode, aiJudged: false, pendingReview: false, judgeNote: '未作答', myLabel: '', rightLabel: rightLabel, choice: null };
+    }
+    if (qtype === 'single' || qtype === 'judge') {
+      var ch = typeof a.choice === 'number' ? a.choice : null;
+      correct = ch !== null && ch === q.answerIndex;
+      myLabel = ch !== null && opts[ch] != null ? (qtype === 'judge' ? opts[ch] : letter(ch) + '．' + opts[ch]) : '';
+      judgeNote = '客观题本地规则精确比对选项，零模型调用';
+    } else if (qtype === 'multi') {
+      var mine = Array.isArray(a.choices) ? a.choices.map(Number).sort(function (x, y) { return x - y; }) : (typeof a.choice === 'number' ? [a.choice] : []);
+      var right = qbAnswerIndices(q).slice().sort(function (x, y) { return x - y; });
+      correct = mine.length === right.length && mine.every(function (v, i) { return v === right[i]; });
+      myLabel = mine.map(letter).join('、');
+      mode = 'deterministic';
+      judgeNote = '多选题本地全对才得分，漏选/错选判错';
+    } else if (qtype === 'fill') {
+      var txt = String(a.text != null ? a.text : '').trim();
+      myLabel = txt;
+      var alts = [q.answerText || ''].concat(Array.isArray(q.answerAliases) ? q.answerAliases : []).map(normTxt).filter(Boolean);
+      correct = !!txt && alts.indexOf(normTxt(txt)) >= 0;
+      mode = correct ? 'deterministic' : 'deterministic-strict';
+      if (!correct) { pending = true; judgeNote = '本地严格匹配未命中标准表述，连接云端模型后可用 AI 语义核验，或人工改判'; }
+      else judgeNote = '填空本地归一化精确匹配';
+    } else {
+      var txt2 = String(a.text != null ? a.text : '').trim();
+      myLabel = txt2;
+      correct = !!txt2 && normTxt(txt2) === normTxt(q.answerText || '');
+      mode = 'deterministic-strict'; pending = !correct;
+      judgeNote = correct ? '主观题答案与参考答案字面完全一致' : '主观题离线模式不做模糊判对，标为待核验，可对照参考答案后人工改判';
+    }
+    return { correct: correct, mode: mode, aiJudged: aiJudged, pendingReview: pending, judgeNote: judgeNote, myLabel: myLabel, rightLabel: rightLabel, choice: typeof a.choice === 'number' ? a.choice : null };
+  }
+
   function submitAnswers(quizId, answers) {
     function local() {
       var store = off.get('quizStore', {});
       var quiz = store[quizId];
       if (!quiz) return Promise.reject(httpErr(404, 'NOT_FOUND', '找不到试卷 ' + quizId));
-      var byId = {}; (answers || []).forEach(function (a) { byId[a.questionId] = a.choice; });
+      var byId = {}; (answers || []).forEach(function (a) { byId[a.questionId] = a; });
+      var hasPts = (quiz.questions || []).some(function (q) { return q.points != null; });
+      var earnedPts = 0, totalPts = 0;
       var per = quiz.questions.map(function (q) {
-        var choice = byId[q.id];
-        return {
-          questionId: q.id, correct: choice === q.answerIndex,
-          answerIndex: q.answerIndex, analysis: q.analysis,
+        var a = byId[q.id];
+        var g = offGradeOne(q, a);
+        var p = {
+          questionId: q.id, correct: g.correct,
+          answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : -1, analysis: q.analysis || '',
           stem: q.stem, options: q.options || [],
           answerText: q.answerText == null ? null : q.answerText,
+          answerLabel: g.rightLabel || '',
+          answerIndices: q.type === 'multi' ? qbAnswerIndices(q) : undefined,
           bankQuestionId: q.bankQuestionId || null,
           qtype: q.type || 'single',
+          gradingMode: g.mode, aiJudged: g.aiJudged, pendingReview: g.pendingReview, judgeNote: g.judgeNote,
+          userAnswerLabel: g.myLabel || '',
           source: q.sourceName || q.source || null,
           sourceNo: q.sourceNo == null ? null : q.sourceNo,
           verified: !!q.verified,
           domain: q.domain || null, category: q.category || null,
           subcategory: q.subcategory || null, tags: q.tags || []
         };
+        if (hasPts) {
+          var qp = Number(q.points || 0); totalPts += qp;
+          p.points = qp; p.earnedPoints = p.correct ? qp : 0;
+          earnedPts += p.earnedPoints;
+        }
+        return p;
       });
       var score = per.filter(function (p) { return p.correct; }).length;
       var result = { quizId: quizId, score: score, total: quiz.questions.length, perQuestion: per };
+      if (hasPts) { result.earnedPoints = Math.round(earnedPts * 10) / 10; result.totalPoints = Math.round(totalPts * 10) / 10; }
       if (typeof qbOfflineSyncQuiz === 'function') qbOfflineSyncQuiz(quiz, per, answers || []);
+      quiz.lastResult = result; store[quizId] = quiz; off.set('quizStore', store);
       recordQuizResult(quiz, result, quiz.lessonId !== 'assessment');
       return Promise.resolve(result);
     }
@@ -1781,7 +1836,17 @@
     var q = String(question || '').trim();
     if (!q) return Promise.reject(httpErr(422, 'INVALID_REQUEST', 'question 不能为空'));
     var hist = (history || []).slice(-6);
-    if (isOffline()) return offlineChat(lessonId, q, hist);
+    if (isOffline()) {
+      return offlineChat(lessonId, q, hist).then(function (res) {
+        var key = 'chatHist.' + lessonId;
+        var arr = off.get(key, []);
+        var nowIso = new Date().toISOString();
+        arr.push({ msgId: 'cm_' + rand(8), id: 'cm_' + rand(8), role: 'user', content: q, citations: [], citationDetails: [], createdAt: nowIso });
+        arr.push({ msgId: 'cm_' + rand(8), id: 'cm_' + rand(8), role: 'assistant', content: res.answer || '', citations: res.citations || [], citationDetails: res.citationDetails || [], createdAt: nowIso });
+        off.set(key, arr.slice(-100));
+        return res;
+      });
+    }
     return request('/api/v1/lessons/' + enc(lessonId) + '/chat', jsonOpts('POST', { question: q, history: hist }), 40000).catch(function (e) {
       if (e.offline) return offlineChat(lessonId, q, hist);
       if (e.status === 404 || e.status === 405 || e.status === 501) return offlineChat(lessonId, q, hist);
@@ -2153,8 +2218,10 @@
    * 本地组卷/判分/错题本（localStorage classlens.off.assessment.wrong）/搜题，并诚实标注离线口径。
    * 离线搜题准确率口径与后端一致：只对已校验题库给标准答案；待校验题不冒充答案；题库外不编造。 */
   var _mockQuestionBank = null;
-  var QB_TYPE_LABELS = { single: '单选题', judge: '判断题', fill: '填空题', short: '简答题', comprehensive: '综合题' };
+  var QB_TYPE_LABELS = { single: '单选题', judge: '判断题', multi: '多选题', fill: '填空题', short: '简答题', comprehensive: '综合题' };
   var QB_OBJ_TYPES = ['single', 'judge'];
+  var EBB_DAYS = [1, 2, 4, 7, 15, 30];
+  var MASTERY_THRESHOLD = 0.75;
   var QB_CATEGORIES = {
     '软件测试': ['测试基础', '白盒测试', '黑盒测试', '单元测试', '自动化测试', '性能测试'],
     '软件工程': ['软件工程基础', '软件过程模型', '可行性研究与需求', '软件设计', '编码与维护', '项目管理']
@@ -2168,7 +2235,10 @@
         return r.json();
       });
     }
-    return _mockQuestionBank;
+    return _mockQuestionBank.then(function (base) {
+      var extra = off.get('assessment.bankExtra', []);
+      return base.concat(Array.isArray(extra) ? extra : []);
+    });
   }
   function qbHash(str) {
     var h = 5381, s = String(str || '');
@@ -2181,7 +2251,25 @@
     if (q.type === 'judge') return idx === 0 ? '正确' : '错误';
     return idx < 4 ? 'ABCD'[idx] : String(idx + 1);
   }
+  function qbAnswerIndices(q) {
+    if (Array.isArray(q.answerIndices) && q.answerIndices.length) return q.answerIndices.map(Number);
+    if (q.type === 'multi') {
+      var raw = String(q.answerKey || q.answerText || '');
+      var out = [];
+      for (var i = 0; i < raw.length; i++) {
+        var k = 'ABCDEFGH'.indexOf(raw[i].toUpperCase());
+        if (k >= 0 && out.indexOf(k) < 0) out.push(k);
+      }
+      if (out.length) return out.sort(function (a, b) { return a - b; });
+    }
+    return typeof q.answerIndex === 'number' ? [q.answerIndex] : [];
+  }
   function qbAnswerLabel(q) {
+    if (q.type === 'multi') {
+      var idxs = qbAnswerIndices(q), optsM = q.options || [];
+      var letters = idxs.map(function (i) { return i < 4 ? 'ABCD'[i] : String(i + 1); }).join('、');
+      if (letters) return letters + (optsM.length ? '（' + idxs.map(function (i) { return optsM[i]; }).filter(Boolean).join('；') + '）' : '');
+    }
     var idx = q.answerIndex, opts = q.options || [];
     if (typeof idx === 'number' && idx >= 0 && idx < opts.length) {
       if (q.type === 'judge') return opts[idx];
@@ -2208,19 +2296,24 @@
     kb.forEach(function (k) { if (A[k]) inter++; });
     return (2 * inter) / (ka.length + kb.length || 1);
   }
+  function qbAnswerLabelLegacy(q) {
+    return qbAnswerLabel(q);
+  }
   function qbQuestionView(q) {
     var verified = !!q.verified;
     return {
-      id: q.id, source: q.source || '', sourceNo: q.sourceNo == null ? null : q.sourceNo,
+      id: q.id, source: q.source || q.sourceName || '', sourceNo: q.sourceNo == null ? null : q.sourceNo,
       type: q.type || 'single', typeLabel: QB_TYPE_LABELS[q.type] || '题目',
       stem: q.stem || '', options: q.options || [],
-      answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : null,
-      answerKey: qbAnswerKey(q), answerLabel: verified ? qbAnswerLabel(q) : null,
+      answerIndex: verified ? (typeof q.answerIndex === 'number' ? q.answerIndex : null) : (typeof q.answerIndex === 'number' ? q.answerIndex : null),
+      answerIndices: q.answerIndices || undefined,
+      answerKey: verified ? qbAnswerKey(q) : null, answerLabel: verified ? qbAnswerLabel(q) : null,
       answerText: verified ? (q.answerText == null ? null : q.answerText) : null,
       analysis: q.analysis || '', domain: q.domain || 'cs',
       category: q.category || '软件测试', subcategory: q.subcategory || '测试基础',
       difficulty: q.difficulty || '入门', tags: q.tags || [],
-      verified: verified, verifiedBy: q.verifiedBy || 'pending'
+      verified: verified, verifiedBy: q.verifiedBy || 'pending',
+      originKind: q.originKind || 'seed', refSource: q.refSource || null
     };
   }
   function qbFacets(bank) {
@@ -2267,25 +2360,42 @@
   }
   function qbWrongPublic(w) {
     var my = w.myChoice, opts = w.options || [];
-    var myLabel = '';
-    if (typeof my === 'number' && my >= 0 && my < opts.length) {
+    var myLabel = w.myAnswerText || '';
+    if (!myLabel && Array.isArray(w.myChoices) && w.myChoices.length && opts.length) {
+      myLabel = w.myChoices.slice().sort(function (a, b) { return a - b; }).map(function (i) { return (i < 4 ? 'ABCD'[i] : String(i + 1)); }).join('、');
+    }
+    if (!myLabel && typeof my === 'number' && my >= 0 && my < opts.length) {
       myLabel = w.type === 'judge' ? (my === 0 ? '正确' : '错误') : ((my < 4 ? 'ABCD'[my] : String(my + 1)) + '．' + opts[my]);
     }
+    var ms = w.masteryState || (w.status === 'mastered' ? 'mastered' : ((w.attemptsCount || 0) > 0 ? 'learning' : 'new'));
+    if (w.status !== 'mastered' && ms === 'mastered') ms = (Number(w.attemptsCount || 0) > 0 ? 'learning' : 'new');
+    if (w.status === 'mastered') ms = 'mastered';
     return {
       id: w.id, questionId: w.questionId == null ? null : w.questionId,
       type: w.type || 'single', typeLabel: QB_TYPE_LABELS[w.type] || '题目',
       stem: w.stem || '', options: opts,
       answerIndex: typeof w.answerIndex === 'number' ? w.answerIndex : null,
+      answerIndices: Array.isArray(w.answerIndices) ? w.answerIndices : undefined,
       answerKey: qbAnswerKey(w), answerLabel: qbAnswerLabel(w) || null,
       answerText: w.answerText == null ? null : w.answerText,
       myChoice: typeof w.myChoice === 'number' ? w.myChoice : null,
-      myAnswerLabel: myLabel || w.myAnswerText || null,
+      myChoices: Array.isArray(w.myChoices) ? w.myChoices : undefined,
+      myAnswerText: w.myAnswerText || '',
+      myAnswerLabel: myLabel || null,
       analysis: w.analysis || '', domain: w.domain || 'cs', category: w.category || '软件测试',
       subcategory: w.subcategory || '测试基础', difficulty: w.difficulty || '入门', tags: w.tags || [],
       stars: Math.max(0, Math.min(5, typeof w.stars === 'number' ? w.stars : 0)),
       status: w.status === 'mastered' ? 'mastered' : 'review',
+      masteryState: ms,
+      masteryProb: typeof w.masteryProb === 'number' ? w.masteryProb : 0,
+      attemptsCount: Number(w.attemptsCount || 0), correctAttempts: Number(w.correctAttempts || 0),
+      nextReviewAt: w.nextReviewAt || null,
       wrongCount: w.wrongCount || 1, origin: w.origin || 'quiz',
+      originLabel: { quiz: '测评自动收录', manual: '手动录入', paper: '试卷作答收录', variant: '举一反三练习' }[w.origin || 'quiz'] || w.origin || '测评收录',
       sourceName: w.sourceName || '', sourceNo: w.sourceNo == null ? null : w.sourceNo,
+      lessonId: w.lessonId || null, sourceSentenceId: w.sourceSentenceId || null,
+      sourceStartMs: typeof w.sourceStartMs === 'number' ? w.sourceStartMs : null,
+      sourcePageNo: typeof w.sourcePageNo === 'number' ? w.sourcePageNo : null,
       verified: !!w.verified, sourceRef: w.sourceRef || '',
       createdAt: w.createdAt || '', updatedAt: w.updatedAt || ''
     };
@@ -2337,30 +2447,88 @@
     list.unshift(rec); qbWrongSave(list);
     return rec;
   }
+  function offMasteryCalc(n, c, streak) {
+    if (!n) return 0;
+    c = Math.min(n, Math.max(0, c || 0)); streak = Math.max(0, Math.min(n, streak || 0));
+    var p = 0.55 * (c / n) * Math.min(1, n / 4) + 0.45 * (1 - Math.pow(0.55, streak));
+    return Math.round(Math.min(0.99, Math.max(0, p)) * 1000) / 1000;
+  }
+  function offDueIso(days) {
+    return new Date(Date.now() + Math.max(0, days || 0) * 86400000).toISOString();
+  }
+  function offIsDue(iso) {
+    if (!iso) return true;
+    var t = new Date(iso).getTime();
+    return isNaN(t) ? true : t <= Date.now();
+  }
+  function offApplyAttemptToWrongRecord(w, correct, q, ansObj, nowIso) {
+    w.attemptsCount = Number(w.attemptsCount || 0) + 1;
+    w.correctAttempts = Number(w.correctAttempts || 0) + (correct ? 1 : 0);
+    w.streak = correct ? Number(w.streak || 0) + 1 : 0;
+    if (!correct) w.wrongCount = Number(w.wrongCount || 1) + 1;
+    w.masteryProb = offMasteryCalc(w.attemptsCount, w.correctAttempts, w.streak);
+    w.masteryState = w.masteryProb >= MASTERY_THRESHOLD ? 'mastered' : 'learning';
+    w.status = w.masteryState === 'mastered' ? 'mastered' : 'review';
+    w.intervalStage = correct ? Math.min(EBB_DAYS.length - 1, Number(w.intervalStage || 0) + 1) : 0;
+    w.nextReviewAt = offDueIso(EBB_DAYS[w.intervalStage]);
+    if (ansObj) {
+      if (typeof ansObj.choice === 'number') w.myChoice = ansObj.choice;
+      if (Array.isArray(ansObj.choices)) w.myChoices = ansObj.choices;
+      if (ansObj.text != null) w.myAnswerText = String(ansObj.text);
+    }
+    if (q && q.lessonId) w.lessonId = q.lessonId;
+    w.updatedAt = nowIso;
+  }
   function qbOfflineSyncQuiz(quiz, per, answers) {
     quiz = quiz || {}; var qs = quiz.questions || [];
-    var chosen = {}; (answers || []).forEach(function (a) { chosen[a.questionId] = a.choice; });
-    var list = qbWrongList();
+    var ansMap = {}; (answers || []).forEach(function (a) { ansMap[a.questionId] = a; });
+    var list = qbWrongList(), dirty = false;
+    var evs = off.get('reviewEvents', []);
+    var nowIso = new Date().toISOString();
     qs.forEach(function (q, idx) {
-      if (!(q.id in chosen)) return;
+      var ansObj = ansMap[q.id];
+      if (!ansObj || !per[idx]) return;
       var p = per[idx];
-      if (!p || p.questionId !== q.id) return;
       var dedupe = qbDedupe(q);
-      if (p.correct) {
-        list.forEach(function (w) { if (w.dedupeKey === dedupe) { w.status = 'mastered'; w.updatedAt = new Date().toISOString(); } });
-        qbWrongSave(list);
-        return;
+      var existing = null;
+      for (var i = 0; i < list.length; i++) { if (list[i].dedupeKey === dedupe) { existing = list[i]; break; } }
+      var originTag = q.sourceOrigin || (q.origin === 'paper' ? 'paper' : (q.origin === 'variant' ? 'variant' : 'quiz'));
+      if (existing) {
+        offApplyAttemptToWrongRecord(existing, !!p.correct, q, ansObj, nowIso);
+        p.wrongId = p.correct ? null : existing.id;
+        dirty = true;
+      } else if (!p.correct) {
+        var rec = {
+          id: 'wq_' + Date.now().toString(36) + '_' + rand(5),
+          dedupeKey: dedupe, questionId: q.bankQuestionId || null,
+          type: q.type || 'single', typeLabel: QB_TYPE_LABELS[q.type] || '题目',
+          stem: q.stem || '', options: (q.options || []).slice(),
+          answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : null,
+          answerText: q.answerText == null ? null : q.answerText,
+          answerIndices: q.type === 'multi' ? qbAnswerIndices(q) : undefined,
+          myChoice: null, analysis: q.analysis || '', domain: q.domain || 'cs',
+          category: q.category || '其他', subcategory: q.subcategory || '课堂测验',
+          difficulty: q.difficulty || '入门', tags: (q.tags || []).slice(),
+          stars: 0, status: 'review', wrongCount: 1, origin: originTag,
+          sourceName: q.sourceName || q.source || '', sourceNo: q.sourceNo == null ? null : q.sourceNo,
+          verified: !!q.verified, sourceRef: quiz.quizId + ':' + q.id,
+          lessonId: q.lessonId || (quiz.lessonId && quiz.lessonId !== 'assessment' && quiz.lessonId !== 'paper' ? quiz.lessonId : null),
+          intervalStage: 0, attemptsCount: 0, correctAttempts: 0, streak: 0,
+          createdAt: nowIso, updatedAt: nowIso
+        };
+        offApplyAttemptToWrongRecord(rec, false, q, ansObj, nowIso);
+        rec.attemptsCount = 1; rec.correctAttempts = 0; rec.wrongCount = 1;
+        rec.masteryProb = 0; rec.masteryState = 'new'; rec.status = 'review';
+        list.unshift(rec); existing = rec;
+        p.wrongId = rec.id;
+        dirty = true;
+      } else {
+        p.wrongId = null;
       }
-      var rec = qbUpsertWrongRecord({
-        questionId: q.bankQuestionId || null, type: q.type || 'single', stem: q.stem || '',
-        options: q.options || [], answerIndex: q.answerIndex, answerText: q.answerText == null ? null : q.answerText,
-        myChoice: chosen[q.id], analysis: q.analysis || '', domain: q.domain || 'cs',
-        category: q.category || '其他', subcategory: q.subcategory || '课堂测验',
-        difficulty: q.difficulty || '入门', tags: q.tags || [], sourceName: q.sourceName || q.source || '',
-        sourceNo: q.sourceNo == null ? null : q.sourceNo, verified: !!q.verified
-      }, { origin: 'quiz', sourceRef: quiz.quizId + ':' + q.id });
-      p.wrongId = rec.id;
+      if (existing) evs.push({ targetKind: 'wrong', targetId: existing.id, rating: p.correct ? 3 : 1, createdAt: nowIso });
     });
+    off.set('reviewEvents', evs.slice(-2000));
+    if (dirty) qbWrongSave(list);
   }
   function qbOfflineOverview() {
     return mockQuestionBank().then(function (bank) {
@@ -2406,15 +2574,16 @@
       var count, raw = req.count;
       if (raw === undefined || raw === null || raw === '') count = 5;
       else count = Number(raw);
-      if (mode !== 'bank' && mode !== 'wrong') return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_MODE', 'mode 只能是 bank 或 wrong'));
+      if (mode !== 'bank' && mode !== 'wrong' && mode !== 'due') return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_MODE', 'mode 只能是 bank / wrong / due'));
       if (!Number.isInteger(count) || count < 1 || count > 20) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_COUNT', 'count 必须是 1~20 的整数'));
       var selected = [];
-      if (mode === 'wrong') {
+      if (mode === 'wrong' || mode === 'due') {
         var wantIds = (req.wrongIds || []).map(String);
         var ws = qbWrongList().filter(function (w) {
           if (wantIds.length) return wantIds.indexOf(w.id) >= 0;
+          if (mode === 'due') return w.status !== 'mastered' && offIsDue(w.nextReviewAt);
           return w.status === 'review';
-        }).filter(function (w) { return typeof w.answerIndex === 'number' && (w.options || []).length > 0; });
+        }).filter(function (w) { return w.type === 'fill' ? !!w.answerText : (typeof w.answerIndex === 'number' && (w.options || []).length > 0); });
         ws.sort(function (a, b) { return (b.stars || 0) - (a.stars || 0) || String(b.updatedAt).localeCompare(String(a.updatedAt)); });
         if (wantIds.length) {
           ws.sort(function (a, b) { return wantIds.indexOf(a.id) - wantIds.indexOf(b.id); });
@@ -2425,11 +2594,12 @@
         if (!selected.length) return Promise.reject(httpErr(422, 'NO_WRONG_QUESTIONS', '错题本里还没有可重做的客观题，请先在测评中答题或手动录入错题'));
         selected = selected.map(function (w) {
           return {
-            stem: w.stem, options: w.options, answerIndex: w.answerIndex, analysis: w.analysis || '',
+            stem: w.stem, options: w.options, answerIndex: w.answerIndex, answerText: w.answerText,
+            analysis: w.analysis || '',
             type: w.type || 'single', domain: w.domain || 'cs', category: w.category || '软件测试',
             subcategory: w.subcategory || '测试基础', difficulty: w.difficulty || '入门', tags: w.tags || [],
             sourceName: w.sourceName || '错题本', sourceNo: w.sourceNo, verified: !!w.verified,
-            bankQuestionId: w.questionId || null, wrongId: w.id, origin: 'wrong'
+            bankQuestionId: w.questionId || null, wrongId: w.id, origin: 'wrong', lessonId: w.lessonId || null
           };
         });
       } else {
@@ -2518,6 +2688,9 @@
     if (stars !== undefined && stars !== null && stars !== '' && (Number(stars) < 0 || Number(stars) > 5 || Number(stars) % 1 !== 0)) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_STARS', 'stars 必须是 0~5 的整数'));
     var filtered = list.filter(function (w) {
       if (status !== 'all' && w.status !== status) return false;
+      if (params.masteryState && params.masteryState !== 'all' && (w.masteryState || 'new') !== params.masteryState) return false;
+      if (params.origin && w.origin !== params.origin) return false;
+      if (params.dueOnly && (w.status === 'mastered' || !offIsDue(w.nextReviewAt))) return false;
       if (stars !== undefined && stars !== null && stars !== '' && w.stars !== Number(stars)) return false;
       if (params.category && w.category !== params.category) return false;
       if (params.subcategory && w.subcategory !== params.subcategory) return false;
@@ -2547,9 +2720,10 @@
     if (!stem) return Promise.reject(httpErr(422, 'WRONG_EMPTY_STEM', '题干不能为空'));
     if (stem.length > 4000) return Promise.reject(httpErr(422, 'WRONG_STEM_TOO_LONG', '题干不能超过 4000 字'));
     var qtype = String(body.type || 'single').trim();
-    if (['single', 'judge', 'fill', 'short', 'comprehensive'].indexOf(qtype) < 0) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_TYPE', '题型不合法'));
+    if (['single', 'judge', 'multi', 'fill', 'short', 'comprehensive'].indexOf(qtype) < 0) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_TYPE', '题型不合法'));
     var options = Array.isArray(body.options) ? body.options.map(function (x) { return String(x).trim(); }).filter(Boolean) : [];
     var answerIndex = typeof body.answerIndex === 'number' ? body.answerIndex : null;
+    var answerIndices = Array.isArray(body.answerIndices) ? body.answerIndices.map(Number) : undefined;
     var answerText = String(body.answerText || '').trim() || null;
     if (qtype === 'judge') {
       options = ['正确', '错误'];
@@ -2558,6 +2732,10 @@
     } else if (qtype === 'single') {
       if (options.length < 2 || options.length > 6) return Promise.reject(httpErr(422, 'WRONG_BAD_OPTIONS', '单选题需提供 2~6 个选项'));
       if (answerIndex === null || answerIndex < 0 || answerIndex >= options.length) return Promise.reject(httpErr(422, 'WRONG_BAD_ANSWER', '单选题需选择正确的选项作为答案'));
+    } else if (qtype === 'multi') {
+      if (options.length < 2) return Promise.reject(httpErr(422, 'WRONG_BAD_OPTIONS', '多选题需提供至少 2 个选项'));
+      if (!answerIndices || !answerIndices.length) return Promise.reject(httpErr(422, 'WRONG_BAD_ANSWER', '多选题需提供 answerIndices'));
+      answerIndex = answerIndices[0];
     } else if (!answerText) return Promise.reject(httpErr(422, 'WRONG_BAD_ANSWER', '简答/填空题需填写参考答案'));
     var category = String(body.category || '软件测试').trim();
     if (!QB_CATEGORIES[category]) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_CLASSIFICATION', '二级分类不合法'));
@@ -2576,6 +2754,18 @@
       analysis: String(body.analysis || '').trim(), domain: 'cs', category: category, subcategory: subcategory,
       difficulty: difficulty, tags: tags.slice(0, 6), sourceName: '手动录入', sourceNo: null, verified: false
     }, { origin: 'manual', stars: stars, dedupeKey: 'manual:' + Date.now() + ':' + rand(4) });
+    var lst = qbWrongList();
+    for (var li = 0; li < lst.length; li++) {
+      if (lst[li].id === rec.id) {
+        if (answerIndices) lst[li].answerIndices = answerIndices;
+        if (body.myChoices) lst[li].myChoices = body.myChoices;
+        if (body.lessonId) lst[li].lessonId = body.lessonId;
+        if (body.sourceSentenceId) lst[li].sourceSentenceId = body.sourceSentenceId;
+        if (typeof body.sourceStartMs === 'number') lst[li].sourceStartMs = body.sourceStartMs;
+        if (body.lessonId) { lst[li].origin = body.origin || 'quiz'; lst[li].sourceName = body.sourceName || lst[li].sourceName; }
+        rec = lst[li]; qbWrongSave(lst); break;
+      }
+    }
     return Promise.resolve(qbWrongPublic(rec));
   }
   function qbOfflineUpdateWrong(id, patch) {
@@ -2590,6 +2780,14 @@
     if (patch.status !== undefined && patch.status !== null) {
       if (['review', 'mastered'].indexOf(patch.status) < 0) return Promise.reject(httpErr(422, 'ASSESSMENT_BAD_STATUS', 'status 只能是 review / mastered'));
       w.status = patch.status;
+      if (patch.status === 'mastered') {
+        w.masteryState = 'mastered';
+        w.masteryProb = Math.max(Number(w.masteryProb || 0), MASTERY_THRESHOLD);
+      } else {
+        w.masteryState = Number(w.attemptsCount || 0) > 0 ? 'learning' : 'new';
+        w.masteryProb = Math.min(Number(w.masteryProb || 0), MASTERY_THRESHOLD - 0.05);
+        w.nextReviewAt = new Date().toISOString();
+      }
     }
     if (patch.stars === undefined && patch.status === undefined) return Promise.reject(httpErr(422, 'INVALID_REQUEST', '至少提供 stars 或 status'));
     w.updatedAt = new Date().toISOString(); qbWrongSave(list);
@@ -2731,6 +2929,8 @@
     var q = [];
     function push(k, v) { if (v !== undefined && v !== null && v !== '') q.push(k + '=' + enc(v)); }
     push('status', params.status); push('stars', params.stars); push('q', params.q); push('category', params.category); push('subcategory', params.subcategory); push('limit', params.limit);
+    push('masteryState', params.masteryState); push('origin', params.origin);
+    if (params.dueOnly) q.push('dueOnly=true');
     return request('/api/v1/assessment/wrong-questions' + (q.length ? '?' + q.join('&') : ''), { method: 'GET' }, 15000).catch(function (e) { if (e.offline) return qbOfflineListWrong(params); throw e; });
   }
   function createWrongQuestion(body) {
@@ -2870,6 +3070,1270 @@
   function getClassTaskSubmissions(classId, taskId) { return classReq('/' + enc(classId) + '/tasks/' + enc(taskId) + '/submissions', { method: 'GET' }); }
   function getClassOverview(classId) { return classReq('/' + enc(classId) + '/overview', { method: 'GET' }); }
 
+  /* ============================================================
+     第三、四期扩展 API（同源学习包 / 闪卡 / 艾宾浩斯今日复习 / 机械审计 /
+     举一反三双轨 / 受控题库导入 / 均衡与 A-B 组卷 / 笔记资产化 / 分级判分改判）
+     —— 全部提供真实在线请求与可用本地离线实现；不能离线模拟的（公共发布、班级任务）诚实拒绝。
+     ============================================================ */
+  function requestText(path, timeoutMs) {
+    if (isOffline()) return Promise.reject(offlineErr());
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000) : null;
+    var opts = { method: 'GET', headers: {} };
+    if (getToken()) opts.headers['Authorization'] = 'Bearer ' + getToken();
+    if (ctrl) opts.signal = ctrl.signal;
+    var u = path.indexOf('http') === 0 ? path : (state.base || '') + path;
+    return fetch(u, opts).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (res.status !== 200) return res.text().then(function (t) { throw httpErr(res.status, 'HTTP_' + res.status, t.slice(0, 160) || ('HTTP ' + res.status)); });
+      return res.text();
+    }).catch(function (e) {
+      if (timer) clearTimeout(timer);
+      if (e && e.status) throw e;
+      throw offlineErr();
+    });
+  }
+  function offHashStr(s) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    s = String(s || '');
+    for (var i = 0; i < s.length; i++) {
+      h1 ^= s.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0;
+      h2 ^= s.charCodeAt(s.length - 1 - i); h2 = (h2 * 0x85ebca6b) >>> 0;
+    }
+    return (h1.toString(16) + h2.toString(16) + s.length.toString(16)).slice(0, 16);
+  }
+  function offUid() {
+    try { return (authState && authState.user && (authState.user.id || authState.user.userId)) || 'u_demo'; } catch (e) { return 'u_demo'; }
+  }
+  function offFindMine(arr, idKey, id) {
+    for (var i = 0; i < arr.length; i++) if (arr[i][idKey] === id) return arr[i];
+    return null;
+  }
+  function offSaveMyResource(rid, title, md, publicFlag) {
+    var mine = offlineMineList();
+    var exist = null;
+    for (var i = 0; i < mine.length; i++) if (mine[i].id === rid) { exist = mine[i]; break; }
+    var fname = (String(title || '笔记').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').slice(0, 60) || '笔记') + '.md';
+    var nowIso = new Date().toISOString();
+    var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    var entry = exist || { id: rid, origin: 'user' };
+    entry.title = title; entry.note = '我的笔记本沉淀'; entry.summary = md.replace(/\s+/g, ' ').slice(0, 120);
+    entry.fileName = fname; entry.fileSize = blob.size; entry.format = 'Markdown';
+    entry.mime = 'text/markdown'; entry.status = publicFlag ? 'public' : 'private';
+    entry.domain = 'other'; entry.domainLabel = '综合资料'; entry.category = '学习笔记'; entry.subcategory = '课堂复盘';
+    entry.kind = 'doc'; entry.source = '我的笔记本'; entry.ownerId = offUid(); entry.userId = offUid();
+    entry.createdAt = entry.createdAt || nowIso; entry.updatedAt = nowIso; entry.publishedAt = publicFlag ? nowIso : null;
+    entry.fileUrl = ''; entry.tags = ['课堂笔记', '学习复盘']; entry.verified = false;
+    if (!exist) mine.unshift(entry);
+    off.set('resources.mine', mine);
+    var saveP = window.CLIDB && window.CLIDB.saveResourceFile
+      ? window.CLIDB.saveResourceFile(rid, blob, { filename: fname, mime: 'text/markdown;charset=utf-8' })
+      : Promise.resolve();
+    return Promise.resolve(saveP).catch(function () {}).then(function () {
+      var pub = JSON.parse(JSON.stringify(entry));
+      delete pub.userId; delete pub.ownerId;
+      return pub;
+    });
+  }
+
+  /* ---------- 1. 同源学习包 / 闪卡 / 今日复习 ---------- */
+  function offlineLessonCards(lid, allVersions, mh) {
+    var all = off.get('flashcards', []);
+    return all.filter(function (c) {
+      return c.lessonId === lid && (allVersions || !mh || c.materialHash === mh);
+    });
+  }
+  function offlineLessonHash(lid, sents) {
+    return offHashStr(lid + '|' + (sents || []).length + '|' + (sents || []).map(function (s) { return s.id + ':' + s.text; }).join(''));
+  }
+  function offlineBuildCardsFromSentences(lid, title, sents, mh, target) {
+    var all = off.get('flashcards', []);
+    var curFronts = {};
+    all.forEach(function (c) { if (c.lessonId === lid && c.materialHash === mh) curFronts[c.front] = true; });
+    var added = 0, nowIso = new Date().toISOString();
+    var stopChars = /^(的|了|和|与|是|在|我们|这个|那个|可以|进行|一个|什么|就是|如果|通过|所以|因为)$/;
+    (sents || []).forEach(function (s) {
+      if (added >= target || !s.text || s.text.length < 12) return;
+      var txt = String(s.text).trim();
+      var m = txt.match(/[A-Za-z][A-Za-z0-9_\-\.]{2,18}/) || txt.match(/[《“"]([^《》“”"]{2,12})[》”"]/) ||
+        txt.match(/([\u4e00-\u9fff]{3,8})(?=是|用于|可以|指|表示|通过|负责|采用|包含)/);
+      var kw = m ? (m[1] || m[0]) : '';
+      if (!kw || stopChars.test(kw) || txt.indexOf(kw) < 0) return;
+      var front = '【要点完形】' + txt.replace(kw, '______');
+      if (front.length > 130) front = front.slice(0, 130) + '…';
+      if (curFronts[front]) return;
+      curFronts[front] = true;
+      var card = {
+        cardId: 'fc_' + offHashStr(front + lid).slice(0, 12), id: 'fc_' + offHashStr(front + lid).slice(0, 12),
+        lessonId: lid, lessonTitle: title || lid, deckKey: 'lesson', materialHash: mh,
+        front: front, back: kw + ' ｜ 课堂原句：' + txt,
+        keywords: [kw], sourceSentenceId: s.id || null, sourceQuote: txt,
+        sourceStartMs: s.startMs != null ? s.startMs : 0, sourcePageNo: s.pageNo || null,
+        category: '课堂闪卡', status: 'new', intervalStage: 0, intervalDays: 0,
+        nextReviewAt: nowIso, lastReviewedAt: null, isDue: true, reps: 0, lapses: 0,
+        createdAt: nowIso, updatedAt: nowIso
+      };
+      all.push(card); added++;
+    });
+    off.set('flashcards', all);
+    return added;
+  }
+  function offlineLearningPack(lid) {
+    return Promise.all([offlineResult(lid), getStudyNotes(lid), offlineBrief(lid)]).then(function (arr) {
+      var r = arr[0] || {}, nv = arr[1] || { items: [] }, brief = arr[2] || {};
+      var sents = r.sentences || [];
+      var mh = offlineLessonHash(lid, sents);
+      var store = off.get('quizStore', {});
+      var qz = null;
+      Object.keys(store).forEach(function (k) {
+        if (!qz && store[k].lessonId === lid && store[k].provider !== 'exam-paper') qz = store[k];
+      });
+      var cards = offlineLessonCards(lid, false, mh).map(function (c) {
+        return Object.assign({}, c, { isDue: offIsDue(c.nextReviewAt) });
+      });
+      var bState = {
+        present: true, headline: brief.headline || '', keywords: brief.keywords || [],
+        pointCount: (brief.points || []).length, materialHash: mh,
+        generatedAt: new Date().toISOString(), upToDate: true
+      };
+      var qState = {
+        present: !!qz, quizId: qz ? qz.quizId : null, total: qz ? (qz.questions || []).length : 0,
+        provider: qz ? (qz.provider || 'local') : '', materialHash: qz ? (qz.materialHash || mh) : '',
+        upToDate: !!qz
+      };
+      var nItems = nv.items || [];
+      var nState = {
+        present: nItems.length > 0, total: nItems.length, pages: nItems.length,
+        materialHash: mh, canonicalHash: mh, notesHash: mh, upToDate: nItems.length > 0,
+        cached: true, provider: nv.provider || 'rule'
+      };
+      var cState = { present: cards.length > 0, count: cards.length, materialHash: mh, upToDate: cards.length > 0 };
+      var stale = [];
+      if (!bState.upToDate) stale.push('brief');
+      if (!qState.upToDate) stale.push('quiz');
+      if (!nState.upToDate) stale.push('notes');
+      if (!cState.upToDate) stale.push('flashcards');
+      var mt = metaGet(lid) || {};
+      var title = mt.title || r.title || '课堂学习包';
+      return {
+        lessonId: lid, title: title, materialHash: mh, generatedAt: new Date().toISOString(),
+        brief: bState, quiz: qState, notes: nState, flashcards: cState, cards: cards.slice(0, 30),
+        syncStatus: {
+          materialHash: mh, allUpToDate: stale.length === 0,
+          staleItems: stale, upToDateCount: 4 - stale.length, totalKinds: 4
+        }
+      };
+    });
+  }
+  function getLearningPack(lessonId) {
+    if (isOffline()) return offlineLearningPack(lessonId);
+    return request('/api/v1/lessons/' + enc(lessonId) + '/learning-pack', { method: 'GET' }, 30000);
+  }
+  function syncLearningPack(lessonId, opts) {
+    opts = opts || {};
+    if (isOffline()) {
+      return Promise.all([
+        offlineAutoQuiz(lessonId).catch(function () { return null; }),
+        getStudyNotes(lessonId)
+      ]).then(function (arr) {
+        if (arr[0] && arr[0].quizId) {
+          var st = off.get('quizStore', {});
+          st[arr[0].quizId] = Object.assign({}, arr[0], { lessonId: lessonId });
+          off.set('quizStore', st);
+        }
+        return offlineLearningPack(lessonId).then(function (p) {
+          return offlineResult(lessonId).then(function (r) {
+            offlineBuildCardsFromSentences(lessonId, p.title, r.sentences || [], p.materialHash, opts.flashcardTarget || 10);
+            return offlineLearningPack(lessonId);
+          });
+        });
+      });
+    }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/learning-pack/sync',
+      jsonOpts('POST', { withFlashcards: opts.withFlashcards !== false, flashcardTarget: Math.max(4, Math.min(30, opts.flashcardTarget || 10)) }), 180000);
+  }
+  function listFlashcards(lessonId, allVersions) {
+    if (isOffline()) {
+      return offlineResult(lessonId).then(function (r) {
+        var sents = r.sentences || [];
+        var mh = offlineLessonHash(lessonId, sents);
+        var cards = offlineLessonCards(lessonId, !!allVersions, mh).map(function (c) {
+          return Object.assign({}, c, { isDue: offIsDue(c.nextReviewAt) });
+        });
+        return { lessonId: lessonId, materialHash: mh, count: cards.length, cards: cards };
+      });
+    }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/flashcards' + (allVersions ? '?allVersions=true' : ''), { method: 'GET' }, 20000);
+  }
+  function generateFlashcards(lessonId, target) {
+    target = Math.max(4, Math.min(30, target || 10));
+    if (isOffline()) {
+      return offlineResult(lessonId).then(function (r) {
+        var sents = r.sentences || [];
+        var mh = offlineLessonHash(lessonId, sents);
+        var mt = metaGet(lessonId) || {};
+        var added = offlineBuildCardsFromSentences(lessonId, mt.title || '课时学习闪卡', sents, mh, target);
+        return listFlashcards(lessonId, false).then(function (res) {
+          res.added = added;
+          return res;
+        });
+      });
+    }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/flashcards/generate', jsonOpts('POST', { target: target }), 120000);
+  }
+  function reviewFlashcard(cardId, rating) {
+    rating = Number(rating);
+    if (isOffline()) {
+      var all = off.get('flashcards', []);
+      var c = offFindMine(all, 'cardId', cardId);
+      if (!c) return Promise.reject(httpErr(404, 'CARD_NOT_FOUND', '闪卡不存在'));
+      var stage = Number(c.intervalStage || 0), days;
+      if (rating <= 1) { stage = 0; days = 1; }
+      else if (rating === 2) { days = stage === 0 ? 2 : EBB_DAYS[Math.max(0, Math.min(EBB_DAYS.length - 1, stage - 1))]; }
+      else { stage = Math.min(EBB_DAYS.length - 1, stage + 1); days = EBB_DAYS[Math.max(0, stage - 1)]; }
+      c.intervalStage = stage; c.intervalDays = days;
+      c.nextReviewAt = offDueIso(days); c.lastReviewedAt = new Date().toISOString();
+      c.reps = Number(c.reps || 0) + 1;
+      if (rating <= 1) c.lapses = Number(c.lapses || 0) + 1;
+      c.status = rating === 3 && stage >= 4 ? 'mastered' : (c.reps === 0 ? 'new' : 'learning');
+      c.isDue = false; c.updatedAt = c.lastReviewedAt;
+      off.set('flashcards', all);
+      var evs = off.get('reviewEvents', []);
+      evs.push({ targetKind: 'flashcard', targetId: cardId, rating: rating, createdAt: new Date().toISOString() });
+      off.set('reviewEvents', evs.slice(-2000));
+      return Promise.resolve(Object.assign({}, c));
+    }
+    return request('/api/v1/flashcards/' + enc(cardId) + '/review', jsonOpts('POST', { rating: rating }), 15000);
+  }
+  function deleteFlashcard(cardId) {
+    if (isOffline()) {
+      off.set('flashcards', off.get('flashcards', []).filter(function (c) { return c.cardId !== cardId; }));
+      return Promise.resolve(null);
+    }
+    return request('/api/v1/flashcards/' + enc(cardId), { method: 'DELETE' }, 15000);
+  }
+  function listDueFlashcards() {
+    if (isOffline()) {
+      var due = off.get('flashcards', []).filter(function (c) { return offIsDue(c.nextReviewAt); }).map(function (c) {
+        return Object.assign({}, c, { isDue: true });
+      });
+      return Promise.resolve({ count: due.length, cards: due });
+    }
+    return request('/api/v1/flashcards/due', { method: 'GET' }, 15000);
+  }
+  function getTodayReview(limit) {
+    if (isOffline()) {
+      var wrongs = qbWrongList().filter(function (w) {
+        return w.status !== 'mastered' && (w.masteryState || 'new') !== 'mastered' && offIsDue(w.nextReviewAt);
+      });
+      var cards = off.get('flashcards', []).filter(function (c) { return offIsDue(c.nextReviewAt); });
+      var merged = [];
+      wrongs.forEach(function (w) {
+        merged.push({
+          kind: 'wrong', id: w.id, wrongId: w.id, title: (w.stem || '').slice(0, 80), stem: w.stem,
+          qtype: w.type, typeLabel: w.typeLabel || QB_TYPE_LABELS[w.type] || '题目', options: w.options || [],
+          stars: w.stars || 0, masteryState: w.masteryState || 'new', masteryProb: w.masteryProb || 0,
+          wrongCount: w.wrongCount || 1, nextReviewAt: w.nextReviewAt || w.createdAt || '',
+          lessonId: w.lessonId || null, sourceSentenceId: w.sourceSentenceId || null,
+          sourceStartMs: w.sourceStartMs == null ? null : w.sourceStartMs, originLabel: '错题复习'
+        });
+      });
+      cards.forEach(function (v) {
+        merged.push({
+          kind: 'flashcard', id: v.cardId, cardId: v.cardId, title: (v.front || '').slice(0, 80),
+          front: v.front, back: v.back, sourceQuote: v.sourceQuote || '', sourceStartMs: v.sourceStartMs,
+          sourcePageNo: v.sourcePageNo, lessonId: v.lessonId, lessonTitle: v.lessonTitle || '',
+          intervalDays: v.intervalDays || 0, nextReviewAt: v.nextReviewAt || v.createdAt || ''
+        });
+      });
+      merged.sort(function (a, b) { return String(a.nextReviewAt).localeCompare(String(b.nextReviewAt)); });
+      var todayPrefix = new Date().toISOString().slice(0, 10);
+      var todayEvs = off.get('reviewEvents', []).filter(function (e) { return String(e.createdAt || '').indexOf(todayPrefix) === 0; });
+      var wDone = todayEvs.filter(function (e) { return e.targetKind === 'wrong'; }).length;
+      var fDone = todayEvs.filter(function (e) { return e.targetKind === 'flashcard'; }).length;
+      return Promise.resolve({
+        date: todayPrefix, wrongDue: wrongs.length, flashcardDue: cards.length, total: merged.length,
+        completedToday: todayEvs.length, wrongReviewedToday: wDone, flashcardsReviewedToday: fDone,
+        intervalDays: EBB_DAYS.slice(), items: merged.slice(0, limit || 50)
+      });
+    }
+    return request('/api/v1/review/today?limit=' + (limit || 50), { method: 'GET' }, 15000);
+  }
+
+  /* ---------- 2. 机械证据审计（离线规则版与在线 /audit 同构） ---------- */
+  var AUDIT_TOOL_WORDS = ['JMeter', 'LoadRunner', 'VuGen', 'Selenium', 'Appium', 'Postman', 'Python', 'Java', 'JUnit', 'pytest', 'Spring', 'MySQL', 'Redis', 'Docker', 'Kubernetes', 'Linux', 'Git', 'Fiddler', 'Charles', 'SoapUI', 'Cypress', 'Playwright', 'Tomcat', 'Nginx'];
+  function offAuditTextEntities(text) {
+    var found = [];
+    AUDIT_TOOL_WORDS.forEach(function (w) {
+      var re = new RegExp('(^|[^a-zA-Z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-zA-Z])', 'i');
+      if (re.test(text)) found.push(w.toLowerCase());
+    });
+    return found;
+  }
+  function offAuditLesson(lessonId) {
+    return Promise.all([
+      offlineResult(lessonId).catch(function () { return { sentences: [] }; }),
+      offlineBrief(lessonId).catch(function () { return null; }),
+      getStudyNotes(lessonId).catch(function () { return { items: [] }; }),
+      listFlashcards(lessonId, false).catch(function () { return { cards: [] }; })
+    ]).then(function (arr) {
+      var r = arr[0], brief = arr[1], nv = arr[2], fc = arr[3];
+      var sents = r.sentences || [];
+      var sMap = {}; sents.forEach(function (s) { sMap[s.id] = s; });
+      var corpus = sents.map(function (s) { return s.text || ''; }).join(' ') + ' ' +
+        ((r.visualPages || []).concat(r.pages || [])).map(function (p) { return (p.ocrText || '') + ' ' + (p.points || []).join(' '); }).join(' ');
+      var corpusEnt = offAuditTextEntities(corpus);
+      var allToolLower = AUDIT_TOOL_WORDS.map(function (x) { return x.toLowerCase(); });
+      var artifacts = {}, issues = [];
+      var scoreTotal = 0, scorePass = 0;
+      function check(cond, w, msg, ev, sev) {
+        scoreTotal++;
+        if (cond) { scorePass++; return true; }
+        issues.push({ artifact: w || 'general', severity: sev || 'error', message: msg, evidence: ev || '' });
+        return false;
+      }
+      function overlap(a, b) {
+        var ca = String(a || '').replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, '');
+        var cb = String(b || '').replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, '');
+        if (!ca || !cb) return 0;
+        var bigrams = {}, hit = 0, cnt = 0;
+        for (var i = 0; i < ca.length - 1; i++) bigrams[ca.slice(i, i + 2)] = 1;
+        for (var j = 0; j < cb.length - 1; j++) { cnt++; if (bigrams[cb.slice(j, j + 2)]) hit++; }
+        return cnt ? hit / cnt : 0;
+      }
+      if (brief) {
+        var bItems = (brief.points || []);
+        var bOk = 0;
+        bItems.forEach(function (pt) {
+          var sid = pt.sentenceId || ((pt.citations || [])[0]);
+          var s = sid && sMap[sid];
+          var goodRef = check(!!s || (!sid && sents.length === 0), 'brief', '速览要点「' + String(pt.text || '').slice(0, 30) + '…」引用的原句编号不存在', sid || '', 'error');
+          var ent = offAuditTextEntities(pt.text || '');
+          var badEnt = ent.filter(function (e) { return corpusEnt.indexOf(e) < 0 && allToolLower.indexOf(e) >= 0; });
+          var entOk = check(badEnt.length === 0, 'brief', '速览要点出现了课堂未提及的工具/实体：' + badEnt.join('、'), pt.text || '', 'error');
+          var simOk = check(!s || overlap(pt.text, s.text) >= 0.08 || sents.length === 0, 'brief', '速览要点与所引原句词面重叠过低，疑似脱离课堂语境', pt.text || '', 'warn');
+          if (goodRef && entOk && simOk) bOk++;
+        });
+        artifacts.brief = { present: true, checkedItems: bItems.length, grounded: bOk, citedItems: bItems.filter(function (x) { return x.sentenceId || (x.citations || []).length; }).length };
+      } else artifacts.brief = { present: false, checkedItems: 0, grounded: 0, citedItems: 0 };
+      var store = off.get('quizStore', {}), qz = null;
+      Object.keys(store).forEach(function (k) { if (!qz && store[k].lessonId === lessonId && store[k].provider !== 'exam-paper') qz = store[k]; });
+      var qOk = 0, qCnt = 0;
+      if (qz) {
+        (qz.questions || []).forEach(function (q) {
+          qCnt++;
+          var ansOk = q.type === 'multi' ? (qbAnswerIndices(q).length > 0) : ((typeof q.answerIndex === 'number' && q.answerIndex < (q.options || []).length) || (q.type === 'fill' && !!q.answerText));
+          var aOk = check(ansOk, 'quiz', '自测题答案字段缺失或下标越界', q.stem || '', 'error');
+          var ent = offAuditTextEntities(q.stem || '');
+          var bad = ent.filter(function (e) { return corpusEnt.indexOf(e) < 0; });
+          var eOk = check(bad.length === 0, 'quiz', '自测题干出现了课堂未提及的工具/实体：' + bad.join('、'), q.stem || '', 'error');
+          if (aOk && eOk) qOk++;
+        });
+      }
+      artifacts.quiz = { present: !!qz, checkedItems: qCnt, grounded: qOk, citedItems: 0 };
+      var nItems = nv.items || [], nOk = 0;
+      nItems.forEach(function (it) {
+        var page = (r.pages || []).concat(r.visualPages || []).filter(function (p) { return p.pageNo === it.pageNo; })[0];
+        var baseText = (page ? (page.ocrText || '') + ' ' + (page.points || []).join(' ') : '') + ' ' +
+          sents.filter(function (s) { return s.pageNo === it.pageNo; }).map(function (s) { return s.text || ''; }).join(' ');
+        var refTxt = (it.knowledgePoints || []).map(function (k) { return typeof k === 'string' ? k : (k.point || ''); }).join(' ') + ' ' +
+          (it.explanation || it.lecture || it.summary || '');
+        var o1 = check(!!page || sents.some(function (s) { return s.pageNo === it.pageNo; }), 'notes', '第 ' + it.pageNo + ' 页笔记找不到对应页面', String(it.pageNo), 'error');
+        var o2 = check(!refTxt.trim() || overlap(refTxt, baseText) >= 0.03 || !baseText.trim(), 'notes', '第 ' + it.pageNo + ' 页笔记与页内转写/OCR 文本重叠过低', String(it.pageNo || ''), 'warn');
+        if (o1 && o2) nOk++;
+      });
+      artifacts.notes = { present: nItems.length > 0, checkedItems: nItems.length, grounded: nOk, citedItems: nItems.length };
+      var cards = fc.cards || [], cOk = 0;
+      cards.forEach(function (c) {
+        var ok1 = check(!c.sourceSentenceId || !!sMap[c.sourceSentenceId], 'flashcards', '闪卡绑定的课堂原句编号不存在', c.sourceSentenceId || '', 'error');
+        var ok2 = check(overlap(c.back || '', (c.sourceQuote || '') + ' ' + (c.sourceSentenceId && sMap[c.sourceSentenceId] ? sMap[c.sourceSentenceId].text : '')) >= 0.1, 'flashcards', '闪卡背面与课堂原句内容不相关', c.front || '', 'error');
+        if (ok1 && ok2) cOk++;
+      });
+      artifacts.flashcards = { present: cards.length > 0, checkedItems: cards.length, grounded: cOk, citedItems: cards.filter(function (c) { return c.sourceSentenceId; }).length };
+      var errs = issues.filter(function (x) { return x.severity === 'error'; }).length;
+      var warns = issues.filter(function (x) { return x.severity !== 'error'; }).length;
+      var rate = scoreTotal ? Math.round((scorePass / scoreTotal) * 1000) / 10 : 100;
+      return {
+        lessonId: lessonId, passed: errs === 0, score: scorePass, maxScore: scoreTotal,
+        evidenceRate: rate, generatedAt: new Date().toISOString(), artifacts: artifacts, issues: issues,
+        summary: { totalChecks: scoreTotal, passedChecks: scorePass, errors: errs, warnings: warns, evidenceRate: rate },
+        message: '离线演示口径：基于本地存储的速览/自测/逐页笔记/闪卡与课堂原句做规则审计（未调用云端模型）。'
+      };
+    });
+  }
+  function getLessonAudit(lessonId) {
+    if (isOffline()) return offAuditLesson(lessonId);
+    return request('/api/v1/lessons/' + enc(lessonId) + '/audit', { method: 'GET' }, 30000);
+  }
+  function auditMarkdownFromObj(a) {
+    var lines = ['# 课镜 ClassLens · 课堂内容机械证据审计报告', '',
+      '- 课时 ID：`' + a.lessonId + '`', '- 审计时间：' + (a.generatedAt || new Date().toISOString()),
+      '- 总体结论：**' + (a.passed ? '通过（无错误级问题）' : '未通过（发现错误级问题）') + '**',
+      '- 审计核对条目：' + (a.summary && a.summary.totalItems != null ? a.summary.totalItems : ((a.summary && a.summary.totalChecks) || a.maxScore || 0)) +
+      '，规则通过检查项：' + ((a.summary && a.summary.passedChecks) != null ? a.summary.passedChecks : (a.score || '—')) +
+      '，错误 ' + ((a.summary && a.summary.errors) || 0) + '，告警 ' + ((a.summary && a.summary.warnings) || 0), '',
+      '## 四件套概览', '', '| 组件 | 是否生成 | 检查条目 | 实体一致性 | 引用绑定条目 |', '| --- | --- | --- | --- | --- |'];
+    var names = { brief: 'AI 速览', quiz: '随堂自测', notes: '逐页笔记', flashcards: '知识闪卡' };
+    Object.keys(names).forEach(function (k) {
+      var v = (a.artifacts || {})[k] || {};
+      var gt = (typeof v.grounded === 'boolean') ? (v.grounded ? '一致' : '存在异常') : (v.grounded || 0) + ' 项通过';
+      lines.push('| ' + names[k] + ' | ' + (v.present ? '是' : '否') + ' | ' + (v.checkedItems || 0) + ' | ' + gt + ' | ' + (v.citedItems || 0) + ' |');
+    });
+    lines.push('', '## 问题明细（' + ((a.issues || []).length) + ' 条）', '');
+    if (!(a.issues || []).length) lines.push('✅ 未发现无证据引用或跨课实体冲突问题。');
+    (a.issues || []).forEach(function (it, i) {
+      lines.push((i + 1) + '. **[' + (it.severity === 'error' ? '错误' : '告警') + '][' + (it.artifact || '') + ']** ' + it.message +
+        (it.evidence ? '\n   - 证据摘录：' + String(it.evidence).replace(/\n/g, ' ').slice(0, 200) : ''));
+    });
+    lines.push('', '> 本报告由机械规则审计生成（零模型幻觉），不替代人工专业判断。');
+    return lines.join('\n');
+  }
+  function downloadAuditReport(lessonId) {
+    function saveBlob(text) {
+      var blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var aEl = document.createElement('a');
+      aEl.href = url; aEl.download = 'classlens-audit-' + String(lessonId).replace(/[^\w\-]/g, '') + '.md';
+      document.body.appendChild(aEl); aEl.click(); aEl.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      return text;
+    }
+    if (isOffline()) return getLessonAudit(lessonId).then(function (a) { return saveBlob(auditMarkdownFromObj(a)); });
+    return requestText('/api/v1/lessons/' + enc(lessonId) + '/audit/report.md', 30000).then(saveBlob).catch(function (e) {
+      if (e.offline) return getLessonAudit(lessonId).then(function (a) { return saveBlob(auditMarkdownFromObj(a)); });
+      throw e;
+    });
+  }
+
+  /* ---------- 3. 分级判分：结果查询与人工改判 ---------- */
+  function getQuizResult(quizId) {
+    if (isOffline()) {
+      var store = off.get('quizStore', {}), quiz = store[quizId];
+      if (!quiz) return Promise.reject(httpErr(404, 'QUIZ_NOT_FOUND', '测验不存在'));
+      var res = quiz.lastResult;
+      if (!res) return Promise.reject(httpErr(404, 'RESULT_NOT_FOUND', '该测验尚未提交作答'));
+      return Promise.resolve(res);
+    }
+    return request('/api/v1/quizzes/' + enc(quizId) + '/result', { method: 'GET' }, 15000);
+  }
+  function regradeQuizItem(quizId, questionId, payload) {
+    payload = payload || {};
+    if (isOffline()) {
+      var store = off.get('quizStore', {}), quiz = store[quizId];
+      if (!quiz || !quiz.lastResult) return Promise.reject(httpErr(404, 'RESULT_NOT_FOUND', '该测验尚未提交作答'));
+      var per = quiz.lastResult.perQuestion || [], target = null;
+      for (var i = 0; i < per.length; i++) if (per[i].questionId === questionId) target = per[i];
+      if (!target) return Promise.reject(httpErr(404, 'QUESTION_NOT_FOUND', '该题不属于本试卷'));
+      var toCorrect = !!payload.correct;
+      if (target.correct !== toCorrect) {
+        target.correct = toCorrect;
+        target.overridden = true;
+        target.gradingMode = 'manual-override';
+        target.judgeNote = '人工改判：' + (payload.reason || '用户核对后调整判分');
+        var q = (quiz.questions || []).filter(function (x) { return x.id === questionId; })[0] || {};
+        target.answerLabel = qbAnswerLabel(q);
+        target.wrongId = toCorrect ? null : target.wrongId;
+        var wl = qbWrongList();
+        for (var k = 0; k < wl.length; k++) {
+          var match = wl[k].stem === (target.stem || q.stem || '');
+          if (match && (target.bankQuestionId ? wl[k].questionId === target.bankQuestionId : match)) {
+            var n = Math.max(1, Number(wl[k].attemptsCount || 1)), c = Math.max(0, Math.min(n, Number(wl[k].correctAttempts || 0) + (toCorrect ? 1 : -1)));
+            wl[k].correctAttempts = c;
+            wl[k].masteryProb = offMasteryCalc(n, c, toCorrect ? 1 : 0);
+            wl[k].masteryState = wl[k].masteryProb >= MASTERY_THRESHOLD ? 'mastered' : 'learning';
+            wl[k].status = wl[k].masteryState === 'mastered' ? 'mastered' : 'review';
+            break;
+          }
+        }
+        qbWrongSave(wl);
+      }
+      quiz.lastResult.score = per.filter(function (p) { return p.correct; }).length;
+      if (quiz.lastResult.totalPoints != null) {
+        quiz.lastResult.earnedPoints = Math.round(per.reduce(function (s, p) { return s + (p.correct ? Number(p.points || 0) : 0); }, 0) * 10) / 10;
+      }
+      store[quizId] = quiz;
+      off.set('quizStore', store);
+      return Promise.resolve(quiz.lastResult);
+    }
+    return request('/api/v1/quizzes/' + enc(quizId) + '/regrade',
+      jsonOpts('POST', { questionId: questionId, correct: !!payload.correct, reason: payload.reason || '' }), 20000)
+      .then(function (r) { return (r && r.perQuestion) ? r : getQuizResult(quizId); });
+  }
+
+  function offSanitizeQ(q, idx) {
+    var t = q.type || q.qtype || 'single';
+    return {
+      id: q.id || ('q_' + String(idx + 1).padStart(2, '0')), stem: q.stem || '', options: q.options || [],
+      type: t, qtype: t, typeLabel: QB_TYPE_LABELS[t] || '题目',
+      domain: q.domain || 'cs', category: q.category || '软件测试', subcategory: q.subcategory || '测试基础',
+      difficulty: q.difficulty || '入门', tags: q.tags || [], source: q.sourceName || q.source || '',
+      sourceNo: q.sourceNo == null ? null : q.sourceNo, verified: !!q.verified, wrongId: q.wrongId || null,
+      bankQuestionId: q.bankQuestionId || (q.bankId ? q.bankId : null), sentenceId: q.sentenceId || null,
+      points: q.points != null ? q.points : undefined, paperItemNo: q.paperItemNo
+    };
+  }
+  /* ---------- 4. 举一反三双轨 ---------- */
+  function generateVariants(body) {
+    body = body || {};
+    if (isOffline()) {
+      var mode = body.mode || 'auto', count = Math.max(1, Math.min(6, body.count || 3));
+      var src = null;
+      return mockQuestionBank().then(function (bank) {
+        if (body.wrongId) {
+          var wl = qbWrongList();
+          src = wl.filter(function (w) { return w.id === body.wrongId; })[0] || null;
+          if (!src) throw httpErr(404, 'WRONG_NOT_FOUND', '错题不存在');
+        } else {
+          src = bank.filter(function (q) { return q.id === body.questionId; })[0] || null;
+          if (!src) throw httpErr(404, 'QUESTION_NOT_FOUND', '题目不存在');
+        }
+        var origQid = src.questionId || src.id;
+        var cands = bank.filter(function (q) {
+          return q.verified && q.type === 'single' && q.id !== origQid && q.id !== src.id && q.id !== src.questionId;
+        }).map(function (q) {
+          var sim = qbDice(qbNormText((src.stem || '') + ' ' + (src.category || '')), qbNormText((q.stem || '') + ' ' + (q.category || '')));
+          var tagBonus = (q.subcategory && q.subcategory === src.subcategory) ? 0.2 : (q.category === src.category ? 0.1 : 0);
+          return { q: q, score: sim + tagBonus };
+        }).filter(function (x) { return x.score > 0.06; }).sort(function (a, b) { return b.score - a.score; });
+        var bankItems = cands.slice(0, count).map(function (x) {
+          var q = qbQuestionView(x.q);
+          q.verifyStatus = 'bank'; q.sourceKind = 'bank'; q.bankQuestionId = q.id;
+          q.similarity = Math.round(x.score * 100) / 100;
+          return q;
+        });
+        var warnings = [];
+        if (mode === 'ai' || (mode === 'auto' && bankItems.length < count)) {
+          warnings.push('离线演示模式未连接 DashScope 云端模型，AI 变式轨未生成；以上全部来自本地已校验题库的真实同考点真题。');
+        }
+        return {
+          bankItems: bankItems, aiVariants: [], bankCount: bankItems.length, aiCount: 0,
+          aiAvailable: false, mode: mode, warnings: warnings,
+          sourceStem: src.stem || '', originQuestionId: src.questionId || src.id || null, originWrongId: body.wrongId || null
+        };
+      });
+    }
+    return request('/api/v1/variants/generate', jsonOpts('POST', body), 120000);
+  }
+  function listVariants(limit) {
+    if (isOffline()) {
+      var items = off.get('variants.ai', []).slice(0, limit || 50);
+      return Promise.resolve({ total: items.length, items: items });
+    }
+    return request('/api/v1/variants?limit=' + (limit || 50), { method: 'GET' }, 15000);
+  }
+  function confirmVariant(variantId, body) {
+    if (typeof body === 'boolean') body = { approved: body };
+    body = body || { approved: true };
+    if (isOffline()) {
+      var arr = off.get('variants.ai', []);
+      var idx = -1;
+      for (var i = 0; i < arr.length; i++) if (arr[i].variantId === variantId) { idx = i; break; }
+      if (idx < 0) return Promise.reject(httpErr(404, 'VARIANT_NOT_FOUND', 'AI 变式不存在或已处理'));
+      var v = arr[idx];
+      if (!body.approved) {
+        arr.splice(idx, 1); off.set('variants.ai', arr);
+        return Promise.resolve({ variantId: variantId, approved: false, promoted: false, deleted: true, bankQuestionId: null, message: '已删除未采用的 AI 变式' });
+      }
+      var newId = 'qb_u' + offHashStr('var:' + variantId + ':' + Date.now());
+      var q = {
+        id: newId, source: '举一反三变式（人工确认入库）', sourceNo: null, type: v.qtype || v.type || 'single',
+        stem: v.stem, options: v.options || [], answerIndex: v.answerIndex, answerText: v.answerText || null,
+        analysis: (body.analysis != null ? body.analysis : v.analysis) || '', domain: 'cs',
+        category: v.category || '软件测试', subcategory: v.subcategory || '测试基础', difficulty: v.difficulty || '入门',
+        tags: v.tags || [], verified: true, verifiedBy: 'human-confirmed', originKind: 'variant', refSource: variantId
+      };
+      var extra = off.get('assessment.bankExtra', []);
+      extra.push(q); off.set('assessment.bankExtra', extra);
+      arr.splice(idx, 1);
+      off.set('variants.ai', arr);
+      return Promise.resolve({ variantId: variantId, approved: true, promoted: true, bankQuestionId: newId, deleted: false, item: qbQuestionView(q), message: '已确认收入标准题库' });
+    }
+    return request('/api/v1/variants/' + enc(variantId) + '/confirm', jsonOpts('POST', body), 20000);
+  }
+  function startVariantPractice(body) {
+    body = body || {};
+    if (isOffline()) {
+      return mockQuestionBank().then(function (bank) {
+        var bankIds = body.bankQuestionIds || [], varIds = body.variantIds || [];
+        var variants = off.get('variants.ai', []);
+        var picked = [];
+        bankIds.forEach(function (bid) {
+          var q = bank.filter(function (x) { return x.id === bid; })[0];
+          if (q && q.verified) picked.push({
+            stem: q.stem, options: (q.options || []).slice(), answerIndex: q.answerIndex, answerText: q.answerText,
+            analysis: q.analysis || '', type: q.type || 'single', category: q.category || '软件测试', subcategory: q.subcategory || '测试基础',
+            domain: q.domain || 'cs', difficulty: q.difficulty || '入门', tags: q.tags || [], sourceName: q.source || '题库变式', sourceNo: null,
+            verified: true, bankQuestionId: q.id, sourceOrigin: 'variant'
+          });
+        });
+        varIds.forEach(function (vid) {
+          var v = variants.filter(function (x) { return x.variantId === vid; })[0];
+          if (v) picked.push({
+            stem: v.stem, options: (v.options || []).slice(), answerIndex: v.answerIndex, answerText: v.answerText,
+            analysis: v.analysis || '', type: v.qtype || v.type || 'single', category: v.category || '软件测试', subcategory: v.subcategory || '测试基础',
+            domain: 'cs', difficulty: v.difficulty || '入门', tags: v.tags || [], sourceName: 'AI 举一反三变式', sourceNo: null,
+            verified: false, variantId: v.variantId, sourceOrigin: 'variant'
+          });
+        });
+        if (!picked.length) return Promise.reject(httpErr(422, 'VARIANT_EMPTY', '请至少勾选一道真题或变式题再开始练习'));
+        var qs = picked.slice(0, 20).map(function (q, i) {
+          return Object.assign({ id: 'q_' + String(i + 1).padStart(2, '0') }, q);
+        });
+        var quiz = { quizId: 'qz_var_' + Date.now().toString(36), lessonId: 'assessment', kind: 'assessment', mode: 'variant', provider: 'variant-practice', createdAt: new Date().toISOString(), total: qs.length, questions: qs };
+        var store = off.get('quizStore', {});
+        store[quiz.quizId] = quiz; off.set('quizStore', store);
+        return Object.assign({}, quiz, { questions: qs.map(function (q, i) { return offSanitizeQ(q, i); }) });
+      });
+    }
+    return request('/api/v1/variants/practice', jsonOpts('POST', body), 20000);
+  }
+
+  /* ---------- 5. 受控题库导入与人工确认 ---------- */
+  function offParseQuestionsText(text, defaults) {
+    defaults = defaults || {};
+    var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var items = [], cur = null, mode = '';
+    function pushCur() {
+      if (!cur || !cur.stem) { cur = null; return; }
+      var opts = cur.options.map(function (s) { return s.trim(); }).filter(Boolean);
+      var type = cur.type || (opts.length >= 2 ? 'single' : 'fill');
+      if (cur.answerRaw != null && cur.answerRaw !== '') {
+        var ar = String(cur.answerRaw).trim().toUpperCase();
+        if (type === 'single' || type === 'multi') {
+          var inds = [];
+          for (var k = 0; k < ar.length; k++) {
+            var ci = 'ABCDEFGH'.indexOf(ar[k]);
+            if (ci >= 0 && ci < opts.length && inds.indexOf(ci) < 0) inds.push(ci);
+          }
+          if (inds.length === 1) cur.answerIndex = inds[0];
+          if (inds.length > 1) { type = 'multi'; cur.answerIndices = inds; cur.answerIndex = inds[0]; }
+          if (!inds.length && (ar === '对' || ar === '正确' || ar === 'TRUE')) { type = 'judge'; opts.splice(0, opts.length, '正确', '错误'); cur.answerIndex = 0; }
+          if (!inds.length && (ar === '错' || ar === '错误' || ar === 'FALSE')) { type = 'judge'; opts.splice(0, opts.length, '正确', '错误'); cur.answerIndex = 1; }
+        }
+      }
+      items.push({
+        stem: cur.stem, type: type, options: type === 'judge' ? (opts.length ? opts : ['正确', '错误']) : opts,
+        answerIndex: cur.answerIndex, answerIndices: cur.answerIndices,
+        answerText: (type === 'fill' || type === 'short') ? String(cur.answerRaw || '').trim() : (type === 'judge' ? (cur.answerIndex === 1 ? '错误' : '正确') : null),
+        analysis: cur.analysis || defaults.analysis || '（用户导入题目，解析待补充）',
+        category: defaults.category || '软件测试', subcategory: defaults.subcategory || '测试基础',
+        difficulty: defaults.difficulty || '入门', tags: defaults.tags || [],
+        sourceNo: cur.no || null
+      });
+      cur = null;
+    }
+    lines.forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) { mode = ''; return; }
+      var mStem = line.match(/^(?:第\s*(\d+)\s*题|[（(]?(\d+)[）)\.]|[一二三四五六七八九十]+[、\.])\s*[、\.：:]?\s*(.+)$/);
+      if (mStem && !line.match(/^[A-Ha-h][\.、\s]/)) {
+        pushCur();
+        cur = { no: Number(mStem[1] || mStem[2] || 0) || null, stem: mStem[3].trim(), options: [], answerIndex: null, answerIndices: null, answerRaw: null, analysis: '', type: null };
+        mode = 'stem';
+        return;
+      }
+      if (line.match(/^([A-Ha-h])\s*[\.、\s：:]\s*(.+)$/)) {
+        if (cur) {
+          var segments = line.split(/\s+(?=[A-Ha-h]\s*[\.、])/);
+          segments.forEach(function (seg) {
+            var mm = seg.trim().match(/^([A-Ha-h])\s*[\.、\s：:]\s*(.+)$/);
+            if (mm) cur.options.push(mm[2].trim());
+          });
+          mode = 'opt';
+        }
+        return;
+      }
+      var mAns = line.match(/^(?:【?答案】?|正确答案)\s*[：:是为]?\s*(.+)$/i);
+      if (mAns && cur) { cur.answerRaw = mAns[1].trim(); mode = 'ans'; return; }
+      var mAna = line.match(/^(?:【?解析】?|答案解析)\s*[：:]?\s*(.+)$/);
+      if (mAna && cur) { cur.analysis = mAna[1].trim(); mode = 'ana'; return; }
+      if (cur) {
+        if (mode === 'ana') cur.analysis += '\n' + line;
+        else if (mode === 'ans') cur.answerRaw = (cur.answerRaw || '') + ' ' + line;
+        else if (mode === 'stem') cur.stem += '\n' + line;
+      }
+    });
+    pushCur();
+    return items;
+  }
+  function importBankQuestions(body) {
+    body = body || {};
+    if (isOffline()) {
+      var parsed = Array.isArray(body.items) && body.items.length ? body.items.map(function (it) {
+        var opts = Array.isArray(it.options) ? it.options.map(String) : [];
+        var t = it.type || (opts.length >= 2 ? 'single' : 'fill');
+        var ai = typeof it.answerIndex === 'number' ? it.answerIndex : null;
+        var at = it.answerText || null;
+        if (t === 'single' && ai == null && it.answerText) {
+          var u = String(it.answerText).trim().toUpperCase();
+          if (/^[A-H]$/.test(u)) ai = 'ABCDEFGH'.indexOf(u);
+          else ai = opts.indexOf(it.answerText);
+        }
+        if (t === 'judge' && ai == null) ai = (String(at) === '错误' || String(at) === 'B') ? 1 : 0;
+        return {
+          stem: String(it.stem || '').trim(), type: t, options: t === 'judge' ? (opts.length ? opts : ['正确', '错误']) : opts,
+          answerIndex: ai, answerIndices: it.answerIndices || null,
+          answerText: (t === 'fill' || t === 'short') ? (at || '') : (t === 'judge' ? (ai === 1 ? '错误' : '正确') : at),
+          analysis: it.analysis || '（用户导入题目，解析待补充）',
+          category: body.category || it.category || '软件测试', subcategory: body.subcategory || it.subcategory || '测试基础',
+          difficulty: body.difficulty || it.difficulty || '入门', tags: body.tags || [], sourceNo: it.sourceNo || null
+        };
+      }).filter(function (x) { return x.stem; }) : offParseQuestionsText(body.rawText, {
+        category: body.category || '软件测试', subcategory: body.subcategory || '测试基础',
+        difficulty: body.difficulty || '入门', tags: body.tags || []
+      });
+      if (!parsed.length) return Promise.reject(httpErr(422, 'BANK_IMPORT_EMPTY', '未解析到有效题目：请检查题干以「1. 」开头、选项以「A. 」开头、答案以「答案：」标注'));
+      var verifiedFlag = !!body.confirmAnswers;
+      var validCount = parsed.filter(function (p) {
+        if (p.type === 'fill' || p.type === 'short') return !!p.answerText;
+        if (p.type === 'multi') return (p.answerIndices || []).length > 0;
+        return p.answerIndex != null && p.answerIndex >= 0 && p.answerIndex < (p.options || []).length;
+      }).length;
+      if (verifiedFlag && validCount !== parsed.length) {
+        return Promise.reject(httpErr(422, 'BANK_IMPORT_ANSWER_MISSING', '勾选了「直接标为已校验」，但部分题目未识别到合法答案；请取消勾选以「待确认」导入后再逐题核对'));
+      }
+      var nowIso = new Date().toISOString();
+      var extra = off.get('assessment.bankExtra', []);
+      var outItems = parsed.map(function (p) {
+        var id = 'qb_u' + offHashStr(p.stem + nowIso + rand(6));
+        var q = Object.assign({}, p, {
+          id: id, source: body.sourceName || '用户导入题库', sourceName: body.sourceName || '用户导入题库',
+          verified: verifiedFlag, verifiedBy: verifiedFlag ? 'user-import-confirmed' : 'pending-user-confirm',
+          originKind: 'upload', domain: 'cs', createdAt: nowIso
+        });
+        extra.push(q);
+        var v = qbQuestionView(q);
+        v.answerIndex = typeof q.answerIndex === 'number' ? q.answerIndex : null;
+        return v;
+      });
+      off.set('assessment.bankExtra', extra);
+      return Promise.resolve({
+        imported: outItems.length, verifiedCount: verifiedFlag ? outItems.length : 0,
+        pendingCount: verifiedFlag ? 0 : outItems.length, items: outItems,
+        sourceName: body.sourceName || '用户导入题库',
+        message: verifiedFlag ? ('已导入并直接标为已校验 ' + outItems.length + ' 题') : ('已导入 ' + outItems.length + ' 题（待确认状态，确认答案后才会参与自动判分）')
+      });
+    }
+    return request('/api/v1/assessment/bank/import', jsonOpts('POST', body), 45000);
+  }
+  function confirmBankQuestion(questionId, body) {
+    body = body || {};
+    if (isOffline()) {
+      var extra = off.get('assessment.bankExtra', []);
+      var q = offFindMine(extra, 'id', questionId);
+      if (!q) return Promise.reject(httpErr(404, 'QUESTION_NOT_FOUND', '内置种子题无需确认；只能确认用户导入的题目'));
+      if (body.answerIndex !== undefined && body.answerIndex !== null) q.answerIndex = Number(body.answerIndex);
+      if (body.answerIndices) q.answerIndices = body.answerIndices;
+      if (body.answerText !== undefined && body.answerText !== null) q.answerText = body.answerText;
+      if (body.analysis) q.analysis = body.analysis;
+      if (body.options) q.options = body.options;
+      var ver = body.verified !== false;
+      if (ver) {
+        var ok = q.type === 'multi' ? ((q.answerIndices || []).length > 0) :
+          ((q.type === 'fill' || q.type === 'short') ? !!q.answerText : (typeof q.answerIndex === 'number' && q.answerIndex >= 0 && q.answerIndex < (q.options || []).length));
+        if (!ok) return Promise.reject(httpErr(422, 'BANK_CONFIRM_ANSWER', '该题尚无合法标准答案，无法标为已校验'));
+      }
+      q.verified = ver; q.verifiedBy = ver ? 'manual-confirmed' : 'pending-user-confirm';
+      off.set('assessment.bankExtra', extra);
+      var out = qbQuestionView(q);
+      out.answerIndex = typeof q.answerIndex === 'number' ? q.answerIndex : null;
+      return Promise.resolve(out);
+    }
+    return request('/api/v1/assessment/bank/' + enc(questionId) + '/confirm', jsonOpts('POST', body), 20000);
+  }
+
+  /* ---------- 6. 均衡组卷 / A-B 平行卷 / 在线作答 / 打印 / 发布班级 ---------- */
+  function offSeededRng(seed) {
+    var s = (typeof seed === 'number' && seed > 0) ? (seed >>> 0) : (Date.now() >>> 0);
+    return function () {
+      s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0;
+      return s / 4294967296;
+    };
+  }
+  function offScoreNormalize(count, totalScore) {
+    var per = Math.round((totalScore / Math.max(1, count)) * 10) / 10;
+    var scores = [];
+    for (var i = 0; i < count; i++) scores.push(per);
+    var sum = Math.round(scores.reduce(function (a, b) { return a + b; }, 0) * 10) / 10;
+    scores[count - 1] = Math.round((scores[count - 1] + (totalScore - sum)) * 10) / 10;
+    return scores;
+  }
+  function offPaperView(p, withAnswers) {
+    var out = JSON.parse(JSON.stringify(p));
+    if (!withAnswers) {
+      out.items = (out.items || []).map(function (it) {
+        var c = Object.assign({}, it);
+        delete c.answerIndex; delete c.answerIndices; delete c.answerText; delete c.analysis;
+        return c;
+      });
+    }
+    return out;
+  }
+  function offBuildPaperHtml(p, showAnswers) {
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    var rows = (p.items || []).map(function (it, idx) {
+      var opts = (it.options || []).map(function (o, j) {
+        return '<div class="opt">' + 'ABCD'[j] + '. ' + esc(o) + '</div>';
+      }).join('');
+      var ans = '';
+      if (showAnswers) {
+        var al = it.answerLabel || (typeof it.answerIndex === 'number' ? 'ABCD'[it.answerIndex] : (it.answerText || '略'));
+        ans = '<div class="ans"><b>参考答案：' + esc(al) + '</b><p><b>解析：</b>' + esc(it.analysis || '（见教材对应知识点）') + '</p></div>';
+      }
+      return '<div class="q"><div class="qt"><span class="qn">' + (idx + 1) + '.</span> <span class="tag">[' + esc(it.typeLabel || '题目') + '｜' + it.score + ' 分]</span> ' + esc(it.stem) + '</div>' +
+        (opts ? '<div class="opts">' + opts + '</div>' : '<div class="blank">答：____________________________________________________________</div>') + ans + '</div>';
+    }).join('');
+    return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + esc(p.title) + (showAnswers ? '（参考答案与解析）' : '（学生作答版）') + '</title>' +
+      '<style>@page{size:A4;margin:16mm 18mm}body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#111827;font-size:13px;line-height:1.65;margin:0}' +
+      '.bar{position:sticky;top:0;background:#f3f4f6;padding:10px 14px;border-bottom:1px solid #d1d5db;display:flex;gap:10px;align-items:center;margin-bottom:14px}' +
+      'button{padding:7px 16px;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600}' +
+      'button.ghost{background:#fff;color:#1d4ed8}.tip{font-size:12px;color:#4b5563}' +
+      'h1{text-align:center;font-size:20px;margin:4px 0 6px}.sub{text-align:center;color:#4b5563;font-size:12px;margin-bottom:10px}' +
+      '.info{display:flex;justify-content:space-between;border-top:1.5px solid #111827;border-bottom:1.5px solid #111827;padding:7px 2px;margin-bottom:14px;font-size:13px}' +
+      '.q{page-break-inside:avoid;margin-bottom:14px}.qt{font-weight:600}.qn{font-weight:700}.tag{font-weight:400;color:#374151;font-size:11px}' +
+      '.opts{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;margin:4px 0 0 24px}.blank{margin:5px 0 0 24px;color:#6b7280}' +
+      '.ans{margin:6px 0 0 24px;background:#f0fdf4;border-left:3px solid #16a34a;padding:6px 10px}.ans p{margin:3px 0 0;color:#1f2937}' +
+      '@media print{.bar{display:none}}</style></head><body>' +
+      '<div class="bar"><button onclick="window.print()">🖨 打印试卷（A4）</button>' +
+      '<button class="ghost" onclick="window.close()">关闭窗口</button>' +
+      '<span class="tip">' + (showAnswers ? '教师阅卷版：含参考答案与详细解析' : '学生作答版：不含答案与解析') + ' · 建议在打印对话框勾选“背景图形”</span></div>' +
+      '<h1>' + esc(p.title) + '</h1><div class="sub">课镜 ClassLens · 课堂知识评测 ｜ ' + (p.groupLabel ? ('卷别：' + esc(p.groupLabel) + ' 卷 ｜ ') : '') + '建议用时：60 分钟</div>' +
+      '<div class="info"><span>姓名：______________</span><span>班级：______________</span><span>学号：______________</span><span>得分：______________</span></div>' +
+      rows + '</body></html>';
+  }
+
+  function assemblePapers(body) {
+    body = body || {};
+    if (isOffline()) {
+      var qCount = Math.max(2, Math.min(40, Number(body.questionCount || 10)));
+      var totalScore = Math.max(10, Math.min(300, Number(body.totalScore || 100)));
+      var parallel = body.parallel !== false;
+      var originFilter = body.originFilter || 'bank';
+      var rng = offSeededRng(body.seed != null ? Number(body.seed) : null);
+      return Promise.all([mockQuestionBank(), Promise.resolve(qbWrongList())]).then(function (arr) {
+        var bankPool = arr[0].filter(function (q) {
+          if (!q.verified) return false;
+          if (q.type !== 'single' && q.type !== 'judge') return false;
+          if (body.category && q.category !== body.category) return false;
+          if (Array.isArray(body.subcategories) && body.subcategories.length && body.subcategories.indexOf(q.subcategory) < 0) return false;
+          return true;
+        });
+        var wrongPool = arr[1].map(function (w) {
+          return {
+            id: w.id, bankId: w.questionId || w.id, stem: w.stem, options: w.options || [], type: w.type || 'single',
+            typeLabel: w.typeLabel || QB_TYPE_LABELS[w.type] || '题目', answerIndex: w.answerIndex, answerText: w.answerText,
+            analysis: w.analysis || '复习原错题：重点回顾错因与对应知识点。', category: w.category || '软件测试',
+            subcategory: w.subcategory || '测试基础', difficulty: w.difficulty || '入门', _wrong: true
+          };
+        }).filter(function (w) { return typeof w.answerIndex === 'number' && w.options.length >= 2 && (!body.category || w.category === body.category); });
+        var pool = originFilter === 'wrong' ? wrongPool : originFilter === 'mixed' ? bankPool.concat(wrongPool) : bankPool;
+        if (!pool.length) return Promise.reject(httpErr(422, 'PAPER_POOL_EMPTY', '当前筛选条件下可抽取的客观题不足，请放宽分类或改用题库＋错题混合'));
+
+        function pickSet(excludeKeys) {
+          var groups = {};
+          pool.forEach(function (q) {
+            var k = q.subcategory || q.category || '综合';
+            if (!groups[k]) groups[k] = [];
+            groups[k].push(q);
+          });
+          var keys = Object.keys(groups);
+          function shuffle(a) {
+            for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+            return a;
+          }
+          Object.keys(groups).forEach(function (k) { shuffle(groups[k]); });
+          shuffle(keys);
+          var chosen = [], used = {}, cursors = {};
+          keys.forEach(function (k) { cursors[k] = 0; });
+          var guard = 0;
+          while (chosen.length < qCount && guard < qCount * 20) {
+            guard++;
+            var progressed = false;
+            for (var gi = 0; gi < keys.length && chosen.length < qCount; gi++) {
+              var gk = keys[gi], arr2 = groups[gk];
+              while (cursors[gk] < arr2.length) {
+                var cand = arr2[cursors[gk]++];
+                var ck = cand.id || cand.stem;
+                if (used[ck]) continue;
+                if (excludeKeys && excludeKeys[ck]) continue;
+                used[ck] = true; chosen.push(cand); progressed = true; break;
+              }
+            }
+            if (!progressed) break;
+          }
+          if (chosen.length < qCount) {
+            for (var pi = 0; pi < pool.length && chosen.length < qCount; pi++) {
+              var cq = pool[pi], ckk = cq.id || cq.stem;
+              if (used[ckk]) continue;
+              used[ckk] = true; chosen.push(cq);
+            }
+          }
+          return { list: chosen };
+        }
+
+        var nowIso = new Date().toISOString();
+        var pairId = 'pg_' + nowIso.replace(/\D/g, '').slice(2, 14) + rand(3);
+        function materialize(listInfo, label) {
+          var lst = listInfo.list;
+          var scores = offScoreNormalize(lst.length, totalScore);
+          var items = lst.map(function (q, i) {
+            var key = q.id || ('w:' + q.stem.slice(0, 30));
+            return {
+              number: i + 1, key: key, bankId: q.bankId || (q._wrong ? null : q.id), wrongId: q._wrong ? q.id : null,
+              type: q.type, typeLabel: q.typeLabel || QB_TYPE_LABELS[q.type] || '题目',
+              stem: q.stem, options: (q.options || []).slice(), score: scores[i],
+              category: q.category, subcategory: q.subcategory, difficulty: q.difficulty,
+              answerIndex: q.answerIndex, answerIndices: q.answerIndices, answerText: q.answerText, analysis: q.analysis || ''
+            };
+          });
+          var subCount = {};
+          items.forEach(function (it) { subCount[it.subcategory] = (subCount[it.subcategory] || 0) + 1; });
+          var subDist = Object.keys(subCount).map(function (k) { return { subcategory: k, count: subCount[k] }; });
+          return {
+            paperId: 'pap_' + rand(10), userId: offUid(), title: body.title || ((body.category || '综合') + '课堂测验卷'),
+            groupLabel: label, pairGroupId: parallel ? pairId : null,
+            config: { questionCount: qCount, totalScore: totalScore, parallel: parallel, originFilter: originFilter, category: body.category || null, seed: body.seed != null ? Number(body.seed) : null },
+            totalScore: totalScore, questionCount: items.length, items: items,
+            overlapWithPair: 0, overlapRate: 0, subDistribution: subDist,
+            classId: null, classTaskId: null, createdAt: nowIso, warnings: []
+          };
+        }
+        var pa = materialize(pickSet(null), parallel ? 'A' : '');
+        var papers = [pa], warnings = [];
+        if (parallel) {
+          var usedMap = {};
+          pa.items.forEach(function (it) { usedMap[it.key] = true; });
+          var pb = materialize(pickSet(usedMap), 'B');
+          var bKeys = pb.items.map(function (it) { return it.key; });
+          var overlap = bKeys.filter(function (k) { return !!usedMap[k]; }).length;
+          pb.overlapWithPair = overlap;
+          pb.overlapRate = pb.items.length ? Math.round((overlap / pb.items.length) * 1000) / 10 : 0;
+          pa.overlapWithPair = overlap; pa.overlapRate = pb.overlapRate;
+          if (overlap > 0) pb.warnings.push('题库该分类下剩余题量不足，B 卷有 ' + overlap + ' 题与 A 卷重合（已如实标注）');
+          papers.push(pb);
+        }
+        papers.forEach(function (p) { warnings = warnings.concat(p.warnings || []); });
+        var store = off.get('papers', []);
+        papers.forEach(function (p) { store.unshift(p); });
+        off.set('papers', store.slice(0, 80));
+        return Promise.resolve({ papers: papers.map(function (p) { return offPaperView(p, true); }), warnings: warnings, parallel: parallel, pairGroupId: parallel ? pairId : null });
+      });
+    }
+    return request('/api/v1/papers/assemble', jsonOpts('POST', body), 45000);
+  }
+  function listPapers(limit) {
+    if (isOffline()) {
+      var items = off.get('papers', []).slice(0, limit || 30).map(function (p) {
+        var v = offPaperView(p, false); delete v.items; return v;
+      });
+      return Promise.resolve({ total: items.length, items: items });
+    }
+    return request('/api/v1/papers?limit=' + (limit || 30), { method: 'GET' }, 15000);
+  }
+  function getPaper(paperId, withAnswers) {
+    if (isOffline()) {
+      var p = offFindMine(off.get('papers', []), 'paperId', paperId);
+      if (!p) return Promise.reject(httpErr(404, 'PAPER_NOT_FOUND', '试卷不存在'));
+      return Promise.resolve(offPaperView(p, !!withAnswers));
+    }
+    return request('/api/v1/papers/' + enc(paperId) + (withAnswers ? '?withAnswers=true' : ''), { method: 'GET' }, 15000);
+  }
+  function startPaperQuiz(paperId) {
+    if (isOffline()) {
+      return getPaper(paperId, true).then(function (p) {
+        var qs = (p.items || []).map(function (it, i) {
+          return {
+            id: 'q_' + String(i + 1).padStart(2, '0'), type: it.type, stem: it.stem, options: it.options,
+            answerIndex: it.answerIndex, answerIndices: it.answerIndices, answerText: it.answerText,
+            analysis: it.analysis || '', category: it.category, subcategory: it.subcategory, difficulty: it.difficulty,
+            points: it.score, origin: 'paper', sourceOrigin: 'paper', bankQuestionId: it.bankId || null, paperItemNo: it.number
+          };
+        });
+        var quiz = {
+          quizId: 'qz_pap_' + Date.now().toString(36), lessonId: 'assessment', paperId: paperId,
+          kind: 'assessment', mode: 'paper', provider: 'exam-paper', createdAt: new Date().toISOString(),
+          total: qs.length, totalPoints: p.totalScore, title: p.title, paperTitle: p.title, questions: qs
+        };
+        var store = off.get('quizStore', {}); store[quiz.quizId] = quiz; off.set('quizStore', store);
+        var pub = Object.assign({}, quiz, { questions: qs.map(function (q, qi) {
+          var c = offSanitizeQ(q, qi);
+          c.points = q.points; c.paperItemNo = q.paperItemNo;
+          return c;
+        }) });
+        return Promise.resolve(pub);
+      });
+    }
+    return request('/api/v1/papers/' + enc(paperId) + '/start', jsonOpts('POST', {}), 20000);
+  }
+  function openPaperPrintWindow(paperId, withAnswers) {
+    var win = window.open('about:blank', '_blank');
+    function writeHtml(html) {
+      if (!win) { CLUI.toast('浏览器拦截了打印窗口，请允许本站弹窗后重试', 'error'); return; }
+      win.document.open(); win.document.write(html); win.document.close();
+    }
+    if (win) {
+      win.document.open();
+      win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>正在准备试卷…</title></head><body style="font-family:sans-serif;padding:32px;color:#334155">正在生成 A4 打印试卷，请稍候…</body></html>');
+      win.document.close();
+    }
+    if (isOffline()) {
+      return getPaper(paperId, true).then(function (p) {
+        writeHtml(offBuildPaperHtml(p, !!withAnswers));
+        return true;
+      }).catch(function (e) {
+        if (win) win.close();
+        throw e;
+      });
+    }
+    return requestText('/api/v1/papers/' + enc(paperId) + '/print?answers=' + (withAnswers ? '1' : '0'), 30000).then(function (html) {
+      writeHtml(html); return true;
+    }).catch(function (e) {
+      if (win) win.close();
+      throw e;
+    });
+  }
+  function publishPaperToClass(paperId, payload) {
+    if (typeof payload === 'string') payload = { classId: payload };
+    payload = payload || {};
+    if (isOffline()) return Promise.reject(offlineFeatureErr('离线演示模式无法把试卷发布为班级任务：请连接后端服务并登录教师/班级创建者账号后再发布。'));
+    return request('/api/v1/papers/' + enc(paperId) + '/publish', jsonOpts('POST', payload), 20000);
+  }
+
+  /* ---------- 7. 学伴对话持久化与笔记资产化 ---------- */
+  function getChatHistory(lessonId, limit) {
+    if (isOffline()) {
+      var all = off.get('chatHist.' + lessonId, []);
+      var items = all.slice(-(limit || 50));
+      return Promise.resolve({ lessonId: lessonId, count: items.length, items: items });
+    }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/chat/history?limit=' + (limit || 50), { method: 'GET' }, 15000);
+  }
+  function clearChatHistory(lessonId) {
+    if (isOffline()) { off.set('chatHist.' + lessonId, []); return Promise.resolve(null); }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/chat/history', { method: 'DELETE' }, 15000);
+  }
+  function offNoteView(r) { return JSON.parse(JSON.stringify(r)); }
+  function offMakeDigestMarkdown(turns, lessonTitle) {
+    var lines = ['# ' + (lessonTitle || '课堂问答') + ' · 问答沉淀', '', '> 由课镜问答学伴对话整理沉淀，回答均围绕课堂原句展开。', ''];
+    var qn = 0;
+    for (var i = 0; i < turns.length; i++) {
+      if (turns[i].role !== 'user') continue;
+      qn++;
+      var a = turns[i + 1] && turns[i + 1].role === 'assistant' ? turns[i + 1] : null;
+      lines.push('## Q' + qn + '：' + turns[i].content, '');
+      if (a) lines.push(a.content, '');
+      var cits = (a && a.citationDetails) || [];
+      if (cits.length) {
+        lines.push('**课堂原句依据**：');
+        cits.forEach(function (c) {
+          var sec = Math.floor((c.startMs || 0) / 1000), mm = String(Math.floor(sec / 60)).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
+          lines.push('- `[' + mm + ':' + ss + ']` ' + (c.text || c.sentenceId || ''));
+        });
+      }
+      lines.push('');
+    }
+    return lines.join('\n');
+  }
+  function saveChatAsNote(lessonId, body) {
+    body = body || {};
+    if (isOffline()) {
+      var hist = off.get('chatHist.' + lessonId, []);
+      if (!hist.length) return Promise.reject(httpErr(422, 'CHAT_EMPTY', '当前课时还没有可沉淀的问答对话，请先与学伴对话后再沉淀'));
+      var lastN = Math.max(2, Math.min(30, body.turns || 8));
+      var slice = hist.slice(-lastN);
+      var title = body.title || ('课堂问答沉淀 · ' + new Date().toLocaleDateString('zh-CN'));
+      var content = offMakeDigestMarkdown(slice, title);
+      var nowIso = new Date().toISOString();
+      var id = 'un_' + rand(10);
+      var note = {
+        noteId: id, id: id, userId: offUid(), title: title, contentMd: content,
+        noteKind: 'chat-digest', kindLabel: '问答沉淀', lessonId: lessonId, wrongId: null,
+        category: '学习笔记', subcategory: '课堂问答', tags: ['学伴问答', '课堂沉淀'], resourceId: null,
+        status: 'draft', createdAt: nowIso, updatedAt: nowIso
+      };
+      var arr = off.get('userNotes', []); arr.unshift(note); off.set('userNotes', arr);
+      return Promise.resolve(offNoteView(note));
+    }
+    return request('/api/v1/lessons/' + enc(lessonId) + '/chat/save-note', jsonOpts('POST', body), 30000);
+  }
+  function listUserNotes(params) {
+    params = params || {};
+    if (isOffline()) {
+      var q = String(params.q || '').trim().toLowerCase();
+      var kind = params.noteKind || '', lid = params.lessonId || '';
+      var items = off.get('userNotes', []).filter(function (n) {
+        if (kind && n.noteKind !== kind) return false;
+        if (lid && n.lessonId !== lid) return false;
+        if (q && (String(n.title || '').toLowerCase().indexOf(q) < 0 && String(n.contentMd || '').toLowerCase().indexOf(q) < 0)) return false;
+        return true;
+      });
+      return Promise.resolve({ total: items.length, items: items.map(function (n) {
+        var v = offNoteView(n); delete v.contentMd; v.excerpt = String(n.contentMd || '').replace(/[#>*`\-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); return v;
+      }) });
+    }
+    var qp = [];
+    if (params.noteKind) qp.push('noteKind=' + encodeURIComponent(params.noteKind));
+    if (params.q) qp.push('q=' + encodeURIComponent(params.q));
+    if (params.lessonId) qp.push('lessonId=' + encodeURIComponent(params.lessonId));
+    return request('/api/v1/notes' + (qp.length ? '?' + qp.join('&') : ''), { method: 'GET' }, 15000);
+  }
+  function getUserNote(noteId) {
+    if (isOffline()) {
+      var n = offFindMine(off.get('userNotes', []), 'noteId', noteId);
+      if (!n) return Promise.reject(httpErr(404, 'NOTE_NOT_FOUND', '笔记不存在'));
+      return Promise.resolve(offNoteView(n));
+    }
+    return request('/api/v1/notes/' + enc(noteId), { method: 'GET' }, 15000);
+  }
+  function createUserNote(body) {
+    body = body || {};
+    if (isOffline()) {
+      if (!String(body.title || '').trim() || !String(body.contentMd || '').trim()) return Promise.reject(httpErr(422, 'NOTE_BAD_INPUT', '笔记标题与正文不能为空'));
+      var nowIso = new Date().toISOString();
+      var kindMap = { note: '自由笔记', 'wrong-review': '错题复盘', 'chat-digest': '问答沉淀' };
+      var nk = body.noteKind || 'note';
+      var id = 'un_' + rand(10);
+      var note = {
+        noteId: id, id: id, userId: offUid(), title: String(body.title).trim().slice(0, 160),
+        contentMd: String(body.contentMd), noteKind: nk, kindLabel: kindMap[nk] || '自由笔记',
+        lessonId: body.lessonId || null, wrongId: body.wrongId || null,
+        category: body.category || '综合笔记', subcategory: body.subcategory || '', tags: body.tags || [],
+        resourceId: null, status: 'draft', createdAt: nowIso, updatedAt: nowIso
+      };
+      var arr = off.get('userNotes', []); arr.unshift(note); off.set('userNotes', arr);
+      return Promise.resolve(offNoteView(note));
+    }
+    return request('/api/v1/notes', jsonOpts('POST', body), 15000);
+  }
+  function updateUserNote(noteId, patch) {
+    if (isOffline()) {
+      var arr = off.get('userNotes', []), n = offFindMine(arr, 'noteId', noteId);
+      if (!n) return Promise.reject(httpErr(404, 'NOTE_NOT_FOUND', '笔记不存在'));
+      ['title', 'contentMd', 'category', 'subcategory', 'tags'].forEach(function (k) {
+        if (patch && patch[k] !== undefined && patch[k] !== null) n[k] = patch[k];
+      });
+      n.updatedAt = new Date().toISOString();
+      off.set('userNotes', arr);
+      return Promise.resolve(offNoteView(n));
+    }
+    return request('/api/v1/notes/' + enc(noteId), jsonOpts('PATCH', patch || {}), 15000);
+  }
+  function deleteUserNote(noteId) {
+    if (isOffline()) {
+      off.set('userNotes', off.get('userNotes', []).filter(function (n) { return n.noteId !== noteId; }));
+      return Promise.resolve(null);
+    }
+    return request('/api/v1/notes/' + enc(noteId), { method: 'DELETE' }, 15000);
+  }
+  function offBuildWrongNote(w, aiTip) {
+    var sec = w.sourceStartMs != null ? Math.floor(w.sourceStartMs / 1000) : null;
+    var tc = sec != null ? String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0') : '';
+    var optsMd = (w.options || []).length ? w.options.map(function (o, i) { return '- ' + 'ABCDEFGH'[i] + '．' + o; }).join('\n') + '\n\n' : '';
+    var lines = [
+      '# 错题复盘：' + String(w.stem || '').slice(0, 60), '',
+      '> 自动生成自课镜错题本 · 重要度 ' + '★'.repeat(w.stars || 0) + '（' + (w.stars || 0) + '/5） · 掌握状态 ' +
+      ({ new: '待复习', learning: '复习中', mastered: '已掌握' }[w.masteryState || 'new'] || '待复习') +
+      '（掌握概率 ' + Math.round((w.masteryProb || 0) * 100) + '%）', '',
+      '## 一、原题与选项', '', w.stem || '', '', optsMd + '## 二、我的作答 vs 标准答案', '',
+      '- **我的作答**：' + (w.myAnswerLabel || '（未记录）'), '- **标准答案**：' + (w.answerLabel || w.answerText || '见解析'), '',
+      '## 三、解析与考点', '', w.analysis || '（本题暂无文字解析，建议结合关联资料复习。）', ''
+    ];
+    if (w.lessonId) {
+      lines.push('## 四、课堂原句出处', '');
+      lines.push('> 课堂时间点：' + (tc || '00:00') + '（课时 ' + w.lessonId + '）' + (w.sourcePageNo ? ' · 课件第 ' + w.sourcePageNo + ' 页' : ''), '');
+    }
+    lines.push('## 五、错因复盘自检三问', '',
+      '1. 我错在概念混淆、审题漏条件，还是公式/步骤记错？',
+      '2. 这道题的题干里哪一个关键词决定了答案方向？',
+      '3. 下次见到同类题，我先用哪一步检验排除错误选项？', '');
+    if (aiTip) {
+      lines.push('## 六、错因提示（本地规则生成）', '',
+        '围绕「' + (w.subcategory || w.category || '本知识点') + '」对比「我的作答」与「标准答案」的差异：先回到课堂原句核对老师给出的定义前提，再用排除法逐项验证干扰项。', '');
+    }
+    return lines.join('\n');
+  }
+  function createNoteFromWrong(wrongId, payload) {
+    payload = payload || {};
+    if (isOffline()) {
+      return Promise.resolve(qbOfflineGetWrong(wrongId)).then(function (w) {
+        var md = offBuildWrongNote(w, payload.aiTip !== false);
+        var arr = off.get('userNotes', []);
+        var exist = null;
+        arr.forEach(function (n) { if (n.noteKind === 'wrong-review' && n.wrongId === wrongId && !exist) exist = n; });
+        var nowIso = new Date().toISOString();
+        var title = '错题复盘 · ' + String(w.stem || '').slice(0, 36);
+        if (exist) {
+          exist.contentMd = md; exist.title = title; exist.updatedAt = nowIso;
+          var out0 = offNoteView(exist); out0.updatedExisting = true; return out0;
+        }
+        var id = 'un_' + rand(10);
+        var note = {
+          noteId: id, id: id, userId: offUid(), title: title, contentMd: md,
+          noteKind: 'wrong-review', kindLabel: '错题复盘', lessonId: w.lessonId || null, wrongId: wrongId,
+          category: w.category || '软件测试', subcategory: w.subcategory || '', tags: [w.category || '错题复盘', w.subcategory || ''].filter(Boolean),
+          resourceId: null, status: 'draft', createdAt: nowIso, updatedAt: nowIso
+        };
+        arr.unshift(note); off.set('userNotes', arr);
+        var out = offNoteView(note); out.updatedExisting = false; return out;
+      });
+    }
+    return request('/api/v1/notes/from-wrong/' + enc(wrongId), jsonOpts('POST', payload || {}), 60000);
+  }
+  function publishUserNote(noteId, body) {
+    if (typeof body === 'boolean') body = { publishPublic: body };
+    body = body || { publishPublic: true };
+    var pubFlag = body.publishPublic !== false;
+    if (isOffline()) {
+      if (pubFlag) return Promise.reject(offlinePublicErr('离线演示模式下无法发布到公共资源库：请连接后端服务后发布，或先选择「存入我的资料」。'));
+      return getUserNote(noteId).then(function (n) {
+        return offSaveMyResource(n.resourceId || ('res_note_' + offHashStr(noteId)), n.title, n.contentMd, false).then(function (resObj) {
+          var arr = off.get('userNotes', []), cur = offFindMine(arr, 'noteId', noteId);
+          cur.resourceId = resObj.id; cur.status = 'private'; cur.updatedAt = new Date().toISOString();
+          off.set('userNotes', arr);
+          return { noteId: noteId, resourceId: resObj.id, status: 'private', note: offNoteView(cur), resource: resObj, message: '已保存 Markdown 文件到本机「我的资料」' };
+        });
+      });
+    }
+    return request('/api/v1/notes/' + enc(noteId) + '/publish',
+      jsonOpts('POST', { publishPublic: pubFlag }), 30000);
+  }
+  function unpublishUserNote(noteId) {
+    if (isOffline()) {
+      var arr = off.get('userNotes', []), cur = offFindMine(arr, 'noteId', noteId);
+      if (!cur) return Promise.reject(httpErr(404, 'NOTE_NOT_FOUND', '笔记不存在'));
+      cur.status = cur.resourceId ? 'private' : 'draft'; cur.updatedAt = new Date().toISOString();
+      off.set('userNotes', arr);
+      return Promise.resolve({ noteId: noteId, status: 'private', message: '已撤回发布（保留在我的资料）' });
+    }
+    return request('/api/v1/notes/' + enc(noteId) + '/unpublish', jsonOpts('POST', {}), 20000);
+  }
+  function getWrongSource(wrongId) {
+    if (isOffline()) {
+      return Promise.resolve(qbOfflineGetWrong(wrongId)).then(function (w) {
+        if (!w.lessonId) return { wrongId: wrongId, hasSource: false, lessonId: null, sentenceId: null, pageNo: null, startMs: null, endMs: null, text: '', title: '', frameUrl: null, lessonUrl: null, message: '该错题来自题库练习或手动录入，未关联具体课堂视频。' };
+        return offlineResult(w.lessonId).then(function (r) {
+          var s = (r.sentences || []).filter(function (x) { return x.id === w.sourceSentenceId; })[0];
+          if (!s && w.sourceStartMs != null) {
+            var best = null, bd = 1e18;
+            (r.sentences || []).forEach(function (x) { var d = Math.abs((x.startMs || 0) - w.sourceStartMs); if (d < bd) { bd = d; best = x; } });
+            s = best;
+          }
+          var startMs = (s && s.startMs) != null ? s.startMs : (w.sourceStartMs || 0);
+          return {
+            wrongId: wrongId, hasSource: !!s || w.sourceStartMs != null, lessonId: w.lessonId,
+            sentenceId: (s && s.id) || w.sourceSentenceId || null, pageNo: (s && s.pageNo) || w.sourcePageNo || null,
+            startMs: startMs, endMs: s ? s.endMs : null,
+            text: s ? s.text : '（本地课时原句暂未匹配，可跳转到时间点回听）',
+            title: (metaGet(w.lessonId) && metaGet(w.lessonId).title) || '关联课堂',
+            frameUrl: null, lessonUrl: 'lesson.html?lessonId=' + enc(w.lessonId) + '&seekMs=' + startMs,
+            message: ''
+          };
+        });
+      });
+    }
+    return request('/api/v1/assessment/wrong-questions/' + enc(wrongId) + '/source', { method: 'GET' }, 15000);
+  }
+
   window.CLApi = {
     state: state,
     LOW_CONFIDENCE: LOW_CONFIDENCE,
@@ -2981,6 +4445,21 @@
     deleteClassTask: deleteClassTask,
     getClassTaskSubmissions: getClassTaskSubmissions,
     getClassOverview: getClassOverview,
+    getQuizResult: getQuizResult, regradeQuizItem: regradeQuizItem,
+    getLearningPack: getLearningPack, syncLearningPack: syncLearningPack,
+    listFlashcards: listFlashcards, generateFlashcards: generateFlashcards,
+    reviewFlashcard: reviewFlashcard, deleteFlashcard: deleteFlashcard,
+    listDueFlashcards: listDueFlashcards, getTodayReview: getTodayReview,
+    getLessonAudit: getLessonAudit, downloadAuditReport: downloadAuditReport,
+    generateVariants: generateVariants, listVariants: listVariants,
+    confirmVariant: confirmVariant, startVariantPractice: startVariantPractice,
+    importBankQuestions: importBankQuestions, confirmBankQuestion: confirmBankQuestion,
+    assemblePapers: assemblePapers, listPapers: listPapers, getPaper: getPaper,
+    startPaperQuiz: startPaperQuiz, openPaperPrintWindow: openPaperPrintWindow, publishPaperToClass: publishPaperToClass,
+    getChatHistory: getChatHistory, clearChatHistory: clearChatHistory, saveChatAsNote: saveChatAsNote,
+    listUserNotes: listUserNotes, getUserNote: getUserNote, createUserNote: createUserNote,
+    updateUserNote: updateUserNote, deleteUserNote: deleteUserNote, createNoteFromWrong: createNoteFromWrong,
+    publishUserNote: publishUserNote, unpublishUserNote: unpublishUserNote, getWrongSource: getWrongSource,
     _off: off // 供 e2e 断言本地模拟存储
   };
 })();
