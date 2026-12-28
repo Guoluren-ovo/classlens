@@ -1,0 +1,36 @@
+# 云效 Flow 流水线（YAML 模式导入；语法见 help.aliyun.com/zh/yunxiao/user-guide/pipelined-task-jobs）
+# 2026-12-15 控制台校验修正：服务连接=bot9dxt19e8f8dng；本组织公共集群仅 public/cn-hangzhou；
+# 官方公共镜像仅 alinux3（无 ubuntu/node），ci/ci-linux.sh 已兼容 dnf/yum。缓存与 MR 触发控制台补（docs/repo-setup.md）
+name: classlens-gate
+sources:
+  main_repo:
+    type: codeup
+    name: classlens
+    endpoint: https://classlens-cn-shanghai.devops.aliyuncs.com/codeup/classlens.git # 2026-12-15 库页"克隆/下载"真实地址（Region 华东2）
+    branch: main
+    triggerEvents:
+      - push
+      - mergeRequestOpenedOrUpdate # MR 新建/更新触发（MR 门：合并前 CI 必须绿；官方 YAML 标识）
+    certificate:
+      type: serviceConnection
+      serviceConnection: bot9dxt19e8f8dng # 组织真实服务连接 ID（2026-12-15 控制台校验面板给出）
+stages:
+  gate_stage:
+    name: 合并门
+    jobs:
+      gate_job:
+        name: pytest契约＋离线e2e
+        runsOn:
+          group: public/cn-hangzhou # 本组织可用公共集群枚举（控制台校验）
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest # 官方公共镜像，中国地域统一 cn-beijing registry
+          instanceType: LARGE_4C8G
+        timeoutMinutes: 60 # 首跑实测公共集群出口~200kB/s，30 分钟不够（2026-12-15 首跑超时）；缓存生效后二次跑约 10 分钟
+        debugPolicy: onFailure # 失败保留环境供登录排查
+        debugRetentionMinutes: 30
+        steps:
+          gate_step:
+            step: Command
+            name: 跑 ci/ci-linux.sh
+            with:
+              run: |
+                bash ci/ci-linux.sh

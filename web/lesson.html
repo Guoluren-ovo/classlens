@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 课时笔记</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="lesson-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>课时笔记</span>
+    </nav>
+
+    <div class="lesson-head">
+      <div>
+        <h1 id="lesson-title-label">课时笔记</h1>
+        <div id="lesson-sub" class="muted"></div>
+        <span id="lesson-id-label" class="mono muted"></span>
+      </div>
+      <div class="lesson-toolbar">
+        <button id="export-md-btn" class="btn btn-sm"
+          title="导出当前所见笔记为 Markdown（含本机纠错与标记，离线可用）">导出笔记</button>
+        <button id="deck-open-btn" class="btn btn-sm btn-primary" data-testid="deck-open"
+          title="辅助功能：从本课转写/画面帧生成 PPT（不侵入笔记主链）">生成 PPT</button>
+      </div>
+    </div>
+
+    <div id="load-error" class="notice err hidden"></div>
+
+    <div class="col-tabs" role="tablist" aria-label="列切换">
+      <button class="btn btn-sm" data-col="sentences" role="tab" aria-selected="true">转写句</button>
+      <button class="btn btn-sm" data-col="pages" role="tab" aria-selected="false">课件页</button>
+      <button class="btn btn-sm" data-col="side" role="tab" aria-selected="false">闭环与报告</button>
+    </div>
+
+    <!-- AI 无处不在 v1：AI 速览（自动产出：要点可跳句 / 关键词找资源 / 随堂自测 / 下一步建议） -->
+    <section class="card ai-brief-card" id="ai-brief-card" aria-label="AI 速览" hidden></section>
+
+    <div class="lesson-grid" id="lesson-grid" data-view="sentences">
+      <!-- 主列：转写句卡 -->
+      <section class="lesson-col" id="sentences-col" aria-label="转写句列表">
+        <div class="card">
+          <div class="spread">
+            <h2 style="margin:0">转写句</h2>
+            <span id="sent-count" class="muted"></span>
+          </div>
+          <p class="muted">点句子回跳音频（本地副本）· 黄色 = 置信度 &lt; 0.6，需人工确认 · 句旁为页锚标记。</p>
+          <div id="sentences-list"></div>
+        </div>
+      </section>
+
+      <!-- 中列：课件页轨 -->
+      <section class="lesson-col" id="pages-col" aria-label="课件页与笔记要点">
+        <div class="card">
+          <div class="spread">
+            <h2 style="margin:0">课件页 · 笔记要点</h2>
+            <span id="pages-notes-badge" class="provider-badge mock hidden"></span>
+          </div>
+          <p class="muted">每页：知识点＋四段式 AI 深度讲解（概念/原理/用法/易错）＋5 条要点＋知识扩展。点缩略图看大图与画面原文；有音频副本时点页头回跳该页起点。</p>
+          <div id="pages-list"></div>
+        </div>
+        <div class="card" id="extensions-card">
+          <h2>拓展 / 板书段（无对应页）</h2>
+          <p class="muted">诚实标注：这些讲解没有对应课件页，不强行挂页。</p>
+          <div id="extensions-list"></div>
+        </div>
+      </section>
+
+      <!-- 侧栏：AI 学伴 ＋ 学习闭环 ＋ 疑点 / 可信度 / 曲线 -->
+      <aside class="lesson-col" id="side-col">
+        <div class="card" id="ai-chat-card">
+          <div class="spread">
+            <h2 style="margin:0">💬 AI 学伴</h2>
+            <span id="ai-chat-badge" class="provider-badge mock">演示口径</span>
+          </div>
+          <p class="muted">只依据本课时的转写与课件回答；回答带「原句」出处，点击可跳转回听。</p>
+          <div id="ai-chat-log" class="ai-chat-log" aria-live="polite"></div>
+          <div id="ai-chat-followups" class="ai-chat-followups"></div>
+          <form id="ai-chat-form" class="ai-chat-form" autocomplete="off">
+            <input id="ai-chat-input" type="text" maxlength="500" placeholder="问点什么，比如：这节课的重点是什么？" aria-label="向 AI 学伴提问">
+            <button id="ai-chat-send" class="btn btn-sm btn-cta" type="submit">发送</button>
+          </form>
+        </div>
+
+        <div class="card" id="doubts-card">
+          <div class="spread">
+            <h2 style="margin:0">🚩 我没听懂</h2>
+            <span id="doubt-unresolved-count" class="badge badge-doubt"></span>
+          </div>
+          <div id="doubts-list"></div>
+        </div>
+
+        <div class="card" id="loop-card">
+          <h2>学习闭环</h2>
+          <p class="muted">在疑点行或句行点［AI 解释］［找资源］［出题］；计划项全部完成后才能参加结业测试。</p>
+          <h3>解释面板</h3>
+          <div id="explain-panel-slot"><p class="loop-empty">点句行［AI 解释］后在此显示（含 provider 徽章与关键词）。</p></div>
+          <h3 style="margin-top:12px">推荐资源</h3>
+          <div id="loop-resources" class="resource-list"></div>
+          <h3 style="margin-top:12px">学习计划</h3>
+          <div id="plan-card"></div>
+        </div>
+
+        <div class="card" id="trust-card">
+          <h2>可信度报告</h2>
+          <div id="trust-rows"></div>
+          <h3>音频留存</h3>
+          <div id="policy-text" class="muted"></div>
+          <div class="row" style="margin-top:8px">
+            <button id="delete-server-audio-btn" class="btn btn-sm">删除服务端音频</button>
+            <button id="delete-local-audio-btn" class="btn btn-sm">删除本地副本</button>
+          </div>
+        </div>
+
+        <div class="card" id="curve-card">
+          <h2>学习曲线 · 每百句纠错数</h2>
+          <div id="curve-wrap" data-sessions="[]" data-last-corrections="">
+            <canvas id="curve-canvas" height="190" aria-label="同课程每百句纠错数趋势"></canvas>
+          </div>
+          <div id="curve-empty" class="muted hidden"></div>
+          <p class="muted" id="curve-caption"></p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card loop-section" id="deck-card">
+      <div class="spread">
+        <h2 style="margin:0">视频 → PPT · 语音要点 PPT（辅助）</h2>
+        <span id="deck-count-badge" class="badge hidden"></span>
+      </div>
+      <p class="muted">独立辅助功能：从本课转写与画面帧生成大纲预览与 .pptx 下载；不侵入笔记主链。点右上［生成 PPT］开始；未同意云端时仅演示口径。</p>
+      <div id="deck-history"></div>
+    </section>
+  </main>
+
+  <div id="quiz-modal-slot"></div>
+  <div id="deck-modal-slot"></div>
+
+  <!-- 吸底 player：回跳一律优先本地副本 -->
+  <div id="audio-bar">
+    <div class="inner">
+      <button id="play-btn" disabled aria-label="播放或暂停">▶</button>
+      <span class="time-label" id="cur-time">00:00</span>
+      <input type="range" id="seek-range" min="0" max="1000" value="0" step="1" disabled aria-label="播放进度">
+      <span class="time-label" id="dur-time">00:00</span>
+      <span id="audio-subtitle" aria-live="off"></span>
+      <select id="rate-select" aria-label="倍速">
+        <option value="1">1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <button id="import-local-btn" class="btn btn-sm hidden">导入本地音频</button>
+      <input type="file" id="import-local-audio" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.flac,.aac" class="hidden">
+      <span id="audio-source-label">音频加载中…</span>
+    </div>
+    <audio id="audio-el" preload="metadata"></audio>
+  </div>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/lesson.js"></script>
+  <script src="js/loop.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/deck.js"></script>
+</body>
+</html>

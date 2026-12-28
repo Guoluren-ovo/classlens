@@ -1,0 +1,65 @@
+status: 200
+{
+  "output": {
+    "gmt_create": "2026-12-21 09:13:33",
+    "gmt_modified": "2026-12-21 09:13:33",
+    "status": "OK",
+    "target_model": "paraformer-v2",
+    "vocabulary": [
+      {
+        "lang": "zh",
+        "text": "洛必达",
+        "weight": 4
+      },
+      {
+        "lang": "zh",
+        "text": "去心邻域",
+        "weight": 4
+      },
+      {
+        "lang": "zh",
+        "text": "等价无穷小",
+        "weight": 4
+      },
+      {
+        "lang": "zh",
+        "text": "泰勒展开",
+        "weight": 4
+      },
+      {
+        "lang": "zh",
+        "text": "夹逼准则",
+        "weight": 4
+      },
+      {
+        "lang": "zh",
+        "text": "无穷小",
+        "weight": 3
+      },
+      {
+        "lang": "zh",
+        "text": "邻域",
+        "weight": 3
+      },
+      {
+        "lang": "zh",
+        "text": "导数",
+        "weight": 3
+      },
+      {
+        "lang": "zh",
+        "text": "微积分",
+        "weight": 3
+      },
+      {
+        "lang": "zh",
+        "text": "极限",
+        "weight": 3
+      }
+    ]
+  },
+  "usage": {
+    "count": 1
+  },
+  "request_id": "91c478af-513d-9d32-9066-3fd0e66dabee"
+}

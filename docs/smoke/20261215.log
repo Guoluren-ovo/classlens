@@ -1,0 +1,61 @@
+==== 冒烟开始 2026-12-15T11:39:59 base_url=http://127.0.0.1:8000 ====
+[11:40:01] 未发现运行中的服务，临时拉起 uvicorn（port=8000）
+[11:40:02] PASS  服务启动
+[11:40:02] PASS  健康检查 /healthz  | {"status":"ok","asrProvider":"mock","storage":"sqlite","contract":"0.2.1-draft"}
+[11:40:02] PASS  上传音频  | durationMs=30000
+[11:40:02] PASS  上传课件  | pageCount=3
+[11:40:02] PASS  建任务 202  | {"jobId":"job_9b235c4a","lessonId":"ls_smoke_20261215_6002","status":"queued","progress":0,"stage":"排队中","createdAt":"2026-12-15T11:40:02+08:00","finishedAt":nu
+[11:40:03] PASS  任务完成  | status=done progress=100
+[11:40:03] PASS  结果结构  | sentences=15 pages=3 extensions=2
+[11:40:03] PASS  结果刷新端点
+[11:40:03] PASS  疑点锚写入  | {"saved":2}
+[11:40:03] PASS  疑点锚映射 doubts  | doubts=2 first=s_8
+[11:40:03] PASS  纠错回写  | applied=3 learnedWords=['洛必达法则', '前提']
+[11:40:03] PASS  纠错曲线 stats  | [{"lessonId": "ls_smoke_20261215_6002", "createdAt": "2026-12-15T11:40:02+08:00", "sentenceCount": 15, "correctionCount": 3, "correctionsPer100": 20.0}]
+[11:40:03] PASS  DELETE 音频 204
+[11:40:03] PASS  即焚后媒体 410  | status=410
+[11:40:03] PASS  audioPolicy.serverDeletedAt  | 2026-12-15T11:40:03+08:00
+[11:40:03] PASS  DELETE 幂等
+[11:40:04] 已关闭临时拉起的服务
+==== 冒烟结束 2026-12-15T11:40:04 failures=0 ====
+
+==== 冒烟开始 2026-12-15T11:50:16 base_url=http://127.0.0.1:8000 ====
+[11:50:16] 复用已在运行的服务 http://127.0.0.1:8000
+[11:50:16] PASS  健康检查 /healthz  | {"status":"ok","asrProvider":"mock","storage":"sqlite","contract":"0.2.1-draft"}
+[11:50:16] PASS  上传音频  | durationMs=30000
+[11:50:16] PASS  上传课件  | pageCount=3
+[11:50:16] PASS  建任务 202  | {"jobId":"job_d66d6ef5","lessonId":"ls_smoke_20261215_6616","status":"queued","progress":0,"stage":"排队中","createdAt":"2026-12-15T11:50:16+08:00","finishedAt":nu
+[11:50:17] PASS  任务完成  | status=done progress=100
+[11:50:17] PASS  结果结构  | sentences=15 pages=3 extensions=2
+[11:50:17] PASS  结果刷新端点
+[11:50:17] PASS  疑点锚写入  | {"saved":2}
+[11:50:17] PASS  疑点锚映射 doubts  | doubts=2 first=s_8
+[11:50:17] PASS  纠错回写  | applied=3 learnedWords=['洛必达法则', '前提']
+[11:50:17] PASS  纠错曲线 stats  | [{"lessonId": "ls_smoke_20261215_6002", "createdAt": "2026-12-15T11:40:02+08:00", "sentenceCount": 15, "correctionCount": 3, "correctionsPer100": 20.0}, {"lesso
+[11:50:17] PASS  DELETE 音频 204
+[11:50:17] PASS  即焚后媒体 410  | status=410
+[11:50:17] PASS  audioPolicy.serverDeletedAt  | 2026-12-15T11:50:17+08:00
+[11:50:17] PASS  DELETE 幂等
+==== 冒烟结束 2026-12-15T11:50:17 failures=0 ====
+
+==== 冒烟开始 2026-12-15T14:08:25 base_url=None ====
+[14:08:25] 临时拉起 mock uvicorn（port=8010，隔离 data dir）
+[14:08:26] PASS  服务启动
+[14:08:26] PASS  健康检查 /healthz  | {"status":"ok","asrProvider":"mock","storage":"sqlite","contract":"0.2.1-draft"}
+[14:08:26] PASS  上传音频  | durationMs=30000
+[14:08:26] PASS  上传课件  | pageCount=3
+[14:08:26] PASS  建任务 202  | {"jobId":"job_c8871a49","lessonId":"ls_smoke_20261215_14906","status":"queued","progress":0,"stage":"排队中","createdAt":"2026-12-15T14:08:26+08:00","finishedAt":n
+[14:08:26] PASS  任务完成  | status=done progress=100
+[14:08:26] PASS  结果结构  | sentences=15 pages=3 extensions=2
+[14:08:26] PASS  结果刷新端点
+[14:08:26] PASS  疑点锚写入  | {"saved":2}
+[14:08:26] PASS  疑点锚映射 doubts  | doubts=2 first=s_8
+[14:08:26] PASS  纠错回写  | applied=3 learnedWords=['洛必达法则', '前提']
+[14:08:27] PASS  纠错曲线 stats  | [{"lessonId": "ls_smoke_20261215_14906", "createdAt": "2026-12-15T14:08:26+08:00", "sentenceCount": 15, "correctionCount": 3, "correctionsPer100": 20.0}]
+[14:08:27] PASS  DELETE 音频 204
+[14:08:27] PASS  即焚后媒体 410  | status=410
+[14:08:27] PASS  audioPolicy.serverDeletedAt  | 2026-12-15T14:08:26+08:00
+[14:08:27] PASS  DELETE 幂等
+[14:08:27] 已关闭临时拉起的服务
+==== 冒烟结束 2026-12-15T14:08:27 failures=0 ====
+

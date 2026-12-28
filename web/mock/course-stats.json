@@ -1,0 +1,9 @@
+{
+  "courseId": "crs_math2026",
+  "sessions": [
+    { "lessonId": "les_20261124_001", "createdAt": "2026-11-24T10:00:00+08:00", "sentenceCount": 120, "correctionCount": 10, "correctionsPer100": 8.3 },
+    { "lessonId": "les_20261201_001", "createdAt": "2026-12-01T10:00:00+08:00", "sentenceCount": 132, "correctionCount": 8, "correctionsPer100": 6.1 },
+    { "lessonId": "les_20261208_001", "createdAt": "2026-12-08T10:00:00+08:00", "sentenceCount": 128, "correctionCount": 5, "correctionsPer100": 3.9 },
+    { "lessonId": "les_20261215_001", "createdAt": "2026-12-15T09:12:00+08:00", "sentenceCount": 15, "correctionCount": 0, "correctionsPer100": 0 }
+  ]
+}

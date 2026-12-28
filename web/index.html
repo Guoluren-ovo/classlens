@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 把每一节课变成可验证的学习闭环</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <div id="banner-slot"></div>
+
+    <!-- 首屏：navy hero「今天继续」＋ 2×2 统计卡（mockup 布局） -->
+    <div class="hero-row">
+      <section class="hero" id="hero">
+        <div class="hero-kicker">今天继续</div>
+        <h1>把每一节课，变成可验证的学习闭环</h1>
+        <p id="hero-sub">录音 → 对齐 → 笔记 → 疑点 → 解释 / 资源 / 练习 → 计划与结业测试。</p>
+        <div class="hero-actions">
+          <a id="hero-continue-link" class="btn btn-cta" href="lesson.html?lessonId=les_20261215_001">继续学习</a>
+          <a id="start-record-link" class="btn btn-ghost" href="record.html">🎙 导入一节课</a>
+        </div>
+      </section>
+      <div class="home-stats" id="home-stats" aria-label="学习统计（演示口径映射）"></div>
+    </div>
+
+    <!-- AI 学情简报（AI 无处不在 v1：基于真实记录生成 headline / points / 下一步建议） -->
+    <section class="card ai-home-brief" id="ai-home-brief" aria-label="AI 学情简报" hidden></section>
+
+    <!-- v0.7 个性化资源推荐（仅在线且已登录时显示；按身份/学习行为推送公共资源） -->
+    <section class="card rec-panel hidden" id="home-recommend" aria-labelledby="home-rec-title">
+      <div class="rec-panel-head">
+        <div>
+          <div class="acc-card-eyebrow">AI PERSONALIZED · FOR YOU</div>
+          <h2 id="home-rec-title">为你推荐的学习资源</h2>
+          <p id="home-rec-summary">正在根据你的身份与学习行为生成推荐…</p>
+        </div>
+        <div class="rec-panel-actions">
+          <span class="badge" id="home-rec-provider">加载中</span>
+          <button id="home-rec-refresh" class="btn btn-sm btn-ghost hidden" type="button">↻ 刷新</button>
+          <a class="btn btn-sm" href="resources.html">去资源库 →</a>
+        </div>
+      </div>
+      <div id="home-rec-body" class="rec-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- 第二行：掌握度双环（参照线 70%）＋ 12 周热力 ＋ 连续签到 -->
+    <section class="card viz-row" id="viz-row" aria-label="掌握度与学习热力"></section>
+    <p class="cap" id="viz-note" style="margin:-8px 0 16px">◐ 演示口径：mock 无周分钟/掌握度字段——分钟=本机累计学习时长；掌握度=测验正确率映射；热力=课时创建日期分布（12 周）。</p>
+
+    <!-- 上传入口卡（跳转既有录音/导入流，无新交互） -->
+    <a class="dropzone" id="dropzone" href="record.html">
+      <span class="dz-ico" aria-hidden="true">🎙</span>
+      <b>拖入或选择课堂录音 / 视频</b>
+      <span class="cap">音频 mp3·wav·m4a·webm / 视频 mp4·webm·mkv·mov · 单文件 ≤ 500MB · 进入录音页上传，服务端音频默认即焚</span>
+    </a>
+
+    <div class="home-grid">
+      <div class="home-main">
+        <!-- 学习中心：专业/年级分区 -->
+        <section class="card" id="learning-center">
+          <h2>学习中心 · 课程</h2>
+          <p class="muted">按专业 / 年级分区浏览课程；课程卡显示计划进度（来自本机学习计划，诚实口径）。</p>
+          <div class="row" style="margin:8px 0">
+            <span class="chips-label">专业</span>
+            <div id="major-chips" class="chips"></div>
+          </div>
+          <div class="row" style="margin:8px 0">
+            <span class="chips-label">年级</span>
+            <div id="grade-chips" class="chips"></div>
+          </div>
+          <div id="course-list" class="course-list"></div>
+        </section>
+
+        <!-- 最近学习（实时更新 · 按日期分组 · 一次一块 · 可分开移出/恢复） -->
+        <section class="card" id="recent">
+          <div class="spread recent-head">
+            <h2 style="margin:0">最近学习</h2>
+            <div class="row recent-head-actions">
+              <span id="recent-live" class="recent-live" title="每 8 秒自动检查新课时；切回本页 / 新建课时也会立即刷新"><i class="recent-live-dot" aria-hidden="true"></i><span id="recent-live-text">实时更新</span></span>
+              <button id="recent-refresh-btn" class="btn btn-sm" type="button" title="立即刷新最近学习">↻ 刷新</button>
+              <a id="open-sample-link" class="btn btn-sm btn-ghost" href="lesson.html?lessonId=les_20261215_001">查看样例课时</a>
+            </div>
+          </div>
+          <div id="recent-tabs" class="recent-tabs" role="tablist" aria-label="按日期分组的最近学习"></div>
+          <div id="recent-group" class="recent-group hidden">
+            <div class="spread recent-group-head">
+              <div id="recent-group-title" class="recent-group-title"></div>
+              <button id="recent-group-hide" class="btn btn-sm btn-ghost" type="button" title="把本组课时从「最近学习」隐藏（仅本机，可恢复）">移出本组</button>
+            </div>
+            <div id="lesson-list" class="recent-grid"></div>
+            <div id="recent-pager" class="recent-pager hidden">
+              <button id="recent-prev" class="btn btn-sm" type="button">‹ 上一块</button>
+              <span id="recent-page-info" class="muted"></span>
+              <button id="recent-next" class="btn btn-sm" type="button">下一块 ›</button>
+            </div>
+          </div>
+          <div id="recent-all-hidden" class="loop-empty hidden">最近学习已全部移出（仅本机隐藏，未删除数据）· 下方一键恢复。</div>
+          <p id="recent-hidden-bar" class="recent-hidden-bar muted hidden">
+            已从最近学习移出 <b id="recent-hidden-count">0</b> 节（仅本机隐藏，不删后端数据）
+            <button id="recent-restore-btn" class="btn btn-sm" type="button">恢复显示</button>
+          </p>
+          <p id="empty-hint" class="muted hidden">还没有课时。点上方「导入一节课」开始，或打开样例课时体验完整闭环。</p>
+        </section>
+
+        <!-- 测评中心已迁出为独立页面 assessment.html（顶栏/底部导航「测评」进入） -->
+        <!-- 资源库已迁出为独立页面 resources.html（顶栏/底部导航「资源库」进入） -->
+
+        <!-- 设置 -->
+        <section class="card" id="settings">
+          <h2>后端连接</h2>
+          <div class="settings-grid">
+            <label class="field" for="api-base-input">API 基地址（契约 /api/v1）</label>
+            <div class="row">
+              <input type="text" id="api-base-input" class="mono" style="flex:1">
+              <button id="save-base-btn" class="btn btn-sm">保存</button>
+              <button id="probe-btn" class="btn btn-sm">检测连接</button>
+            </div>
+            <div id="probe-status" class="muted">未检测</div>
+            <label class="row" style="margin-top:8px">
+              <input type="checkbox" id="force-offline">
+              <span>强制离线演示模式（不请求后端，全部本地模拟并显式标注）</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>本地数据</h2>
+          <div class="row">
+            <button id="clear-local-btn" class="btn btn-sm btn-danger">清空本机音频副本</button>
+            <span id="local-audio-count" class="muted"></span>
+          </div>
+          <p class="muted">音频副本仅存本机 IndexedDB，用于课后回跳（服务端默认即焚）。清空后需重新导入。</p>
+        </section>
+      </div>
+
+      <aside class="home-side">
+        <!-- 每日任务 / 签到 -->
+        <section class="card" id="daily">
+          <h2>每日任务</h2>
+          <div id="checkin-row" class="checkin-row"></div>
+          <button id="checkin-btn" class="btn btn-cta btn-block">今日签到</button>
+          <div id="checkin-status" class="muted" style="margin-top:6px"></div>
+          <div id="daily-tasks" class="daily-tasks"></div>
+        </section>
+
+        <!-- 我的学习榜（本机） -->
+        <section class="card" id="leaderboard">
+          <div class="spread">
+            <h2 style="margin:0">我的学习榜</h2>
+            <span class="badge badge-ok">本机数据</span>
+          </div>
+          <p class="muted">单用户演示：无排行榜服务，以下为本机真实聚合。</p>
+          <div id="local-stats" class="local-stats"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>

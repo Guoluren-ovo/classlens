@@ -1,0 +1,7043 @@
+[
+  {
+    "id": "qb_sweng_single_001",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 1,
+    "type": "single",
+    "stem": "软件工程的三要素是（ ）。",
+    "options": [
+      "方法、工具、过程",
+      "需求、设计、测试",
+      "人员、技术、管理",
+      "计划、执行、检查"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．方法、工具、过程",
+    "analysis": "标准答案：A．方法、工具、过程。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 1 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_002",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 2,
+    "type": "single",
+    "stem": "软件工程方法学中，强调“自顶向下、逐步求精”的是（ ）。",
+    "options": [
+      "面向对象方法学",
+      "结构化方法学",
+      "敏捷方法学",
+      "形式化方法学"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．结构化方法学",
+    "analysis": "标准答案：B．结构化方法学。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 2 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "敏捷开发",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_003",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 3,
+    "type": "single",
+    "stem": "软件生命周期中，确定“做什么”的阶段是（ ）。",
+    "options": [
+      "概要设计",
+      "需求分析",
+      "详细设计",
+      "编码"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．需求分析",
+    "analysis": "标准答案：B．需求分析。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 3 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "需求分析",
+      "概要设计",
+      "详细设计",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_004",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 4,
+    "type": "single",
+    "stem": "下列不属于软件生命周期阶段的是（ ）。",
+    "options": [
+      "需求分析",
+      "软件设计",
+      "软件测试",
+      "硬件采购"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．硬件采购",
+    "analysis": "标准答案：D．硬件采购。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 4 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "需求分析",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_005",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 5,
+    "type": "single",
+    "stem": "瀑布模型的主要缺点是（ ）。",
+    "options": [
+      "阶段划分不清",
+      "难以适应需求变化",
+      "不支持文档管理",
+      "不能用于大型项目"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．难以适应需求变化",
+    "analysis": "标准答案：B．难以适应需求变化。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 5 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_006",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 6,
+    "type": "single",
+    "stem": "增量模型与瀑布模型相比，主要优点是（ ）。",
+    "options": [
+      "不需要需求分析",
+      "可尽早交付部分功能",
+      "完全不需要测试",
+      "不产生文档"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．可尽早交付部分功能",
+    "analysis": "标准答案：B．可尽早交付部分功能。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 6 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "增量模型",
+      "需求分析",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_007",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 7,
+    "type": "single",
+    "stem": "原型模型主要用于（ ）。",
+    "options": [
+      "替代所有开发模型",
+      "明确需求、降低需求风险",
+      "减少编码工作量",
+      "取消测试阶段"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．明确需求、降低需求风险",
+    "analysis": "标准答案：B．明确需求、降低需求风险。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 7 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "工作量估算",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_008",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 8,
+    "type": "single",
+    "stem": "螺旋模型的核心特点是（ ）。",
+    "options": [
+      "只适用于小项目",
+      "强调风险分析",
+      "不需要迭代",
+      "只关注编码"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．强调风险分析",
+    "analysis": "标准答案：B．强调风险分析。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 8 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "螺旋模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_009",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 9,
+    "type": "single",
+    "stem": "软件需求规格说明书（SRS）的主要作用是（ ）。",
+    "options": [
+      "指导编码",
+      "明确系统需求，作为开发和验收依据",
+      "替代测试计划",
+      "记录项目成本"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．明确系统需求，作为开发和验收依据",
+    "analysis": "标准答案：B．明确系统需求，作为开发和验收依据。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 9 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_010",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 10,
+    "type": "single",
+    "stem": "下列不属于软件需求规格说明书应包含内容的是（ ）。",
+    "options": [
+      "功能需求",
+      "非功能需求",
+      "模块内部算法实现细节",
+      "外部接口需求"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．模块内部算法实现细节",
+    "analysis": "标准答案：C．模块内部算法实现细节。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 10 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_011",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 11,
+    "type": "single",
+    "stem": "下列属于非功能需求的是（ ）。",
+    "options": [
+      "用户登录功能",
+      "订单查询功能",
+      "系统响应时间不超过2秒",
+      "数据录入功能"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．系统响应时间不超过2秒",
+    "analysis": "标准答案：C．系统响应时间不超过2秒。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 11 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "响应时间",
+      "软件测试",
+      "性能测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_012",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 12,
+    "type": "single",
+    "stem": "需求分析阶段常用的图形工具是（ ）。",
+    "options": [
+      "数据流图（DFD）",
+      "甘特图",
+      "程序流程图",
+      "网络拓扑图"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．数据流图（DFD）",
+    "analysis": "标准答案：A．数据流图（DFD）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 12 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "需求分析",
+      "数据流图",
+      "甘特图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_013",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 13,
+    "type": "single",
+    "stem": "数据流图中，表示数据加工处理的符号是（ ）。",
+    "options": [
+      "圆或椭圆",
+      "矩形",
+      "箭头",
+      "双横线"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．圆或椭圆",
+    "analysis": "标准答案：A．圆或椭圆。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 13 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "数据流图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_014",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 14,
+    "type": "single",
+    "stem": "需求获取的常用方法不包括（ ）。",
+    "options": [
+      "访谈",
+      "问卷调查",
+      "观察",
+      "直接编写代码"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．直接编写代码",
+    "analysis": "标准答案：D．直接编写代码。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 14 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_015",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 15,
+    "type": "single",
+    "stem": "需求评审的主要目的是（ ）。",
+    "options": [
+      "提高程序运行速度",
+      "发现需求中的错误和遗漏",
+      "减少开发人员数量",
+      "替代系统测试"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．发现需求中的错误和遗漏",
+    "analysis": "标准答案：B．发现需求中的错误和遗漏。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 15 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "系统测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_016",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 16,
+    "type": "single",
+    "stem": "需求变更管理的主要目的是（ ）。",
+    "options": [
+      "禁止一切需求变更",
+      "控制变更，评估影响并保持一致性",
+      "加快编码速度",
+      "减少文档数量"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．控制变更，评估影响并保持一致性",
+    "analysis": "标准答案：B．控制变更，评估影响并保持一致性。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 16 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_017",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 17,
+    "type": "single",
+    "stem": "用于描述系统功能及参与者之间关系的UML图是（ ）。",
+    "options": [
+      "类图",
+      "用例图",
+      "顺序图",
+      "部署图"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．用例图",
+    "analysis": "标准答案：B．用例图。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 17 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "类图",
+      "顺序图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_018",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 18,
+    "type": "single",
+    "stem": "用于描述系统中对象之间消息传递顺序的UML图是（ ）。",
+    "options": [
+      "类图",
+      "用例图",
+      "顺序图",
+      "部署图"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．顺序图",
+    "analysis": "标准答案：C．顺序图。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 18 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "类图",
+      "顺序图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_019",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 19,
+    "type": "single",
+    "stem": "在UML中，表示“整体—部分”关系且部分可独立于整体存在的是（ ）。",
+    "options": [
+      "泛化",
+      "聚合",
+      "组合",
+      "依赖"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．聚合",
+    "analysis": "标准答案：B．聚合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 19 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_020",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 20,
+    "type": "single",
+    "stem": "在UML中，表示“整体—部分”强关系、部分不能独立存在的是（ ）。",
+    "options": [
+      "泛化",
+      "聚合",
+      "组合",
+      "依赖"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．组合",
+    "analysis": "标准答案：C．组合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 20 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_021",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 21,
+    "type": "single",
+    "stem": "UML类图中，表示继承关系的是（ ）。",
+    "options": [
+      "泛化",
+      "聚合",
+      "组合",
+      "关联"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．泛化",
+    "analysis": "标准答案：A．泛化。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 21 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "类图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_022",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 22,
+    "type": "single",
+    "stem": "用例图中的参与者（Actor）通常表示（ ）。",
+    "options": [
+      "系统内部模块",
+      "与系统交互的外部用户或系统",
+      "数据库表",
+      "程序变量"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．与系统交互的外部用户或系统",
+    "analysis": "标准答案：B．与系统交互的外部用户或系统。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 22 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_023",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 23,
+    "type": "single",
+    "stem": "面向对象方法中的三大特性是（ ）。",
+    "options": [
+      "封装、继承、多态",
+      "输入、处理、输出",
+      "需求、设计、测试",
+      "内聚、耦合、模块"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．封装、继承、多态",
+    "analysis": "标准答案：A．封装、继承、多态。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 23 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_024",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 24,
+    "type": "single",
+    "stem": "下列不属于面向对象分析主要活动的是（ ）。",
+    "options": [
+      "识别对象和类",
+      "建立类之间的关系",
+      "编写程序代码",
+      "建立行为模型"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．编写程序代码",
+    "analysis": "标准答案：C．编写程序代码。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 24 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_025",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 25,
+    "type": "single",
+    "stem": "状态图主要用于描述（ ）。",
+    "options": [
+      "对象在生命周期中的状态变化",
+      "项目进度",
+      "模块调用关系",
+      "数据存储结构"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．对象在生命周期中的状态变化",
+    "analysis": "标准答案：A．对象在生命周期中的状态变化。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 25 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "状态图",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_026",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 26,
+    "type": "single",
+    "stem": "活动图主要用于描述（ ）。",
+    "options": [
+      "系统中业务流程或操作的控制流",
+      "类之间的继承关系",
+      "项目成本",
+      "网络部署"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．系统中业务流程或操作的控制流",
+    "analysis": "标准答案：A．系统中业务流程或操作的控制流。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 26 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "活动图",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_027",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 27,
+    "type": "single",
+    "stem": "软件设计阶段通常分为（ ）。",
+    "options": [
+      "需求设计与编码设计",
+      "概要设计与详细设计",
+      "测试设计与维护设计",
+      "架构设计与界面设计"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．概要设计与详细设计",
+    "analysis": "标准答案：B．概要设计与详细设计。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 27 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "概要设计",
+      "详细设计",
+      "软件维护",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_028",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 28,
+    "type": "single",
+    "stem": "模块独立性是软件设计的重要目标，衡量模块独立性的两个指标是（ ）。",
+    "options": [
+      "内聚和耦合",
+      "扇入和扇出",
+      "深度和宽度",
+      "抽象和信息隐藏"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．内聚和耦合",
+    "analysis": "标准答案：A．内聚和耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 28 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_029",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 29,
+    "type": "single",
+    "stem": "内聚性最高、耦合性最低的模块设计原则是（ ）。",
+    "options": [
+      "高内聚、高耦合",
+      "低内聚、低耦合",
+      "高内聚、低耦合",
+      "低内聚、高耦合"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．高内聚、低耦合",
+    "analysis": "标准答案：C．高内聚、低耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 29 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_030",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 30,
+    "type": "single",
+    "stem": "下列耦合类型中，耦合程度最低的是（ ）。",
+    "options": [
+      "内容耦合",
+      "公共耦合",
+      "数据耦合",
+      "控制耦合"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．数据耦合",
+    "analysis": "标准答案：C．数据耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 30 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_031",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 31,
+    "type": "single",
+    "stem": "下列内聚类型中，内聚程度最高的是（ ）。",
+    "options": [
+      "逻辑内聚",
+      "时间内聚",
+      "功能内聚",
+      "偶然内聚"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．功能内聚",
+    "analysis": "标准答案：C．功能内聚。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 31 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块内聚",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_032",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 32,
+    "type": "single",
+    "stem": "软件体系结构设计的主要任务是（ ）。",
+    "options": [
+      "确定模块内部算法",
+      "确定系统总体结构、模块划分及接口",
+      "编写测试用例",
+      "进行代码优化"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．确定系统总体结构、模块划分及接口",
+    "analysis": "标准答案：B．确定系统总体结构、模块划分及接口。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 32 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_033",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 33,
+    "type": "single",
+    "stem": "信息隐藏原则的主要目的是（ ）。",
+    "options": [
+      "增加模块间耦合",
+      "隐藏模块内部实现细节，降低耦合",
+      "减少文档数量",
+      "提高程序运行速度"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．隐藏模块内部实现细节，降低耦合",
+    "analysis": "标准答案：B．隐藏模块内部实现细节，降低耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 33 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_034",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 34,
+    "type": "single",
+    "stem": "下列不属于软件设计原则的是（ ）。",
+    "options": [
+      "抽象",
+      "模块化",
+      "信息隐藏",
+      "尽可能增加耦合"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．尽可能增加耦合",
+    "analysis": "标准答案：D．尽可能增加耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 34 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_035",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 35,
+    "type": "single",
+    "stem": "详细设计的主要任务是（ ）。",
+    "options": [
+      "确定系统总体架构",
+      "设计每个模块的内部算法和数据结构",
+      "进行需求获取",
+      "制定项目计划"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．设计每个模块的内部算法和数据结构",
+    "analysis": "标准答案：B．设计每个模块的内部算法和数据结构。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 35 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "详细设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_036",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 36,
+    "type": "single",
+    "stem": "结构化设计中，扇入是指（ ）。",
+    "options": [
+      "一个模块直接调用的下级模块数",
+      "一个模块被其上级模块调用的次数",
+      "模块的层数",
+      "模块的宽度"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．一个模块被其上级模块调用的次数",
+    "analysis": "标准答案：B．一个模块被其上级模块调用的次数。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 36 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_037",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 37,
+    "type": "single",
+    "stem": "白盒测试主要依据的是（ ）。",
+    "options": [
+      "需求规格说明书",
+      "程序内部逻辑结构",
+      "用户使用手册",
+      "系统运行环境"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．程序内部逻辑结构",
+    "analysis": "标准答案：B．程序内部逻辑结构。本题考查「软件测试 · 白盒测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 37 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "白盒测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_038",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 38,
+    "type": "single",
+    "stem": "下列属于黑盒测试方法的是（ ）。",
+    "options": [
+      "语句覆盖",
+      "分支覆盖",
+      "等价类划分",
+      "条件覆盖"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．等价类划分",
+    "analysis": "标准答案：C．等价类划分。本题考查「软件测试 · 黑盒测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 38 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "等价类划分",
+      "语句覆盖",
+      "条件覆盖",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_039",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 39,
+    "type": "single",
+    "stem": "在软件测试中，单元测试通常由（ ）完成。",
+    "options": [
+      "最终用户",
+      "开发人员",
+      "项目经理",
+      "客户代表"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．开发人员",
+    "analysis": "标准答案：B．开发人员。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 39 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "单元测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_040",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 40,
+    "type": "single",
+    "stem": "集成测试的主要目的是（ ）。",
+    "options": [
+      "测试单个模块内部逻辑",
+      "测试模块之间接口和协同工作",
+      "测试用户界面美观性",
+      "测试项目成本"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．测试模块之间接口和协同工作",
+    "analysis": "标准答案：B．测试模块之间接口和协同工作。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 40 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "集成测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_041",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 41,
+    "type": "single",
+    "stem": "确认测试的主要依据是（ ）。",
+    "options": [
+      "程序内部代码",
+      "需求规格说明书",
+      "模块调用图",
+      "数据库设计"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．需求规格说明书",
+    "analysis": "标准答案：B．需求规格说明书。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 41 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_042",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 42,
+    "type": "single",
+    "stem": "下列测试类型中，属于性能测试的是（ ）。",
+    "options": [
+      "语句覆盖测试",
+      "负载测试",
+      "等价类划分",
+      "边界值分析"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．负载测试",
+    "analysis": "标准答案：B．负载测试。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 42 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "等价类划分",
+      "边界值分析",
+      "语句覆盖",
+      "性能测试",
+      "负载测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_043",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 43,
+    "type": "single",
+    "stem": "回归测试的主要目的是（ ）。",
+    "options": [
+      "测试新功能是否存在",
+      "验证修改后是否引入新错误或破坏原有功能",
+      "替代单元测试",
+      "减少测试用例"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．验证修改后是否引入新错误或破坏原有功能",
+    "analysis": "标准答案：B．验证修改后是否引入新错误或破坏原有功能。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 43 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "单元测试",
+      "回归测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_044",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 44,
+    "type": "single",
+    "stem": "软件测试的基本原则不包括（ ）。",
+    "options": [
+      "测试应尽早进行",
+      "测试用例应包含输入和预期输出",
+      "穷尽测试是可行的",
+      "测试应贯穿软件生命周期"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．穷尽测试是可行的",
+    "analysis": "标准答案：C．穷尽测试是可行的。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 44 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "用例图",
+      "软件测试",
+      "测试用例",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_045",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 45,
+    "type": "single",
+    "stem": "软件维护中，为适应外部环境变化而进行的维护是（ ）。",
+    "options": [
+      "正确性维护",
+      "适应性维护",
+      "完善性维护",
+      "预防性维护"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．适应性维护",
+    "analysis": "标准答案：B．适应性维护。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 45 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_046",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 46,
+    "type": "single",
+    "stem": "软件维护中，为增加新功能或改进性能而进行的维护是（ ）。",
+    "options": [
+      "正确性维护",
+      "适应性维护",
+      "完善性维护",
+      "预防性维护"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．完善性维护",
+    "analysis": "标准答案：C．完善性维护。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 46 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_047",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 47,
+    "type": "single",
+    "stem": "软件项目管理中，关键路径是指（ ）。",
+    "options": [
+      "成本最低的路径",
+      "工期最长的路径",
+      "人员最多的路径",
+      "风险最小的路径"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．工期最长的路径",
+    "analysis": "标准答案：B．工期最长的路径。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》选择题第 47 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "关键路径",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_048",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 48,
+    "type": "single",
+    "stem": "甘特图主要用于（ ）。",
+    "options": [
+      "描述模块调用关系",
+      "表示项目进度计划",
+      "描述数据流",
+      "表示类之间关系"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．表示项目进度计划",
+    "analysis": "标准答案：B．表示项目进度计划。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》选择题第 48 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "甘特图",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_049",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 49,
+    "type": "single",
+    "stem": "在Scrum中，负责管理产品待办列表并确定优先级的是（ ）。",
+    "options": [
+      "ScrumMaster",
+      "产品负责人",
+      "开发团队",
+      "客户"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．产品负责人",
+    "analysis": "标准答案：B．产品负责人。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 49 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "Scrum",
+      "团队管理",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_050",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 50,
+    "type": "single",
+    "stem": "软件配置管理的主要目的是（ ）。",
+    "options": [
+      "提高程序运行速度",
+      "控制配置项的变更与版本",
+      "减少测试用例数量",
+      "替代项目管理"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．控制配置项的变更与版本",
+    "analysis": "标准答案：B．控制配置项的变更与版本。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 50 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_051",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 51,
+    "type": "single",
+    "stem": "软件工程的主要目标是（ ）。",
+    "options": [
+      "用工程化方法开发与维护高质量软件",
+      "只加快编码速度",
+      "只编写文档",
+      "取消测试"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．用工程化方法开发与维护高质量软件",
+    "analysis": "标准答案：A．用工程化方法开发与维护高质量软件。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 51 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件维护",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_052",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 52,
+    "type": "single",
+    "stem": "软件过程是指（ ）。",
+    "options": [
+      "仅指程序代码",
+      "制作软件产品的一组活动及其结果",
+      "仅指测试过程",
+      "硬件制造过程"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．制作软件产品的一组活动及其结果",
+    "analysis": "标准答案：B．制作软件产品的一组活动及其结果。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 52 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_053",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 53,
+    "type": "single",
+    "stem": "软件生命周期通常包括（ ）。",
+    "options": [
+      "仅编码和测试",
+      "仅可行性和设计",
+      "需求、设计、编码、测试、维护等阶段",
+      "仅运维阶段"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．需求、设计、编码、测试、维护等阶段",
+    "analysis": "标准答案：C．需求、设计、编码、测试、维护等阶段。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 53 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "可行性研究",
+      "软件维护",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_054",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 54,
+    "type": "single",
+    "stem": "软件工程三要素通常指（ ）。",
+    "options": [
+      "人员、资金、设备",
+      "需求、代码、文档",
+      "测试、维护、升级",
+      "方法、工具、过程"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．方法、工具、过程",
+    "analysis": "标准答案：D．方法、工具、过程。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 54 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件维护",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_055",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 55,
+    "type": "single",
+    "stem": "软件危机的主要表现不包括（ ）。",
+    "options": [
+      "软件完全不需要管理",
+      "进度和成本估算不准",
+      "软件质量难以保证",
+      "软件维护困难"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．软件完全不需要管理",
+    "analysis": "标准答案：A．软件完全不需要管理。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 55 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件危机",
+      "软件质量",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_056",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 56,
+    "type": "single",
+    "stem": "瀑布模型最显著的特点是（ ）。",
+    "options": [
+      "阶段之间反复迭代",
+      "按线性顺序推进，前一阶段完成后进入下一阶段",
+      "以风险分析为中心",
+      "强调用户频繁交付"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．按线性顺序推进，前一阶段完成后进入下一阶段",
+    "analysis": "标准答案：B．按线性顺序推进，前一阶段完成后进入下一阶段。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 56 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_057",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 57,
+    "type": "single",
+    "stem": "需求不明确、需要用户看到可运行版本后再提反馈，适合采用（ ）。",
+    "options": [
+      "原型模型",
+      "瀑布模型",
+      "V模型",
+      "净室模型"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．原型模型",
+    "analysis": "标准答案：A．原型模型。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 57 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "原型模型",
+      "V模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_058",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 58,
+    "type": "single",
+    "stem": "螺旋模型每一轮迭代中特别强调（ ）。",
+    "options": [
+      "编码",
+      "验收测试",
+      "风险分析",
+      "文档评审"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．风险分析",
+    "analysis": "标准答案：C．风险分析。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 58 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "螺旋模型",
+      "验收测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_059",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 59,
+    "type": "single",
+    "stem": "RUP的典型特征不包括（ ）。",
+    "options": [
+      "用例驱动",
+      "以架构为中心",
+      "迭代与增量",
+      "一次性交付全部功能"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．一次性交付全部功能",
+    "analysis": "标准答案：D．一次性交付全部功能。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 59 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "RUP",
+      "用例图",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_060",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 60,
+    "type": "single",
+    "stem": "敏捷开发最强调（ ）。",
+    "options": [
+      "严格遵循预先制定的详细计划",
+      "快速响应变化，频繁交付可工作的软件",
+      "以完整文档作为主要进度度量",
+      "尽量减少与用户沟通"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．快速响应变化，频繁交付可工作的软件",
+    "analysis": "标准答案：B．快速响应变化，频繁交付可工作的软件。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 60 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "敏捷开发",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_061",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 61,
+    "type": "single",
+    "stem": "可行性研究的主要目的是（ ）。",
+    "options": [
+      "证明项目一定成功",
+      "完成详细设计",
+      "在项目启动前判断是否值得继续投入",
+      "编写全部需求规格说明"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．在项目启动前判断是否值得继续投入",
+    "analysis": "标准答案：C．在项目启动前判断是否值得继续投入。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 61 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "需求规格说明书",
+      "详细设计",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_062",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 62,
+    "type": "single",
+    "stem": "从成本与效益角度判断系统开发是否“合算”，属于（ ）。",
+    "options": [
+      "经济可行性",
+      "技术可行性",
+      "法律可行性",
+      "操作可行性"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．经济可行性",
+    "analysis": "标准答案：A．经济可行性。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 62 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_063",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 63,
+    "type": "single",
+    "stem": "判断项目在现有技术条件下能否实现，属于（ ）。",
+    "options": [
+      "经济可行性",
+      "法律可行性",
+      "社会可行性",
+      "技术可行性"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．技术可行性",
+    "analysis": "标准答案：D．技术可行性。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 63 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_064",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 64,
+    "type": "single",
+    "stem": "判断系统开发是否侵权、是否符合法律法规，属于（ ）。",
+    "options": [
+      "经济可行性",
+      "法律可行性",
+      "技术可行性",
+      "进度可行性"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．法律可行性",
+    "analysis": "标准答案：B．法律可行性。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 64 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_065",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 65,
+    "type": "single",
+    "stem": "可行性研究通常不包括（ ）。",
+    "options": [
+      "经济可行性分析",
+      "技术可行性分析",
+      "详细模块算法设计",
+      "法律可行性分析"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．详细模块算法设计",
+    "analysis": "标准答案：C．详细模块算法设计。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 65 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_066",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 66,
+    "type": "single",
+    "stem": "结构化分析方法的核心工具是（ ）。",
+    "options": [
+      "类图和对象图",
+      "甘特图和PERT图",
+      "程序流程图和N-S图",
+      "数据流图和数据字典"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．数据流图和数据字典",
+    "analysis": "标准答案：D．数据流图和数据字典。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 66 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "数据流图",
+      "类图",
+      "甘特图",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_067",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 67,
+    "type": "single",
+    "stem": "ER图主要用于描述（ ）。",
+    "options": [
+      "实体、属性及实体之间的联系",
+      "系统功能分解",
+      "对象之间的消息时序",
+      "程序控制流程"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．实体、属性及实体之间的联系",
+    "analysis": "标准答案：A．实体、属性及实体之间的联系。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 67 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "E-R图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_068",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 68,
+    "type": "single",
+    "stem": "UML用例图主要描述（ ）。",
+    "options": [
+      "类的静态结构",
+      "参与者与系统功能之间的关系",
+      "对象状态迁移",
+      "消息发送的时间顺序"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．参与者与系统功能之间的关系",
+    "analysis": "标准答案：B．参与者与系统功能之间的关系。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 68 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "UML",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_069",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 69,
+    "type": "single",
+    "stem": "UML类图主要描述（ ）。",
+    "options": [
+      "系统业务流程",
+      "对象之间的消息时序",
+      "类的静态结构及其关系",
+      "系统部署节点"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．类的静态结构及其关系",
+    "analysis": "标准答案：C．类的静态结构及其关系。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 69 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "类图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_070",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 70,
+    "type": "single",
+    "stem": "软件需求规格说明书的主要作用是（ ）。",
+    "options": [
+      "作为编码阶段唯一输入",
+      "替代概要设计文档",
+      "记录测试执行结果",
+      "作为开发团队与用户关于“做什么”的共识和验收依据"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．作为开发团队与用户关于“做什么”的共识和验收依据",
+    "analysis": "标准答案：D．作为开发团队与用户关于“做什么”的共识和验收依据。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 70 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "概要设计",
+      "团队管理",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_071",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 71,
+    "type": "single",
+    "stem": "原型设计的主要目的是（ ）。",
+    "options": [
+      "帮助理解需求、验证设计",
+      "直接作为最终上线产品",
+      "进行精确性能测试",
+      "替代全部开发文档"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．帮助理解需求、验证设计",
+    "analysis": "标准答案：A．帮助理解需求、验证设计。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 71 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "性能测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_072",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 72,
+    "type": "single",
+    "stem": "低保真原型的主要特点是（ ）。",
+    "options": [
+      "精确呈现最终视觉细节",
+      "可以直接上线运行",
+      "快速、低成本地验证信息结构和流程",
+      "主要用于大规模性能测试"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．快速、低成本地验证信息结构和流程",
+    "analysis": "标准答案：C．快速、低成本地验证信息结构和流程。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 72 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "性能测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_073",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 73,
+    "type": "single",
+    "stem": "高保真原型的主要特点是（ ）。",
+    "options": [
+      "只能用纸笔绘制",
+      "接近最终产品的视觉和交互效果",
+      "不能用于用户测试",
+      "只描述数据库结构"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．接近最终产品的视觉和交互效果",
+    "analysis": "标准答案：B．接近最终产品的视觉和交互效果。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 73 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_074",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 74,
+    "type": "single",
+    "stem": "下列哪项通常不是UI设计应遵循的原则？（ ）",
+    "options": [
+      "一致性",
+      "易用性",
+      "及时反馈",
+      "尽可能复杂并隐藏功能"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．尽可能复杂并隐藏功能",
+    "analysis": "标准答案：D．尽可能复杂并隐藏功能。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 74 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_075",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 75,
+    "type": "single",
+    "stem": "原型评审和用户反馈的主要作用是（ ）。",
+    "options": [
+      "及早发现问题，减少后期返工",
+      "增加开发成本",
+      "替代全部测试",
+      "取消需求分析"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．及早发现问题，减少后期返工",
+    "analysis": "标准答案：A．及早发现问题，减少后期返工。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》选择题第 75 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "需求分析",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_076",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 76,
+    "type": "single",
+    "stem": "概要设计的主要任务是（ ）。",
+    "options": [
+      "确定每个模块内部的详细算法",
+      "编写用户操作手册",
+      "确定软件体系结构、模块划分和模块接口",
+      "执行单元测试"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．确定软件体系结构、模块划分和模块接口",
+    "analysis": "标准答案：C．确定软件体系结构、模块划分和模块接口。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 76 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "概要设计",
+      "单元测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_077",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 77,
+    "type": "single",
+    "stem": "描述程序模块层次结构常用的工具是（ ）。",
+    "options": [
+      "程序流程图",
+      "层次图/HIPO图",
+      "伪代码",
+      "PAD图"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．层次图/HIPO图",
+    "analysis": "标准答案：B．层次图/HIPO图。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 77 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_078",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 78,
+    "type": "single",
+    "stem": "衡量模块独立性的两个经典指标是（ ）。",
+    "options": [
+      "扇入和扇出",
+      "深度和宽度",
+      "响应时间和吞吐量",
+      "内聚和耦合"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．内聚和耦合",
+    "analysis": "标准答案：D．内聚和耦合。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 78 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "响应时间",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_079",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 79,
+    "type": "single",
+    "stem": "伪代码在详细设计中的主要优点是（ ）。",
+    "options": [
+      "支持逐步求精，便于转化为程序注释",
+      "可以被计算机直接编译执行",
+      "完全替代程序流程图",
+      "精确描述用户界面布局"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．支持逐步求精，便于转化为程序注释",
+    "analysis": "标准答案：A．支持逐步求精，便于转化为程序注释。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 79 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "进阶",
+    "tags": [
+      "详细设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_080",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 80,
+    "type": "single",
+    "stem": "程序流程图的主要作用是（ ）。",
+    "options": [
+      "描述数据模型",
+      "描述模块调用层次",
+      "描述程序内部处理流程和控制逻辑",
+      "描述项目进度安排"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．描述程序内部处理流程和控制逻辑",
+    "analysis": "标准答案：C．描述程序内部处理流程和控制逻辑。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 80 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_081",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 81,
+    "type": "single",
+    "stem": "下列哪项不属于高质量代码的特征？（ ）",
+    "options": [
+      "可读性好",
+      "可维护性好",
+      "健壮性好",
+      "随意命名、难以阅读"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．随意命名、难以阅读",
+    "analysis": "标准答案：D．随意命名、难以阅读。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 81 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_082",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 82,
+    "type": "single",
+    "stem": "GoF设计模式按目的通常分为（ ）。",
+    "options": [
+      "创建型、结构型、行为型",
+      "基础型、扩展型、专用型",
+      "过程型、对象型、数据型",
+      "静态型、动态型、混合型"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．创建型、结构型、行为型",
+    "analysis": "标准答案：A．创建型、结构型、行为型。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》选择题第 82 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "设计模式",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_083",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 83,
+    "type": "single",
+    "stem": "适配器模式属于（ ）。",
+    "options": [
+      "创建型模式",
+      "结构型模式",
+      "行为型模式",
+      "并发型模式"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．结构型模式",
+    "analysis": "标准答案：B．结构型模式。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 83 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "并发性能",
+      "软件测试",
+      "性能测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_084",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 84,
+    "type": "single",
+    "stem": "使用大模型辅助编码时，正确做法是（ ）。",
+    "options": [
+      "生成代码后直接上线，无需审查",
+      "大模型可以完全替代代码评审",
+      "生成的代码仍需人工审查和验证",
+      "大模型生成的代码不会引入缺陷"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．生成的代码仍需人工审查和验证",
+    "analysis": "标准答案：C．生成的代码仍需人工审查和验证。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 84 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "代码评审",
+      "软件缺陷",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_085",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 85,
+    "type": "single",
+    "stem": "代码评审的核心目的通常是（ ）。",
+    "options": [
+      "评估程序员工作量",
+      "代替全部动态测试",
+      "重新编写代码",
+      "发现缺陷、确保规范并提升可维护性"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．发现缺陷、确保规范并提升可维护性",
+    "analysis": "标准答案：D．发现缺陷、确保规范并提升可维护性。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 85 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "代码评审",
+      "软件维护",
+      "工作量估算",
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_086",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 86,
+    "type": "single",
+    "stem": "软件测试步骤的一般顺序是（ ）。",
+    "options": [
+      "单元测试→集成测试→系统测试→验收测试",
+      "集成测试→单元测试→验收测试→系统测试",
+      "系统测试→单元测试→集成测试→验收测试",
+      "验收测试→系统测试→集成测试→单元测试"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．单元测试→集成测试→系统测试→验收测试",
+    "analysis": "标准答案：A．单元测试→集成测试→系统测试→验收测试。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 86 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "单元测试",
+      "集成测试",
+      "系统测试",
+      "验收测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_087",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 87,
+    "type": "single",
+    "stem": "单元测试的主要对象是（ ）。",
+    "options": [
+      "整个系统",
+      "用户需求",
+      "软件最小可测试单元，如函数或模块",
+      "项目计划"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．软件最小可测试单元，如函数或模块",
+    "analysis": "标准答案：C．软件最小可测试单元，如函数或模块。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 87 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "单元测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_088",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 88,
+    "type": "single",
+    "stem": "黑盒测试主要依据（ ）。",
+    "options": [
+      "程序内部逻辑结构",
+      "需求或功能规格，不关心内部结构",
+      "源代码行数",
+      "数据库索引"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．需求或功能规格，不关心内部结构",
+    "analysis": "标准答案：B．需求或功能规格，不关心内部结构。本题考查「软件测试 · 黑盒测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 88 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_089",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 89,
+    "type": "single",
+    "stem": "修改代码后，为确认没有破坏原有功能而进行的测试是（ ）。",
+    "options": [
+      "单元测试",
+      "验收测试",
+      "配置项测试",
+      "回归测试"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．回归测试",
+    "analysis": "标准答案：D．回归测试。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 89 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "单元测试",
+      "验收测试",
+      "回归测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_090",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 90,
+    "type": "single",
+    "stem": "为适应操作系统升级而进行的维护属于（ ）。",
+    "options": [
+      "适应性维护",
+      "纠错性维护",
+      "完善性维护",
+      "预防性维护"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．适应性维护",
+    "analysis": "标准答案：A．适应性维护。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》选择题第 90 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_091",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 91,
+    "type": "single",
+    "stem": "项目团队人员管理的重要工作是（ ）。",
+    "options": [
+      "完全不需要沟通",
+      "明确职责，促进沟通与协作",
+      "只关注设备采购",
+      "取消角色分工"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．明确职责，促进沟通与协作",
+    "analysis": "标准答案：B．明确职责，促进沟通与协作。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》选择题第 91 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "团队管理",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_092",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 92,
+    "type": "single",
+    "stem": "软件规模或工作量估算常用的依据是（ ）。",
+    "options": [
+      "用户满意度",
+      "缺陷密度",
+      "测试用例数量",
+      "代码行LOC或功能点"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．代码行LOC或功能点",
+    "analysis": "标准答案：D．代码行LOC或功能点。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 92 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "功能点估算",
+      "工作量估算",
+      "测试用例",
+      "软件缺陷",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_093",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 93,
+    "type": "single",
+    "stem": "甘特图在进度管理中的主要作用是（ ）。",
+    "options": [
+      "描述模块调用关系",
+      "描述数据流",
+      "展示任务起止时间和进度安排",
+      "描述对象状态迁移"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．展示任务起止时间和进度安排",
+    "analysis": "标准答案：C．展示任务起止时间和进度安排。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》选择题第 93 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "甘特图",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_094",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 94,
+    "type": "single",
+    "stem": "软件风险管理的合理目标是（ ）。",
+    "options": [
+      "识别不确定性并管理其发生概率和影响",
+      "彻底消除所有风险",
+      "等项目失败后再处理",
+      "只关注技术风险"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．识别不确定性并管理其发生概率和影响",
+    "analysis": "标准答案：A．识别不确定性并管理其发生概率和影响。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》选择题第 94 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_095",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 95,
+    "type": "single",
+    "stem": "关于软件质量管理，正确的说法是（ ）。",
+    "options": [
+      "质量主要是测试阶段的事情",
+      "质量应贯穿需求、设计、编码、测试和运维全过程",
+      "代码评审与质量无关",
+      "只要最终测试通过，过程质量可以不关注"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．质量应贯穿需求、设计、编码、测试和运维全过程",
+    "analysis": "标准答案：B．质量应贯穿需求、设计、编码、测试和运维全过程。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 95 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "代码评审",
+      "软件质量",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_096",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 96,
+    "type": "single",
+    "stem": "某项目需求明确、变更少、文档要求高，最适合采用（ ）。",
+    "options": [
+      "敏捷模型",
+      "螺旋模型",
+      "瀑布模型",
+      "原型模型"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．瀑布模型",
+    "analysis": "标准答案：C．瀑布模型。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 96 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "敏捷开发",
+      "螺旋模型",
+      "原型模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_097",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 97,
+    "type": "single",
+    "stem": "某大型复杂系统采用新技术，风险较高，最适合采用（ ）。",
+    "options": [
+      "螺旋模型",
+      "瀑布模型",
+      "编码—修复模型",
+      "原型模型"
+    ],
+    "answerIndex": 0,
+    "answerText": "A．螺旋模型",
+    "analysis": "标准答案：A．螺旋模型。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 97 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "螺旋模型",
+      "原型模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_098",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 98,
+    "type": "single",
+    "stem": "某项目需求变化频繁，希望频繁交付可工作的软件，最适合采用（ ）。",
+    "options": [
+      "瀑布模型",
+      "V模型",
+      "净室模型",
+      "敏捷模型"
+    ],
+    "answerIndex": 3,
+    "answerText": "D．敏捷模型",
+    "analysis": "标准答案：D．敏捷模型。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》选择题第 98 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "敏捷开发",
+      "V模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_099",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 99,
+    "type": "single",
+    "stem": "关于测试与调试的关系，正确的说法是（ ）。",
+    "options": [
+      "测试和调试是同一活动",
+      "测试用于发现缺陷，调试用于定位并修复缺陷",
+      "调试必须在测试之前完成",
+      "测试只能由开发人员完成，调试只能由测试人员完成"
+    ],
+    "answerIndex": 1,
+    "answerText": "B．测试用于发现缺陷，调试用于定位并修复缺陷",
+    "analysis": "标准答案：B．测试用于发现缺陷，调试用于定位并修复缺陷。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》选择题第 99 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_single_100",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 100,
+    "type": "single",
+    "stem": "项目结束时由用户参与、判断系统是否满足合同或需求的测试是（ ）。",
+    "options": [
+      "单元测试",
+      "集成测试",
+      "验收测试",
+      "回归测试"
+    ],
+    "answerIndex": 2,
+    "answerText": "C．验收测试",
+    "analysis": "标准答案：C．验收测试。本题考查「软件测试 · 单元测试」，出自《软件工程核心知识点2026 (1).docx》选择题第 100 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "入门",
+    "tags": [
+      "单元测试",
+      "集成测试",
+      "验收测试",
+      "回归测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_001",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 1,
+    "type": "judge",
+    "stem": "软件工程是仅围绕代码编写开展的技术活动，不需要工程化的方法与管理（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 1 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_002",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 2,
+    "type": "judge",
+    "stem": "瀑布模型采用线性阶段式推进，难以适应频繁的需求变更（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》判断题第 2 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "瀑布模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_003",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 3,
+    "type": "judge",
+    "stem": "原型模型适用于需求不明确、需要早期用户反馈的软件项目（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》判断题第 3 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_004",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 4,
+    "type": "judge",
+    "stem": "螺旋模型的核心特点是每一轮迭代都包含风险分析环节（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》判断题第 4 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "螺旋模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_005",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 5,
+    "type": "judge",
+    "stem": "敏捷开发强调可工作的软件优先于完备的文档（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件过程模型」，出自《软件工程核心知识点2026 (1).docx》判断题第 5 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "入门",
+    "tags": [
+      "敏捷开发",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_006",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 6,
+    "type": "judge",
+    "stem": "可行性研究的核心目的是在项目启动前论证其是否具备开发价值与可行性（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 6 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_007",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 7,
+    "type": "judge",
+    "stem": "经济可行性主要评估项目的成本投入与收益回报情况（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 7 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_008",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 8,
+    "type": "judge",
+    "stem": "技术可行性需要评估开发团队的技术能力、技术方案风险与实现难度（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》判断题第 8 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "团队管理",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_009",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 9,
+    "type": "judge",
+    "stem": "需求分析阶段的核心任务是确定系统\"怎么做\"的具体技术方案（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 9 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "需求分析",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_010",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 10,
+    "type": "judge",
+    "stem": "在结构化分析方法中，E-R图主要用于描述实体、属性及实体之间的联系（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 10 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "E-R图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_011",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 11,
+    "type": "judge",
+    "stem": "软件需求规格说明书（SRS）是开发、测试与系统验收的重要依据（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 11 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_012",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 12,
+    "type": "judge",
+    "stem": "UML用例图用于描述系统中类的静态结构与继承关系（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 12 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "UML",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_013",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 13,
+    "type": "judge",
+    "stem": "UML类图中的泛化关系对应面向对象编程中的继承特性（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 13 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "类图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_014",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 14,
+    "type": "judge",
+    "stem": "UML顺序图用于展示对象之间消息传递的时间先后顺序（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 14 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "顺序图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_015",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 15,
+    "type": "judge",
+    "stem": "UML活动图主要用于描述对象生命周期内的状态变化过程（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 15 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "活动图",
+      "UML",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_016",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 16,
+    "type": "judge",
+    "stem": "低保真原型制作成本低、速度快，主要用于验证信息架构与业务流程（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 16 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_017",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 17,
+    "type": "judge",
+    "stem": "优秀的UI设计应当遵循一致性、易用性与操作及时反馈的原则（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 17 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_018",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 18,
+    "type": "judge",
+    "stem": "概要设计阶段的主要任务是确定系统总体架构、模块划分与接口定义（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 18 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "概要设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_019",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 19,
+    "type": "judge",
+    "stem": "详细设计阶段需要设计每个模块内部的算法与数据结构（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 19 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "详细设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_020",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 20,
+    "type": "judge",
+    "stem": "程序流程图主要用于描述软件的模块层次调用关系（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 20 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_021",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 21,
+    "type": "judge",
+    "stem": "软件模块设计应遵循高内聚、低耦合的独立性设计原则（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 21 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_022",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 22,
+    "type": "judge",
+    "stem": "GoF设计模式按设计目的可分为创建型、结构型和行为型三大类（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 22 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "设计模式",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_023",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 23,
+    "type": "judge",
+    "stem": "使用大模型生成的代码不存在逻辑缺陷，可直接上线运行（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 23 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_024",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 24,
+    "type": "judge",
+    "stem": "代码评审属于静态质量保障手段，可在编码阶段提前发现代码缺陷（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 24 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "代码评审",
+      "软件缺陷",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_025",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 25,
+    "type": "judge",
+    "stem": "软件测试的常规实施顺序为：单元测试→集成测试→系统测试→验收测试（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 25 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "单元测试",
+      "集成测试",
+      "系统测试",
+      "验收测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_026",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 26,
+    "type": "judge",
+    "stem": "白盒测试基于需求规格说明书开展，不关注程序内部的逻辑结构（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件测试 · 白盒测试」，出自《软件工程核心知识点2026 (1).docx》判断题第 26 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "白盒测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_027",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 27,
+    "type": "judge",
+    "stem": "回归测试的目的是验证代码修改后是否引入新错误或破坏原有功能（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 27 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "回归测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_028",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 28,
+    "type": "judge",
+    "stem": "负载测试属于性能测试范畴，是典型的非功能测试类型（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 性能测试」，出自《软件工程核心知识点2026 (1).docx》判断题第 28 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "性能测试",
+      "负载测试",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_029",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 29,
+    "type": "judge",
+    "stem": "为适配操作系统、数据库等运行环境升级而进行的软件维护属于适应性维护（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 29 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_030",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 30,
+    "type": "judge",
+    "stem": "甘特图是软件项目管理中用于展示任务进度与时间安排的常用工具（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 项目管理」，出自《软件工程核心知识点2026 (1).docx》判断题第 30 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "入门",
+    "tags": [
+      "甘特图",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_031",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 31,
+    "type": "judge",
+    "stem": "软件工程的基本概念中，软件是程序、数据及相关文档的完整集合（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 31 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_032",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 32,
+    "type": "judge",
+    "stem": "软件工程的研究对象仅局限于软件本身，不涉及与软件相关的人员和组织（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 32 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_033",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 33,
+    "type": "judge",
+    "stem": "在软件生命周期中，可行性研究阶段主要关注技术可行性，而不考虑经济与法律因素（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 33 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "可行性研究",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_034",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 34,
+    "type": "judge",
+    "stem": "软件生命周期中，维护阶段的成本通常低于开发阶段的成本（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 34 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "软件维护",
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_035",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 35,
+    "type": "judge",
+    "stem": "软件工程是仅仅关于编写代码的技术活动集合（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件工程基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 35 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_036",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 36,
+    "type": "judge",
+    "stem": "可行性研究的主要目的是为项目制定详细的项目计划和时间表（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 36 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_037",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 37,
+    "type": "judge",
+    "stem": "可行性研究的目的是规划如何开发软件（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 37 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_038",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 38,
+    "type": "judge",
+    "stem": "在结构化分析中，E-R图（实体-关系图）主要用于描述系统的数据组成及其关系（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 38 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "E-R图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_039",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 39,
+    "type": "judge",
+    "stem": "数据流图可以清晰地展示系统中数据的输入、处理和输出过程（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 39 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "数据流图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_040",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 40,
+    "type": "judge",
+    "stem": "高保真原型的主要目的是快速验证和沟通想法的可行性，其视觉细节和交互效果无需完善（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 40 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "原型模型",
+      "可行性研究",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_041",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 41,
+    "type": "judge",
+    "stem": "类图用来表示系统中类与类之间的关系，它是对系统动态结构的描述（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 41 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "类图",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_042",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 42,
+    "type": "judge",
+    "stem": "用例图主要用于展示系统中对象之间的交互顺序（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 42 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_043",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 43,
+    "type": "judge",
+    "stem": "用户需求规格说明书是项目开发完成后，用于验收的最终文档（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 可行性研究与需求」，出自《软件工程核心知识点2026 (1).docx》判断题第 43 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_044",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 44,
+    "type": "judge",
+    "stem": "在概要设计中，系统架构图的主要作用是展示软件系统内部每个模块的详细算法逻辑（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 44 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "概要设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_045",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 45,
+    "type": "judge",
+    "stem": "若两个模块间仅通过数据参数传递信息，且参数均为简单类型，则它们的耦合类型为数据耦合（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 45 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "模块耦合",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_046",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 46,
+    "type": "judge",
+    "stem": "在概要设计中，模块间耦合度越低越好，因此设计时应尽量消除所有数据耦合，全部采用非直接耦合（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 46 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "概要设计",
+      "模块耦合",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_047",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 47,
+    "type": "judge",
+    "stem": "详细设计的主要任务是为每个模块确定内部实现细节，包括算法、数据结构和处理流程等（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 47 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "详细设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_048",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 48,
+    "type": "judge",
+    "stem": "在详细设计中，判定表适用于复杂条件组合，但条件项超过4个时其可读性显著下降（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 48 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "详细设计",
+      "判定表",
+      "条件组合覆盖",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_049",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 49,
+    "type": "judge",
+    "stem": "程序流程图主要用于描述程序的控制流程，一般不能直接表达数据结构（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 49 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_050",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 50,
+    "type": "judge",
+    "stem": "设计模式是针对特定编程语言（如Java）的固定代码解决方案，可以直接复制粘贴到任何项目中（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 软件设计」，出自《软件工程核心知识点2026 (1).docx》判断题第 50 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "设计模式",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_051",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 51,
+    "type": "judge",
+    "stem": "在编码实现中，程序中的注释应主要用于说明代码的功能意图、设计考虑或复杂逻辑，而不是简单重复代码语句（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 51 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_052",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 52,
+    "type": "judge",
+    "stem": "软件测试中的“路径覆盖”属于黑盒测试方法的一种（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件测试 · 黑盒测试」，出自《软件工程核心知识点2026 (1).docx》判断题第 52 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "黑盒测试",
+      "路径覆盖"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_053",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 53,
+    "type": "judge",
+    "stem": "回归测试是指当修复某个缺陷后，重新执行之前所有的测试用例，以确保修复没有引入新的缺陷（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 53 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "回归测试",
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_054",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 54,
+    "type": "judge",
+    "stem": "软件测试的目的是证实软件是正确的（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 54 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_055",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 55,
+    "type": "judge",
+    "stem": "等价类划分法是一种常用的白盒测试技术（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件测试 · 白盒测试」，出自《软件工程核心知识点2026 (1).docx》判断题第 55 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "白盒测试",
+      "等价类划分",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_056",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 56,
+    "type": "judge",
+    "stem": "功能测试是系统测试的主要内容，用于检查系统的功能、性能是否与需求规格说明相同（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 测试基础」，出自《软件工程核心知识点2026 (1).docx》判断题第 56 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "需求规格说明书",
+      "系统测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_057",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 57,
+    "type": "judge",
+    "stem": "白盒测试中的“条件覆盖”要求每个条件的所有可能取值至少被执行一次（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件测试 · 白盒测试」，出自《软件工程核心知识点2026 (1).docx》判断题第 57 题。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "白盒测试",
+      "条件覆盖",
+      "软件测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_058",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 58,
+    "type": "judge",
+    "stem": "改正性维护是指软件交付使用后，为识别和纠正已发现的错误与缺陷而进行的维护活动（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 0,
+    "answerText": "正确",
+    "analysis": "标准答案：正确（√）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 58 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件缺陷",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_059",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 59,
+    "type": "judge",
+    "stem": "适应性维护的主要目的是为软件增加新的业务功能，以提高用户满意度（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 59 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_judge_060",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 60,
+    "type": "judge",
+    "stem": "软件可维护性仅由程序代码质量决定，与文档质量、配置管理和测试支持无关（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": 1,
+    "answerText": "错误",
+    "analysis": "标准答案：错误（×）。本题考查「软件工程 · 编码与维护」，出自《软件工程核心知识点2026 (1).docx》判断题第 60 题。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "入门",
+    "tags": [
+      "软件维护",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_001",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 1,
+    "type": "short",
+    "stem": "请简要回答以下关于软件工程与软件过程的问题。\n（1）软件工程的定义。 （2）软件工程方法学的三要素。\n（3）软件过程的含义。 （4）软件过程模型的主要作用。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）将系统化、规范化、可度量的方法应用于软件开发、运行和维护。目的是提高软件生产率、保证质量、降低成本。\n（2）方法。工具和过程。\n（3）软件过程是软件开发、运行和维护中所使用的一系列活动、方法和实践。它包括活动、角色、制品、工具和约束等要素。\n（4）为软件开发活动提供组织框架和阶段划分。帮助控制进度、成本、质量和风险。",
+    "analysis": "参考答案（原文档）：（1）将系统化、规范化、可度量的方法应用于软件开发、运行和维护。目的是提高软件生产率、保证质量、降低成本。\n（2）方法。工具和过程。\n（3）软件过程是软件开发、运行和维护中所使用的一系列活动、方法和实践。它包括活动、角色、制品、工具和约束等要素。\n（4）为软件开发活动提供组织框架和阶段划分。帮助控制进度、成本、质量和风险。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件工程",
+      "软件维护",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_002",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 2,
+    "type": "short",
+    "stem": "请简要回答以下关于软件危机的问题。\n（1）软件危机的含义。\n（2）软件危机的两点典型表现。\n（3）软件危机的两点产生原因。\n（4）应对软件危机的核心思路。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）软件危机指在计算机软件开发和维护过程中遇到的一系列严重问题，包括成本估算不准、质量差、维护困难等。\n（2）对软件开发成本和进度估算不准确；软件产品质量难以保证。（每点1分，共2分）\n（3）忽视前期需求分析；软件复杂度随规模指数级上升。（每点1分，共2分）\n（4）采用工程化的方法开发和维护软件，推行软件工程的系统化、规范化实践。",
+    "analysis": "参考答案（原文档）：（1）软件危机指在计算机软件开发和维护过程中遇到的一系列严重问题，包括成本估算不准、质量差、维护困难等。\n（2）对软件开发成本和进度估算不准确；软件产品质量难以保证。（每点1分，共2分）\n（3）忽视前期需求分析；软件复杂度随规模指数级上升。（每点1分，共2分）\n（4）采用工程化的方法开发和维护软件，推行软件工程的系统化、规范化实践。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件工程",
+      "需求分析",
+      "软件维护",
+      "软件危机",
+      "软件工程基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_003",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 3,
+    "type": "short",
+    "stem": "请简要回答以下关于瀑布模型的问题。\n（1）瀑布模型的核心特点。 （2）瀑布模型的两点优点。\n（3）瀑布模型的两点缺点。 （4）瀑布模型的适用场景。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）开发过程线性、顺序执行，阶段划分明确。前一阶段完成并评审通过后，才能进入下一阶段。\n（2）阶段清晰，便于管理和文档交付；流程规范，质量有阶段保障。（每点1分，共2分）\n（3）难以适应需求变更，返工代价高；用户后期才能看到可运行产品。（每点1分，共2分）\n（4）需求稳定、明确，技术成熟的项目；文档要求严格、变更少的项目。",
+    "analysis": "参考答案（原文档）：（1）开发过程线性、顺序执行，阶段划分明确。前一阶段完成并评审通过后，才能进入下一阶段。\n（2）阶段清晰，便于管理和文档交付；流程规范，质量有阶段保障。（每点1分，共2分）\n（3）难以适应需求变更，返工代价高；用户后期才能看到可运行产品。（每点1分，共2分）\n（4）需求稳定、明确，技术成熟的项目；文档要求严格、变更少的项目。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "进阶",
+    "tags": [
+      "瀑布模型",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_004",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 4,
+    "type": "short",
+    "stem": "请简要回答以下关于RUP的问题。\n（1）RUP的三大核心特征。\n（2）初始阶段的主要目标。\n（3）细化阶段的主要目标。\n（4）构建阶段与移交阶段的核心区别。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）用例驱动、以架构为中心、迭代与增量开发。\n（2）确定项目范围与可行性，评估业务风险，达成项目共识。\n（3）细化需求，搭建系统核心架构，解决主要技术风险。\n（4）构建阶段完成产品功能开发与集成；移交阶段将产品交付用户，完成部署与验收。",
+    "analysis": "参考答案（原文档）：（1）用例驱动、以架构为中心、迭代与增量开发。\n（2）确定项目范围与可行性，评估业务风险，达成项目共识。\n（3）细化需求，搭建系统核心架构，解决主要技术风险。\n（4）构建阶段完成产品功能开发与集成；移交阶段将产品交付用户，完成部署与验收。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "进阶",
+    "tags": [
+      "RUP",
+      "可行性研究",
+      "用例图",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_005",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 5,
+    "type": "short",
+    "stem": "请简要回答以下关于敏捷开发的问题。\n（1）敏捷开发两大核心价值观：个体和互动高于什么？可工作的软件高于什么？\n（2）敏捷开发的迭代周期特点。\n（3）敏捷开发对待需求变更的核心态度。\n（4）敏捷开发的典型适用场景。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）个体和互动高于流程和工具；可工作的软件高于详尽的文档。\n（2）采用短周期迭代，通常1-4周为一个迭代，持续交付可工作的软件版本。\n（3）拥抱变化，通过短迭代快速响应需求变更，将变更转化为竞争优势。\n（4）需求变化快、不确定性高的项目；需要客户紧密协作、快速交付的项目。",
+    "analysis": "参考答案（原文档）：（1）个体和互动高于流程和工具；可工作的软件高于详尽的文档。\n（2）采用短周期迭代，通常1-4周为一个迭代，持续交付可工作的软件版本。\n（3）拥抱变化，通过短迭代快速响应需求变更，将变更转化为竞争优势。\n（4）需求变化快、不确定性高的项目；需要客户紧密协作、快速交付的项目。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "进阶",
+    "tags": [
+      "敏捷开发",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_006",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 6,
+    "type": "short",
+    "stem": "请简要回答以下关于过程模型选择的问题。\n（1）瀑布模型的核心开发推进方式。\n（2）敏捷开发的核心开发推进方式。\n（3）需求明确、变更极少的项目最适合采用哪种模型？\n（4）需求模糊、市场变化快的项目最适合采用哪种模型？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）按阶段线性顺序推进，阶段串行，前一阶段输出作为后一阶段输入。\n（2）迭代增量式推进，分多个短周期迭代，逐步完善功能并交付。\n（3）瀑布模型。 （4）敏捷开发模型。",
+    "analysis": "参考答案（原文档）：（1）按阶段线性顺序推进，阶段串行，前一阶段输出作为后一阶段输入。\n（2）迭代增量式推进，分多个短周期迭代，逐步完善功能并交付。\n（3）瀑布模型。 （4）敏捷开发模型。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "进阶",
+    "tags": [
+      "瀑布模型",
+      "敏捷开发",
+      "软件工程",
+      "软件过程模型"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_007",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 7,
+    "type": "short",
+    "stem": "请简要回答以下关于结构化需求分析的问题。\n（1）结构化分析方法的核心思想。\n（2）数据流图（DFD）的核心作用。\n（3）数据流图中加工与外部实体的符号区别。\n（4）数据字典在结构化分析中的作用。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）自顶向下、逐步求精，通过功能分解和数据建模描述系统需求。\n（2）描述系统中数据的流动、加工处理和存储过程，表达系统功能逻辑。\n（3）加工用圆或圆角矩形表示；外部实体用矩形表示。\n（4）定义数据流图中所有数据元素的含义、组成与约束，补充说明数据流图。",
+    "analysis": "参考答案（原文档）：（1）自顶向下、逐步求精，通过功能分解和数据建模描述系统需求。\n（2）描述系统中数据的流动、加工处理和存储过程，表达系统功能逻辑。\n（3）加工用圆或圆角矩形表示；外部实体用矩形表示。\n（4）定义数据流图中所有数据元素的含义、组成与约束，补充说明数据流图。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "进阶",
+    "tags": [
+      "需求分析",
+      "数据流图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_008",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 8,
+    "type": "short",
+    "stem": "请简要回答以下关于E-R图的问题。\n（1）E-R图的核心作用。\n（2）实体的含义与对应图形符号。\n（3）属性的含义与对应图形符号。\n（4）联系的含义与对应图形符号。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）用于结构化数据建模，描述系统中的实体、属性及实体之间的联系。\n（2）实体是系统中需要描述的客观对象；用矩形表示。\n（3）属性是实体的特征与性质；用椭圆表示。\n（4）联系是实体之间的关联关系；用菱形表示。",
+    "analysis": "参考答案（原文档）：（1）用于结构化数据建模，描述系统中的实体、属性及实体之间的联系。\n（2）实体是系统中需要描述的客观对象；用矩形表示。\n（3）属性是实体的特征与性质；用椭圆表示。\n（4）联系是实体之间的关联关系；用菱形表示。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "进阶",
+    "tags": [
+      "E-R图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_009",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 9,
+    "type": "short",
+    "stem": "请简要回答以下关于需求规格说明书的问题。\n（1）软件需求规格说明书（SRS）的核心作用。\n（2）SRS中功能需求的含义。\n（3）SRS中非功能需求的含义。\n（4）SRS中是否应包含模块内部的算法实现细节。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）明确系统需求，作为开发、测试、验收的共同依据，是供需双方的需求共识。\n（2）描述系统必须实现的功能、业务流程与输入输出规则。\n（3）描述系统的性能、可靠性、安全性、易用性等质量属性要求。\n（4）不应包含。SRS只描述\"做什么\"，不描述\"怎么做\"，实现细节属于设计阶段。",
+    "analysis": "参考答案（原文档）：（1）明确系统需求，作为开发、测试、验收的共同依据，是供需双方的需求共识。\n（2）描述系统必须实现的功能、业务流程与输入输出规则。\n（3）描述系统的性能、可靠性、安全性、易用性等质量属性要求。\n（4）不应包含。SRS只描述\"做什么\"，不描述\"怎么做\"，实现细节属于设计阶段。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "进阶",
+    "tags": [
+      "需求规格说明书",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_010",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 10,
+    "type": "short",
+    "stem": "请简要回答以下关于需求管理的问题。\n（1）需求评审的主要目的。\n（2）合格需求应具备的两个核心特性。\n（3）需求变更管理的核心目标。\n（4）需求变更是否应当完全禁止。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）发现需求中的错误、遗漏与不一致，提前修正缺陷，降低后期返工成本。\n（2）正确性、完整性（或一致性、可实现性、可测试性，答出两个即可）。\n（3）控制变更范围，评估变更影响，保证需求一致性，降低变更风险。\n（4）不应当。合理的变更应按流程管控，而非完全禁止。",
+    "analysis": "参考答案（原文档）：（1）发现需求中的错误、遗漏与不一致，提前修正缺陷，降低后期返工成本。\n（2）正确性、完整性（或一致性、可实现性、可测试性，答出两个即可）。\n（3）控制变更范围，评估变更影响，保证需求一致性，降低变更风险。\n（4）不应当。合理的变更应按流程管控，而非完全禁止。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_011",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 11,
+    "type": "short",
+    "stem": "请简要回答以下关于原型设计的问题。\n（1）原型设计的主要目的。\n（2）低保真原型的核心特点。\n（3）高保真原型的核心特点。\n（4）需求初步探索阶段最适合使用哪种原型。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）可视化呈现产品形态，帮助明确需求，尽早获取用户反馈，降低需求偏差。\n（2）制作成本低、速度快，侧重信息架构与业务流程，不追求视觉细节。\n（3）接近最终产品的视觉与交互效果，可模拟真实操作，体验感强。\n（4）低保真原型，可快速验证思路，沟通成本低。",
+    "analysis": "参考答案（原文档）：（1）可视化呈现产品形态，帮助明确需求，尽早获取用户反馈，降低需求偏差。\n（2）制作成本低、速度快，侧重信息架构与业务流程，不追求视觉细节。\n（3）接近最终产品的视觉与交互效果，可模拟真实操作，体验感强。\n（4）低保真原型，可快速验证思路，沟通成本低。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "进阶",
+    "tags": [
+      "原型模型",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_012",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 12,
+    "type": "short",
+    "stem": "请简要回答以下关于UI设计的问题。\n（1）UI设计一致性原则的含义。\n（2）UI设计易用性原则的含义。\n（3）UI设计中操作反馈的作用。\n（4）原型设计与UI设计的关系。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）界面布局、交互方式、视觉风格保持统一，降低用户学习成本与认知负担。\n（2）界面清晰直观，操作简单易懂，用户可快速上手完成任务。\n（3）及时响应用户操作，告知操作结果与系统状态，提升用户体验。\n（4）原型设计验证结构与流程，UI设计在原型基础上细化视觉与交互细节。",
+    "analysis": "参考答案（原文档）：（1）界面布局、交互方式、视觉风格保持统一，降低用户学习成本与认知负担。\n（2）界面清晰直观，操作简单易懂，用户可快速上手完成任务。\n（3）及时响应用户操作，告知操作结果与系统状态，提升用户体验。\n（4）原型设计验证结构与流程，UI设计在原型基础上细化视觉与交互细节。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "进阶",
+    "tags": [
+      "原型模型",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_013",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 13,
+    "type": "short",
+    "stem": "请简要回答以下关于概要设计的问题。\n（1）概要设计阶段的核心任务。\n（2）架构设计的主要内容。\n（3）接口设计的主要内容。\n（4）层次图在概要设计中的作用。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）确定系统总体架构、模块划分与对外接口，完成系统高层设计。\n（2）确定系统分层分模块的组织结构，选定技术架构与部署方案。\n（3）定义模块间、系统与外部系统间的交互规则、输入输出与协议。\n（4）直观展示系统的模块层次划分与调用关系，呈现系统整体结构。",
+    "analysis": "参考答案（原文档）：（1）确定系统总体架构、模块划分与对外接口，完成系统高层设计。\n（2）确定系统分层分模块的组织结构，选定技术架构与部署方案。\n（3）定义模块间、系统与外部系统间的交互规则、输入输出与协议。\n（4）直观展示系统的模块层次划分与调用关系，呈现系统整体结构。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "进阶",
+    "tags": [
+      "概要设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_014",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 14,
+    "type": "short",
+    "stem": "请简要回答以下关于详细设计的问题。\n（1）详细设计阶段的核心任务。\n（2）程序流程图的主要作用。\n（3）伪代码的主要优点。\n（4）详细设计与概要设计的分工区别。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）设计每个模块内部的算法、数据结构与处理流程，为编码提供直接依据。\n（2）描述程序内部的控制逻辑，包括顺序、分支、循环等执行流程。\n（3）接近自然语言与编程语言，便于描述算法逻辑，易转化为实际代码。\n（4）概要设计解决系统\"整体怎么组织\"，详细设计解决\"每个模块内部怎么实现\"。",
+    "analysis": "参考答案（原文档）：（1）设计每个模块内部的算法、数据结构与处理流程，为编码提供直接依据。\n（2）描述程序内部的控制逻辑，包括顺序、分支、循环等执行流程。\n（3）接近自然语言与编程语言，便于描述算法逻辑，易转化为实际代码。\n（4）概要设计解决系统\"整体怎么组织\"，详细设计解决\"每个模块内部怎么实现\"。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "进阶",
+    "tags": [
+      "概要设计",
+      "详细设计",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_015",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 15,
+    "type": "short",
+    "stem": "请简要回答以下关于模块独立性的问题。\n（1）衡量模块独立性的两个核心指标。\n（2）高内聚的含义。 （3）低耦合的含义。\n（4）模块设计的理想原则目标。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）内聚和耦合。\n（2）单个模块内部的元素联系紧密，专注完成单一完整的功能。\n（3）模块之间的依赖关系弱，接口简单，修改一个模块对其他模块影响小。\n（4）高内聚、低耦合，提升模块独立性与可维护性。",
+    "analysis": "参考答案（原文档）：（1）内聚和耦合。\n（2）单个模块内部的元素联系紧密，专注完成单一完整的功能。\n（3）模块之间的依赖关系弱，接口简单，修改一个模块对其他模块影响小。\n（4）高内聚、低耦合，提升模块独立性与可维护性。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "进阶",
+    "tags": [
+      "模块耦合",
+      "模块内聚",
+      "软件维护",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_016",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 16,
+    "type": "short",
+    "stem": "请简要回答以下关于软件体系结构风格的问题。\n（1）C/S架构的核心含义。\n（2）B/S架构的核心含义。\n（3）管道-过滤器架构风格的特点。\n（4）多层架构的核心优势。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）客户端/服务器架构，客户端负责交互与部分计算，服务器负责核心业务与数据。\n（2）浏览器/服务器架构，以浏览器为客户端，核心逻辑集中在服务器端。\n（3）数据通过管道在过滤器之间传递，每个过滤器独立处理数据，松耦合。\n（4）职责分离，各层独立演化，便于维护、扩展与复用。",
+    "analysis": "参考答案（原文档）：（1）客户端/服务器架构，客户端负责交互与部分计算，服务器负责核心业务与数据。\n（2）浏览器/服务器架构，以浏览器为客户端，核心逻辑集中在服务器端。\n（3）数据通过管道在过滤器之间传递，每个过滤器独立处理数据，松耦合。\n（4）职责分离，各层独立演化，便于维护、扩展与复用。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "进阶",
+    "tags": [
+      "模块耦合",
+      "软件维护",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_017",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 17,
+    "type": "short",
+    "stem": "请简要回答以下关于编码质量与代码评审的问题。\n（1）高质量代码的两个核心特征。\n（2）代码评审的核心目的。\n（3）编码规范的主要作用。\n（4）代码注释的核心作用。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）可读性好、可维护性强（或正确可靠、结构清晰、命名规范，答出两个即可）。\n（2）提前发现代码缺陷与设计问题，统一编码规范，提升代码质量与团队共识。\n（3）统一代码风格，提升可读性与可维护性，降低团队协作成本。\n（4）说明代码的设计意图、复杂逻辑与注意事项，辅助理解与维护。",
+    "analysis": "参考答案（原文档）：（1）可读性好、可维护性强（或正确可靠、结构清晰、命名规范，答出两个即可）。\n（2）提前发现代码缺陷与设计问题，统一编码规范，提升代码质量与团队共识。\n（3）统一代码风格，提升可读性与可维护性，降低团队协作成本。\n（4）说明代码的设计意图、复杂逻辑与注意事项，辅助理解与维护。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "进阶",
+    "tags": [
+      "代码评审",
+      "软件维护",
+      "团队管理",
+      "软件缺陷",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_018",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 18,
+    "type": "short",
+    "stem": "请简要回答以下关于软件测试阶段的问题。\n（1）单元测试的测试对象与核心目标。\n（2）集成测试的核心目标。\n（3）系统测试的核心依据。\n（4）验收测试的核心参与主体。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）测试对象是软件最小可测试单元（如函数、模块）；目标是验证单元内部逻辑正确性。\n（2）将模块组装后，测试模块间接口与协同工作是否正确。\n（3）依据需求规格说明书，对完整系统进行全功能与非功能测试。\n（4）用户或客户主导，验证系统是否满足业务需求与验收标准。",
+    "analysis": "参考答案（原文档）：（1）测试对象是软件最小可测试单元（如函数、模块）；目标是验证单元内部逻辑正确性。\n（2）将模块组装后，测试模块间接口与协同工作是否正确。\n（3）依据需求规格说明书，对完整系统进行全功能与非功能测试。\n（4）用户或客户主导，验证系统是否满足业务需求与验收标准。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "需求规格说明书",
+      "软件测试",
+      "单元测试",
+      "集成测试",
+      "系统测试",
+      "验收测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_019",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 19,
+    "type": "short",
+    "stem": "请简要回答以下关于软件维护的问题。\n（1）改正性维护的含义。 （2）适应性维护的含义。\n（3）完善性维护的含义。 （4）预防性维护的含义。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）识别并纠正软件中已发现的错误与缺陷的维护活动。\n（2）为适配运行环境（如操作系统、数据库）变化而进行的维护。\n（3）为增加新功能、优化性能与体验而进行的维护，是维护的主要类型。\n（4）为提升软件可维护性、预防未来问题而进行的主动维护。",
+    "analysis": "参考答案（原文档）：（1）识别并纠正软件中已发现的错误与缺陷的维护活动。\n（2）为适配运行环境（如操作系统、数据库）变化而进行的维护。\n（3）为增加新功能、优化性能与体验而进行的维护，是维护的主要类型。\n（4）为提升软件可维护性、预防未来问题而进行的主动维护。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "进阶",
+    "tags": [
+      "软件维护",
+      "软件缺陷",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_short_020",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 20,
+    "type": "short",
+    "stem": "请简要回答以下关于软件研发管理的问题。\n（1）项目团队人员管理的核心内容。\n（2）软件工作量估算的两种常用方法。\n（3）甘特图在进度管理中的作用。\n（4）软件风险管理的核心目标。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）角色分工、沟通协作、团队建设、激励与冲突处理等。\n（2）代码行估算法、功能点估算法（或专家估算、类比估算，答出两种即可）。\n（3）直观展示任务的起止时间、进度与依赖关系，便于跟踪与管控项目进度。\n（4）识别、分析风险，制定应对方案并监控，降低风险发生概率与负面影响。",
+    "analysis": "参考答案（原文档）：（1）角色分工、沟通协作、团队建设、激励与冲突处理等。\n（2）代码行估算法、功能点估算法（或专家估算、类比估算，答出两种即可）。\n（3）直观展示任务的起止时间、进度与依赖关系，便于跟踪与管控项目进度。\n（4）识别、分析风险，制定应对方案并监控，降低风险发生概率与负面影响。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "进阶",
+    "tags": [
+      "甘特图",
+      "功能点估算",
+      "团队管理",
+      "工作量估算",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_001",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 1,
+    "type": "comprehensive",
+    "stem": "第1题汽车制造企业ERP系统过程模型选型\n项目背景：某大型国有汽车制造企业计划升级生产管理ERP系统，覆盖生产计划排程、物料需求管理、生产质量管控、财务成本核算四大核心业务。企业线下业务流程已标准化运行多年，需求边界清晰、变更频率低，项目需满足工业信息化安全合规要求，交付过程要求完整的阶段文档与里程碑评审。\n核心功能模块：\n•生产计划模块：年度生产计划拆解、车间工单下发、生产进度跟踪、产能负荷分析\n•物料管理模块：BOM管理、物料需求计算、采购申请、库存盘点、出入库管控\n•质量管控模块：工序质检记录、不良品追溯、质量报表分析、供应商质量评分\n•财务核算模块：生产成本归集、成本分摊计算、财务凭证生成、报表统计分析\n问题：\n1.请分别简述瀑布模型、敏捷Scrum模型、螺旋模型的核心思想与典型适用场景。\n2.结合本项目背景，判断最适合采用的软件过程模型并说明理由；同时说明原型法在本项目中可应用的具体环节。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）三类模型核心思想与适用场景\n瀑布模型：线性顺序开发，分为需求分析、设计、编码、测试、运维五阶段，按顺序推进，前一阶段输出为后一阶段输入，重视阶段评审与完整文档。适用于需求稳定、变更少，对文档合规与过程管控要求高的工业、政务、金融类大型项目。\n敏捷 Scrum 模型：迭代增量开发，以 2-4 周的冲刺周期持续交付可用软件增量；响应需求变更快，强调团队协作与用户反馈，弱化文档。适用于需求模糊、迭代频繁的互联网产品与创新型项目。\n螺旋模型：融合瀑布模型与原型法，核心引入风险分析；按制定计划、风险分析、工程实现、客户评估四个环节循环迭代，逐步完善系统。适用于规模大、技术复杂度高、风险多的大型系统级项目。\n（2）模型选型与原型法应用\n选型结论：最适合采用瀑布模型，理由：\n该汽车制造企业业务流程标准化程度高，需求清晰、变更少，匹配瀑布模型的适用前提；\n项目需满足工业信息化合规要求，瀑布模型分阶段交付文档、设置里程碑评审的特性，可适配企业内控与行业监管要求；\n多模块大型企业级系统采用线性推进模式，能保障范围、进度、成本可控，降低多团队协同的管理难度。\n原型法适用环节：\n需求分析阶段：制作生产排程、质量追溯看板等核心界面的快速原型，与一线业务人员确认操作流程，提前澄清需求歧义；\n报表与数据看板模块：制作管理层生产、财务数据看板的交互原型，验证数据展示与交互逻辑，减少后期设计返工。",
+    "analysis": "参考答案（原文档）：（1）三类模型核心思想与适用场景\n瀑布模型：线性顺序开发，分为需求分析、设计、编码、测试、运维五阶段，按顺序推进，前一阶段输出为后一阶段输入，重视阶段评审与完整文档。适用于需求稳定、变更少，对文档合规与过程管控要求高的工业、政务、金融类大型项目。\n敏捷 Scrum 模型：迭代增量开发，以 2-4 周的冲刺周期持续交付可用软件增量；响应需求变更快，强调团队协作与用户反馈，弱化文档。适用于需求模糊、迭代频繁的互联网产品与创新型项目。\n螺旋模型：融合瀑布模型与原型法，核心引入风险分析；按制定计划、风险分析、工程实现、客户评估四个环节循环迭代，逐步完善系统。适用于规模大、技术复杂度高、风险多的大型系统级项目。\n（2）模型选型与原型法应用\n选型结论：最适合采用瀑布模型，理由：\n该汽车制造企业业务流程标准化程度高，需求清晰、变更少，匹配瀑布模型的适用前提；\n项目需满足工业信息化合规要求，瀑布模型分阶段交付文档、设置里程碑评审的特性，可适配企业内控与行业监管要求；\n多模块大型企业级系统采用线性推进模式，能保障范围、进度、成本可控，降低多团队协同的管理难度。\n原型法适用环节：\n需求分析阶段：制作生产排程、质量追溯看板等核心界面的快速原型，与一线业务人员确认操作流程，提前澄清需求歧义；\n报表与数据看板模块：制作管理层生产、财务数据看板的交互原型，验证数据展示与交互逻辑，减少后期设计返工。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件过程模型",
+    "difficulty": "高级",
+    "tags": [
+      "瀑布模型",
+      "敏捷开发",
+      "Scrum",
+      "螺旋模型",
+      "原型模型",
+      "需求分析"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_002",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 2,
+    "type": "comprehensive",
+    "stem": "第2题 高校校园二手物品交易平台可行性研究\n项目背景：某高校学生创业团队计划开发校园二手交易小程序，为在校学生提供闲置发布、交易对接、物品鉴定、公益捐赠等服务。项目需对接校园统一身份认证，预算有限，须遵循校园管理规范，防控交易纠纷与安全风险。\n核心功能模块：\n•物品发布模块：闲置物品信息上传、分类标签设置、价格标注、上下架管理\n•交易沟通模块：站内即时消息、交易意向确认、线下交易时间地点约定\n•鉴定服务模块：数码、美妆类物品官方鉴定申请、鉴定结果公示\n•公益捐赠模块：闲置物品捐赠申请、捐赠流程跟踪、公益积分发放\n•用户管理模块：校园身份认证、信用积分管理、违规举报处理\n问题：\n1.软件可行性研究通常包含技术可行性、经济可行性、操作可行性、社会可行性四个核心维度，请分别简述其内涵。\n2.结合本校园二手交易小程序项目，从经济可行性与操作可行性角度分析项目的可行性与潜在风险。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）可行性研究四大核心维度内涵\n技术可行性：评估项目所需的技术栈、硬件资源、团队技术能力是否满足开发要求，判断现有技术能否实现系统的功能、性能、安全等全部要求，是否存在不可攻克的技术难点。\n经济可行性：评估项目的开发成本、运维成本、预期收益，开展投入产出分析，判断项目在财务上是否具备合理性，是否具备盈利空间与投资价值。\n操作可行性：评估目标用户的使用能力、组织的管理流程、现有业务体系能否支撑系统落地运行，判断系统上线后能否被用户顺利接纳、正常运转。\n社会可行性：评估项目是否符合法律法规、行业规范、公序良俗，是否满足监管要求，是否存在政策风险、舆论风险、合规风险。\n（2）经济可行性与操作可行性分析\n经济可行性——可行点：项目基于微信小程序开发，无需独立客户端，开发门槛低、初始投入少；校园用户群体集中，线下推广成本低；可通过商家入驻佣金、鉴定服务费、广告位等方式获得收益，整体试错成本低。\n经济可行性——潜在风险：校园用户规模有限，单用户价值低，盈利空间狭窄；交易纠纷赔付、平台运营人力会产生额外成本；长期运维、服务器扩容、安全防护需要持续投入，盈利模式可持续性弱。\n操作可行性——可行点：目标用户以在校学生为主，智能手机使用熟练，接受线上二手交易的意愿强；对接校园统一身份认证可保障用户真实性，降低信任成本；交易场景集中在校园内，线下交付便捷，流程简单易落地。\n操作可行性——潜在风险：部分低年级学生、教职工用户操作能力不足；物品鉴定、交易纠纷处理需要人工运营介入，学生创业团队人力有限；校园管理方可能对交易品类、交易行为有管控约束，存在合规风险。",
+    "analysis": "参考答案（原文档）：（1）可行性研究四大核心维度内涵\n技术可行性：评估项目所需的技术栈、硬件资源、团队技术能力是否满足开发要求，判断现有技术能否实现系统的功能、性能、安全等全部要求，是否存在不可攻克的技术难点。\n经济可行性：评估项目的开发成本、运维成本、预期收益，开展投入产出分析，判断项目在财务上是否具备合理性，是否具备盈利空间与投资价值。\n操作可行性：评估目标用户的使用能力、组织的管理流程、现有业务体系能否支撑系统落地运行，判断系统上线后能否被用户顺利接纳、正常运转。\n社会可行性：评估项目是否符合法律法规、行业规范、公序良俗，是否满足监管要求，是否存在政策风险、舆论风险、合规风险。\n（2）经济可行性与操作可行性分析\n经济可行性——可行点：项目基于微信小程序开发，无需独立客户端，开发门槛低、初始投入少；校园用户群体集中，线下推广成本低；可通过商家入驻佣金、鉴定服务费、广告位等方式获得收益，整体试错成本低。\n经济可行性——潜在风险：校园用户规模有限，单用户价值低，盈利空间狭窄；交易纠纷赔付、平台运营人力会产生额外成本；长期运维、服务器扩容、安全防护需要持续投入，盈利模式可持续性弱。\n操作可行性——可行点：目标用户以在校学生为主，智能手机使用熟练，接受线上二手交易的意愿强；对接校园统一身份认证可保障用户真实性，降低信任成本；交易场景集中在校园内，线下交付便捷，流程简单易落地。\n操作可行性——潜在风险：部分低年级学生、教职工用户操作能力不足；物品鉴定、交易纠纷处理需要人工运营介入，学生创业团队人力有限；校园管理方可能对交易品类、交易行为有管控约束，存在合规风险。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "项目管理",
+    "difficulty": "高级",
+    "tags": [
+      "可行性研究",
+      "团队管理",
+      "软件工程",
+      "项目管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_003",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 3,
+    "type": "comprehensive",
+    "stem": "第3题 连锁健身房会员管理系统需求分析\n项目背景：某连锁健身品牌计划建设统一会员管理系统，替换门店分散Excel管理方式，覆盖会员管理、卡务管控、约课排班、消费结算全流程数字化，实现多门店数据互通与总部集中管控。\n核心功能模块：\n•会员管理模块：会员注册、信息维护、会员卡办理/续费/升级、会员积分管理\n•课程管理模块：团课课程创建、排课计划设置、课程容量管控、课程取消调整\n•预约管理模块：会员线上约课、预约取消、签到核销、预约记录查询\n•教练管理模块：教练信息管理、排班设置、授课统计、绩效核算\n•财务结算模块：办卡收款记录、消费核销、门店营收统计、财务报表生成\n问题：\n1.请绘制该系统的核心ER图，标注核心实体、关键属性、实体间联系及联系类型（1:1、1:n、m:n）。\n2.请阐述软件需求规格说明书（SRS）的核心作用，并说明该会员管理系统的SRS中，功能需求与非功能需求应包含的核心内容。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）系统核心ER图\n实体间联系与类型：\n会员↔会员卡：1:n（一对多），联系名：办理\n会员↔课程：m:n（多对多），联系名：预约\n教练↔课程：1:n（一对多），联系名：授课\n门店↔教练：1:n（一对多），联系名：归属\n门店↔会员：m:n（多对多），联系名：消费\nER图结构示意：\n（2）需求规格说明书（SRS）的作用与核心内容\nSRS核心作用：\n是需求阶段的正式交付物，是开发方与客户达成的需求约定，是项目最终验收的法定基准；\n是后续系统设计、编码实现、测试方案制定的核心依据，为全研发流程提供统一的需求标尺；\n是需求变更管控、项目范围管控的核心依据，可有效遏制需求蔓延、降低沟通偏差。\n核心内容——功能需求：会员信息全生命周期管理、会员卡办理/续费/升级、课程排课与预约签到、教练排班与绩效核算、多门店财务结算、数据统计报表等功能的输入规则、处理逻辑、输出标准。\n核心内容——非功能需求：性能需求（预约响应时间、并发用户数）、安全性需求（会员隐私加密、操作权限分级）、可用性需求（系统全年可用率、故障恢复时长）、兼容性需求（PC端+移动端适配、主流浏览器兼容）。",
+    "analysis": "参考答案（原文档）：（1）系统核心ER图\n实体间联系与类型：\n会员↔会员卡：1:n（一对多），联系名：办理\n会员↔课程：m:n（多对多），联系名：预约\n教练↔课程：1:n（一对多），联系名：授课\n门店↔教练：1:n（一对多），联系名：归属\n门店↔会员：m:n（多对多），联系名：消费\nER图结构示意：\n（2）需求规格说明书（SRS）的作用与核心内容\nSRS核心作用：\n是需求阶段的正式交付物，是开发方与客户达成的需求约定，是项目最终验收的法定基准；\n是后续系统设计、编码实现、测试方案制定的核心依据，为全研发流程提供统一的需求标尺；\n是需求变更管控、项目范围管控的核心依据，可有效遏制需求蔓延、降低沟通偏差。\n核心内容——功能需求：会员信息全生命周期管理、会员卡办理/续费/升级、课程排课与预约签到、教练排班与绩效核算、多门店财务结算、数据统计报表等功能的输入规则、处理逻辑、输出标准。\n核心内容——非功能需求：性能需求（预约响应时间、并发用户数）、安全性需求（会员隐私加密、操作权限分级）、可用性需求（系统全年可用率、故障恢复时长）、兼容性需求（PC端+移动端适配、主流浏览器兼容）。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "高级",
+    "tags": [
+      "需求分析",
+      "需求规格说明书",
+      "E-R图",
+      "软件维护",
+      "并发性能",
+      "响应时间"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_004",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 4,
+    "type": "comprehensive",
+    "stem": "第4题在线外卖平台面向对象需求分析\n项目背景：某本地生活服务平台开发在线外卖点餐系统，包含用户端小程序、商家端管理后台、骑手端APP、平台运营后台四个终端，覆盖用户点餐、商家接单出餐、骑手配送、平台监管全业务流程。\n核心功能模块：\n•用户点餐模块：商家浏览、菜品选购、购物车管理、下单支付、订单跟踪、评价退款\n•商家管理模块：菜品上下架、订单接单、出餐确认、店铺装修、营收统计\n•骑手配送模块：订单抢单/派单、到店取餐、配送确认、配送路径导航\n•订单管理模块：订单全生命周期状态流转、异常订单处理、订单数据同步\n•支付结算模块：在线支付、商家结算、骑手佣金核算、平台服务费扣除\n问题：\n1.识别该平台的所有参与者，选取\"普通用户\"角色绘制核心用例图（至少包含5个用例），并举例说明包含关系、扩展关系的应用场景。\n2.请识别订单管理模块的核心类（至少5个），说明类之间的关联、聚合/组合关系，绘制类图核心结构并标注多重度。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）用例图相关\n系统参与者：普通用户、入驻商家、配送骑手、平台管理员\n普通用户核心用例（共5个）：浏览商家菜品、加入购物车、下单支付、查询订单状态、申请售后退款\n用例关系应用：\n包含关系：\"下单支付\"用例包含\"选择收货地址\"用例。地址选择是下单流程中必选的公共子流程，所有下单场景都必须执行该步骤。\n扩展关系：\"查询订单\"用例可扩展\"申请退款\"用例。退款是可选分支流程，仅当订单处于可退款状态时才会触发，不影响查询订单的主流程。\n用例图结构示意：\n（2）类图核心结构\n核心类与核心属性：\n用户类：用户ID、手机号、收货地址、账户余额\n商家类：商家ID、店铺名称、入驻地址、经营状态\n订单类：订单ID、订单状态、下单时间、总金额、收货地址\n订单项类：订单项ID、商品数量、商品单价、小计金额\n商品类：商品ID、商品名称、商品价格、库存数量\n类间关系与多重度：\n用户类→订单类：一对多关联（1:0..*）\n商家类→订单类：一对多关联（1:0..*）\n订单类→订单项类：组合关系（1:1..*），订单与订单项同生同灭\n商品类→订单项类：一对多关联（1:0..*）\n类图结构示意：",
+    "analysis": "参考答案（原文档）：（1）用例图相关\n系统参与者：普通用户、入驻商家、配送骑手、平台管理员\n普通用户核心用例（共5个）：浏览商家菜品、加入购物车、下单支付、查询订单状态、申请售后退款\n用例关系应用：\n包含关系：\"下单支付\"用例包含\"选择收货地址\"用例。地址选择是下单流程中必选的公共子流程，所有下单场景都必须执行该步骤。\n扩展关系：\"查询订单\"用例可扩展\"申请退款\"用例。退款是可选分支流程，仅当订单处于可退款状态时才会触发，不影响查询订单的主流程。\n用例图结构示意：\n（2）类图核心结构\n核心类与核心属性：\n用户类：用户ID、手机号、收货地址、账户余额\n商家类：商家ID、店铺名称、入驻地址、经营状态\n订单类：订单ID、订单状态、下单时间、总金额、收货地址\n订单项类：订单项ID、商品数量、商品单价、小计金额\n商品类：商品ID、商品名称、商品价格、库存数量\n类间关系与多重度：\n用户类→订单类：一对多关联（1:0..*）\n商家类→订单类：一对多关联（1:0..*）\n订单类→订单项类：组合关系（1:1..*），订单与订单项同生同灭\n商品类→订单项类：一对多关联（1:0..*）\n类图结构示意：",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "可行性研究与需求",
+    "difficulty": "高级",
+    "tags": [
+      "需求分析",
+      "用例图",
+      "类图",
+      "软件工程",
+      "可行性研究与需求"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_005",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 5,
+    "type": "comprehensive",
+    "stem": "第5题 高并发电商分布式订单体系概要设计及AI编码落地\n项目背景：某头部电商重构分布式订单系统，支持百万级高并发下单、实时库存扣减、多渠道支付回调与物流同步；采用微服务架构构建，具备高可用、可扩展、故障隔离能力。\n核心功能模块：\n•订单服务：订单创建、订单状态管理、订单查询、订单取消\n•库存服务：库存扣减、库存回补、库存查询、库存预警\n•支付服务：支付请求转发、支付结果回调、对账结算\n•物流服务：物流单创建、物流状态同步、配送轨迹查询\n•用户服务：用户信息校验、收货地址管理、权益抵扣\n问题：\n1.请设计该系统的分层架构方案，绘制系统层次图，说明各层的核心职责与交互关系。\n2.在该分布式电商订单系统的研发中，使用AI编码需要遵循哪些规范约束，才能保障输出高质量的工程代码？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）系统分层架构与层次图\n采用微服务分层架构，从下到上共5层，核心职责如下：\n层次图结构示意：\n（2）使用AI编码需要遵循规范约束\n使用AI编码可从四个维度落实规范约束，保障代码质量：\n需求理解约束：严格对齐正式需求，禁止AI自行增删业务逻辑，订单状态流转、库存扣减规则等核心逻辑必须与需求完全一致。\n功能实现约束：订单创建、库存扣减、支付回调等写操作必须实现幂等；跨服务调用配置超时熔断；严禁跨服务直接操作数据库。\n代码规范约束：统一命名、注释与接口响应格式，错误码按订单/库存/支付业务域分段，适配多服务协同。\n性能安全约束：订单、库存等高频查询遵循索引规范，支撑高并发；敏感数据脱敏，禁止硬编码支付密钥等信息，保障资金与数据安全。",
+    "analysis": "参考答案（原文档）：（1）系统分层架构与层次图\n采用微服务分层架构，从下到上共5层，核心职责如下：\n层次图结构示意：\n（2）使用AI编码需要遵循规范约束\n使用AI编码可从四个维度落实规范约束，保障代码质量：\n需求理解约束：严格对齐正式需求，禁止AI自行增删业务逻辑，订单状态流转、库存扣减规则等核心逻辑必须与需求完全一致。\n功能实现约束：订单创建、库存扣减、支付回调等写操作必须实现幂等；跨服务调用配置超时熔断；严禁跨服务直接操作数据库。\n代码规范约束：统一命名、注释与接口响应格式，错误码按订单/库存/支付业务域分段，适配多服务协同。\n性能安全约束：订单、库存等高频查询遵循索引规范，支撑高并发；敏感数据脱敏，禁止硬编码支付密钥等信息，保障资金与数据安全。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "高级",
+    "tags": [
+      "概要设计",
+      "并发性能",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_006",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 6,
+    "type": "comprehensive",
+    "stem": "第6题 商业银行信贷系统编码质量管控方案\n项目背景：某城商行搭建新一代信贷核心系统，覆盖信贷全流程业务。系统对代码安全、可维护性及合规性要求极高，研发团队计划引入大模型辅助编码，并建立严格的代码评审与静态检测机制。\n核心功能模块：\n•客户信息模块：客户资料录入、资质校验、征信查询、信息归档\n•授信审批模块：自动审批规则、人工审批流程、额度核定、审批记录\n•放款核算模块：合同生成、放款审核、资金划转、账务核算\n•贷后管理模块：还款计划、逾期催收、额度调整、风险预警\n问题：\n1.请阐述代码评审（CodeReview）的核心检查维度，并说明其在金融类项目中的特殊价值。\n2.结合本项目场景，说明使用大模型辅助编码的风险与注意事项。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）代码评审核心维度与金融项目价值\n核心检查维度：\n功能正确性：代码逻辑是否匹配需求，边界条件、异常分支处理是否完整，是否存在业务逻辑漏洞。\n代码规范性：是否符合团队编码规范，命名、注释、代码格式是否统一，代码可读性是否达标。\n安全性：是否存在SQL注入、越权访问、敏感数据明文存储、硬编码密钥等安全漏洞。\n性能效率：是否存在性能瓶颈，如循环内数据库查询、大对象内存占用、未释放资源。\n可维护性：代码耦合度是否过高，是否符合单一职责、开闭原则，是否存在冗余重复逻辑。\n金融项目特殊价值：\n保障业务合规：信贷系统受金融强监管，代码评审可校验账务核算、风控规则的准确性，避免合规风险。\n防范资金风险：系统涉及额度核定、资金划转，代码评审可提前排查逻辑漏洞，避免资金损失、账务错乱。\n保护数据安全：客户征信、财务信息属于高度敏感数据，评审可提前发现数据泄露风险，满足等保要求。\n保障系统稳定：金融系统对可用性要求极高，评审可降低线上故障概率，避免系统宕机影响业务连续运行。\n（2）大模型编码风险\n大模型辅助编码的核心风险：\n1、生成代码可能存在逻辑漏洞、安全隐患，且可能引入未授权开源代码，存在知识产权与合规风险；\n2、过度依赖会降低开发人员对业务逻辑的掌控力，生成代码可能不符合项目架构规范与金融场景要求；\n3、若输入敏感业务数据、客户信息，存在数据泄露风险。",
+    "analysis": "参考答案（原文档）：（1）代码评审核心维度与金融项目价值\n核心检查维度：\n功能正确性：代码逻辑是否匹配需求，边界条件、异常分支处理是否完整，是否存在业务逻辑漏洞。\n代码规范性：是否符合团队编码规范，命名、注释、代码格式是否统一，代码可读性是否达标。\n安全性：是否存在SQL注入、越权访问、敏感数据明文存储、硬编码密钥等安全漏洞。\n性能效率：是否存在性能瓶颈，如循环内数据库查询、大对象内存占用、未释放资源。\n可维护性：代码耦合度是否过高，是否符合单一职责、开闭原则，是否存在冗余重复逻辑。\n金融项目特殊价值：\n保障业务合规：信贷系统受金融强监管，代码评审可校验账务核算、风控规则的准确性，避免合规风险。\n防范资金风险：系统涉及额度核定、资金划转，代码评审可提前排查逻辑漏洞，避免资金损失、账务错乱。\n保护数据安全：客户征信、财务信息属于高度敏感数据，评审可提前发现数据泄露风险，满足等保要求。\n保障系统稳定：金融系统对可用性要求极高，评审可降低线上故障概率，避免系统宕机影响业务连续运行。\n（2）大模型编码风险\n大模型辅助编码的核心风险：\n1、生成代码可能存在逻辑漏洞、安全隐患，且可能引入未授权开源代码，存在知识产权与合规风险；\n2、过度依赖会降低开发人员对业务逻辑的掌控力，生成代码可能不符合项目架构规范与金融场景要求；\n3、若输入敏感业务数据、客户信息，存在数据泄露风险。",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "编码与维护",
+    "difficulty": "高级",
+    "tags": [
+      "模块耦合",
+      "代码评审",
+      "软件维护",
+      "团队管理",
+      "软件工程",
+      "编码与维护"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_007",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 7,
+    "type": "comprehensive",
+    "stem": "第7题城市公交智慧出行小程序测试与运维\n项目背景：某市公交集团推出\"智慧公交出行\"小程序，面向全市百万市民提供实时公交位置查询、扫码乘车、线路规划、失物招领等服务。早高峰时段访问量集中，系统稳定性、响应速度直接影响市民出行体验。\n核心功能模块：\n•实时查询模块：公交实时位置、到站预测、线路站点查询\n•扫码乘车模块：乘车码生成、扫码核验、车费扣减、账单查询\n•线路规划模块：起终点输入、换乘方案推荐、步行导航、到站提醒\n•个人中心模块：实名信息、乘车记录、卡包管理、意见反馈\n•失物招领模块：失物信息发布、线索提交、认领审核、信息公示\n问题：\n1.请简述单元测试、集成测试、系统测试、验收测试、回归测试的核心目标与主要测试方法。\n2.针对本公交出行小程序，除功能测试外，需重点开展哪些非功能测试？并说明系统上线后常见的运维类型有哪些。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）五类测试的核心目标与方法\n1、单元测试：核心目标是验证单个函数、类、独立模块的代码逻辑正确性；以白盒测试为主，由开发工程师执行。\n2、集成测试：核心目标是验证模块间接口调用、数据交互的正确性，排查联调缺陷；采用白盒+黑盒结合的方法。\n3、系统测试：核心目标是验证完整系统是否满足全部功能与非功能需求；以黑盒测试为主，由测试工程师全程执行。\n4、验收测试：核心目标是由需求方确认系统是否符合业务预期，判定是否可交付上线；以黑盒测试为主。\n5、回归测试：核心目标是验证代码变更、缺陷修复后，原有功能是否正常，避免引入新缺陷；黑盒测试为主。\n（2）非功能测试与运维类型\n重点非功能测试：\n1、性能测试：验证早高峰高并发场景下系统表现，核心场景为大量用户同时刷新实时公交、生成乘车码；测试响应时间、吞吐量、服务器资源使用率。\n2、兼容性测试：覆盖不同品牌、系统版本的手机，适配微信不同版本，确保小程序全终端可用。\n3、可靠性测试：验证系统连续运行稳定性，模拟服务器故障、网络波动，测试服务降级、故障自愈能力。\n4、安全性测试：验证乘车码防伪造、防重放机制，用户信息加密存储，接口防篡改、防越权访问。\n5、易用性测试：针对老年用户群体优化操作流程，降低扫码、查询的操作门槛。\n常见运维类型：\n日常运维：服务器资源监控、日志巡检、配置调整、资源扩容、日常数据备份。\n故障运维：系统异常排查、紧急故障修复、服务快速恢复、故障根因分析与复盘。\n安全运维：漏洞扫描与修复、系统安全加固、攻击防护、数据备份与恢复演练。\n变更运维：版本灰度发布、配置变更管控、功能上下线、生产环境变更审核。",
+    "analysis": "参考答案（原文档）：（1）五类测试的核心目标与方法\n1、单元测试：核心目标是验证单个函数、类、独立模块的代码逻辑正确性；以白盒测试为主，由开发工程师执行。\n2、集成测试：核心目标是验证模块间接口调用、数据交互的正确性，排查联调缺陷；采用白盒+黑盒结合的方法。\n3、系统测试：核心目标是验证完整系统是否满足全部功能与非功能需求；以黑盒测试为主，由测试工程师全程执行。\n4、验收测试：核心目标是由需求方确认系统是否符合业务预期，判定是否可交付上线；以黑盒测试为主。\n5、回归测试：核心目标是验证代码变更、缺陷修复后，原有功能是否正常，避免引入新缺陷；黑盒测试为主。\n（2）非功能测试与运维类型\n重点非功能测试：\n1、性能测试：验证早高峰高并发场景下系统表现，核心场景为大量用户同时刷新实时公交、生成乘车码；测试响应时间、吞吐量、服务器资源使用率。\n2、兼容性测试：覆盖不同品牌、系统版本的手机，适配微信不同版本，确保小程序全终端可用。\n3、可靠性测试：验证系统连续运行稳定性，模拟服务器故障、网络波动，测试服务降级、故障自愈能力。\n4、安全性测试：验证乘车码防伪造、防重放机制，用户信息加密存储，接口防篡改、防越权访问。\n5、易用性测试：针对老年用户群体优化操作流程，降低扫码、查询的操作门槛。\n常见运维类型：\n日常运维：服务器资源监控、日志巡检、配置调整、资源扩容、日常数据备份。\n故障运维：系统异常排查、紧急故障修复、服务快速恢复、故障根因分析与复盘。\n安全运维：漏洞扫描与修复、系统安全加固、攻击防护、数据备份与恢复演练。\n变更运维：版本灰度发布、配置变更管控、功能上下线、生产环境变更审核。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "高级",
+    "tags": [
+      "黑盒测试",
+      "白盒测试",
+      "单元测试",
+      "集成测试",
+      "系统测试",
+      "验收测试"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_sweng_comp_008",
+    "source": "软件工程核心知识点2026 (1).docx",
+    "sourceNo": 8,
+    "type": "comprehensive",
+    "stem": "第8题智慧校园教务系统研发管理\n项目背景：某科技公司承接高校智慧校园教务管理系统项目，项目合同周期8个月，团队包含产品经理、架构师、前后端开发、测试工程师、运维工程师共15人。项目需对接学校教务处、各学院多个部门，需求存在一定变更可能性，交付质量要求严格。\n核心功能模块：\n•学籍管理模块：学生信息管理、学籍异动、毕业资格审核\n•课程管理模块：课程信息维护、教学大纲管理、教材管理\n•成绩管理模块：成绩录入、成绩审核、绩点计算、成绩单打印\n•排课选课模块：自动排课、学生选课、课表生成、冲突检测\n•教务报表模块：教学数据统计、质量分析报表、数据导出\n问题：\n1.简述COCOMO模型与功能点估算法在软件工作量估算中的核心思路、适用场景与差异。\n2.结合本项目，识别3类核心项目风险并给出对应应对策略；同时说明项目经理在团队管理中的核心职责。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": "（1）两类工作量估算方法对比\nCOCOMO模型：以代码行数（LOC）为估算基准，通过公式计算开发工作量与工期；分为基本、中级、详细三个层级，引入四类成本驱动因子调整结果。适用场景：需求明确、代码规模可预估的传统软件项目，适合结构化开发的大型系统。\n功能点估算法：从用户视角出发，将系统拆解为输入、输出、查询、内部文件、外部接口5类功能要素，按复杂度加权计算总功能点数，再转换为工作量。适用场景：项目早期需求阶段的估算，适合信息管理系统、业务类软件，便于与非技术甲方沟通。\n核心差异：\n1、估算基准不同：COCOMO以代码行为核心单位，偏向技术视角；功能点法以业务功能为单位，偏向用户视角。\n2、适用阶段不同：功能点法可在需求未完全明确的项目早期使用；COCOMO需要预估代码量，适用于需求明确阶段。\n3、技术相关性不同：COCOMO与开发语言、技术栈强相关；功能点法与技术实现无关。\n（2）项目风险与项目经理核心职责\n三类核心风险与应对策略：\n1、需求变更风险：学校多部门对接，需求易出现分歧与频繁变更。\n应对策略：项目初期组织联合需求评审，签订正式需求规格说明书；建立标准化需求变更流程；采用分模块迭代交付，逐模块确认需求。\n2、进度延期风险：排课算法、绩点核算等核心模块复杂度高，易工期滞后。\n应对策略：制定关键路径计划，识别核心难点模块并提前技术预研；设置里程碑节点，每周同步进度，预留10%缓冲工期；核心模块安排资深开发人员。\n3、质量与上线风险：教务数据准确性要求极高，上线故障直接影响教学秩序。\n应对策略：建立严格测试流程，重点验证成绩计算、排课冲突检测等核心逻辑；利用假期灰度上线，先试点再推广；制定完整的数据备份与回滚预案。\n项目经理团队管理核心职责：\n团队组建与分工：匹配人员角色，明确各岗位职责与分工，搭建协作机制；\n任务与进度管理：拆解项目任务，制定开发计划，跟踪进度，协调解决阻塞问题；\n沟通协调：对接校方客户与内部团队，同步进展，协调跨团队、跨部门协作；\n风险与质量管控：识别项目风险并制定应对措施，把控交付质量；\n团队建设：组织技术与业务培训，提升团队能力，营造良好协作氛围。",
+    "analysis": "参考答案（原文档）：（1）两类工作量估算方法对比\nCOCOMO模型：以代码行数（LOC）为估算基准，通过公式计算开发工作量与工期；分为基本、中级、详细三个层级，引入四类成本驱动因子调整结果。适用场景：需求明确、代码规模可预估的传统软件项目，适合结构化开发的大型系统。\n功能点估算法：从用户视角出发，将系统拆解为输入、输出、查询、内部文件、外部接口5类功能要素，按复杂度加权计算总功能点数，再转换为工作量。适用场景：项目早期需求阶段的估算，适合信息管理系统、业务类软件，便于与非技术甲方沟通。\n核心差异：\n1、估算基准不同：COCOMO以代码行为核心单位，偏向技术视角；功能点法以业务功能为单位，偏向用户视角。\n2、适用阶段不同：功能点法可在需求未完全明确的项目早期使用；COCOMO需要预估代码量，适用于需求明确阶段。\n3、技术相关性不同：COCOMO与开发语言、技术栈强相关；功能点法与技术实现无关。\n（2）项目风险与项目经理核心职责\n三类核心风险与应对策略：\n1、需求变更风险：学校多部门对接，需求易出现分歧与频繁变更。\n应对策略：项目初期组织联合需求评审，签订正式需求规格说明书；建立标准化需求变更流程；采用分模块迭代交付，逐模块确认需求。\n2、进度延期风险：排课算法、绩点核算等核心模块复杂度高，易工期滞后。\n应对策略：制定关键路径计划，识别核心难点模块并提前技术预研；设置里程碑节点，每周同步进度，预留10%缓冲工期；核心模块安排资深开发人员。\n3、质量与上线风险：教务数据准确性要求极高，上线故障直接影响教学秩序。\n应对策略：建立严格测试流程，重点验证成绩计算、排课冲突检测等核心逻辑；利用假期灰度上线，先试点再推广；制定完整的数据备份与回滚预案。\n项目经理团队管理核心职责：\n团队组建与分工：匹配人员角色，明确各岗位职责与分工，搭建协作机制；\n任务与进度管理：拆解项目任务，制定开发计划，跟踪进度，协调解决阻塞问题；\n沟通协调：对接校方客户与内部团队，同步进展，协调跨团队、跨部门协作；\n风险与质量管控：识别项目风险并制定应对措施，把控交付质量；\n团队建设：组织技术与业务培训，提升团队能力，营造良好协作氛围。",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "高级",
+    "tags": [
+      "需求规格说明书",
+      "软件维护",
+      "关键路径",
+      "COCOMO",
+      "功能点估算",
+      "风险管理"
+    ],
+    "verified": true,
+    "verifiedBy": "source-answer"
+  },
+  {
+    "id": "qb_qa_single_001",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 1,
+    "type": "single",
+    "stem": "软件测试的目的是什么（）。",
+    "options": [
+      "发现程序中的所有错误",
+      "尽可能多发现程序中的错误",
+      "证明程序是正确的",
+      "调试程序"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_002",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 2,
+    "type": "single",
+    "stem": "以下（）是不正确的。",
+    "options": [
+      "测试过的软件就没有缺陷",
+      "测试的目的是尽可能多地发现程序中的缺陷",
+      "成功的测试在于发现了迄今尚未发现的缺陷",
+      "测试是为了验证程序是否符合需求"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_003",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 3,
+    "type": "single",
+    "stem": "在软件开发的瀑布模型中，“需求分析、可行性研究、程序编写、软件设计、软件测试和运行维护”的正确顺序是（）。",
+    "options": [
+      "程序编写→软件设计→可行性研究→软件测试→运行维护→需求分析",
+      "需求分析→可行性研究→软件设计→程序编写→运行维护→软件测试",
+      "可行性研究→需求分析→软件设计→程序编写→软件测试→运行维护",
+      "软件设计→程序编写→可行性研究→需求分析→软件测试→运行维护"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "瀑布模型",
+      "可行性研究",
+      "需求分析",
+      "软件维护",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_004",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 4,
+    "type": "single",
+    "stem": "缺陷产生的原因包括（）。",
+    "options": [
+      "交流不充分及沟通不畅、软件需求的变更、软件开发工具的缺陷",
+      "软件的复杂性、软件项目的时间压力",
+      "程序开发人员的错误、软件项目文档的缺乏",
+      "以上都是"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_005",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 5,
+    "type": "single",
+    "stem": "在软件生命周期的（）阶段才发现软件缺陷，修复成本最低。",
+    "options": [
+      "需求分析",
+      "设计",
+      "编码",
+      "产品发布"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件生命周期",
+      "需求分析",
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_006",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 6,
+    "type": "single",
+    "stem": "下列不属于软件测试原则/特点的是（）。",
+    "options": [
+      "软件测试是有风险的行为",
+      "完全测试程序是不可能的",
+      "测试无法显示潜伏的软件缺陷",
+      "找到的缺陷越多，就说明该软件的缺陷越少"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "软件缺陷",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_007",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 7,
+    "type": "single",
+    "stem": "下列关于黑盒测试与白盒测试的描述，正确的是（）。",
+    "options": [
+      "黑盒测试需要查看代码逻辑",
+      "白盒测试做单元测试时，无需关注方法的功能/整体需求，仅针对程序内部结构设计用例",
+      "黑盒测试包括等价类、因果图等方法找出测试用例",
+      "白盒测试不包括考察测试用例对代码的覆盖情况"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "黑盒测试",
+      "白盒测试",
+      "等价类划分",
+      "因果图"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_008",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 8,
+    "type": "single",
+    "stem": "下列关于黑盒测试的描述，错误的是（ ）。",
+    "options": [
+      "等价类划分法是黑盒测试中常用的用例设计技术",
+      "黑盒测试不需分析源代码逻辑，设计针对性测试用例",
+      "黑盒测试既可以验证功能正确性，也可以检测性能问题",
+      "执行黑盒测试前，测试人员需要掌握程序实现细节"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "黑盒测试",
+      "等价类划分",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_009",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 9,
+    "type": "single",
+    "stem": "有程序段如下\nif ((M > 0) && (N == 0))\nBLOCK1;\nif ((M == 10) || (P > 10))\nBLOCK2;\n其中，BLOCK1、BLOCK2均为顺序语句块。现在选取测试用例：M=10、N=0、P=3。该测试用例满足（）。",
+    "options": [
+      "语句覆盖",
+      "判定覆盖",
+      "条件组合覆盖",
+      "路径覆盖"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "语句覆盖",
+      "判定覆盖",
+      "条件组合覆盖",
+      "路径覆盖"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_010",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 10,
+    "type": "single",
+    "stem": "在某大学学籍管理信息系统中，假设学生年龄的输入范围为16~40（岁），则根据黑盒测试中的等价类划分技术，下面的划分正确的是（）",
+    "options": [
+      "可划分为2个有效等价类、2个无效等价类",
+      "可划分为1个有效等价类、2个无效等价类",
+      "可划分为2个有效等价类、1个无效等价类",
+      "可划分为1个有效等价类、1个无效等价类"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "黑盒测试",
+      "等价类划分",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_011",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 11,
+    "type": "single",
+    "stem": "正交表L16(45)（说明：16是L的下标，5是4的上标）表示因素数、水平数以及实验次数分别是（ ）。",
+    "options": [
+      "5因素16水平4次实验",
+      "4因素5水平16次实验",
+      "5因素4水平16次实验",
+      "16因素4水平5次实验"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "正交实验法",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_012",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 12,
+    "type": "single",
+    "stem": "以下不适用自动化测试的情况为（）",
+    "options": [
+      "负载测试",
+      "回归测试",
+      "界面体验测试",
+      "压力测试"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "自动化测试",
+    "difficulty": "入门",
+    "tags": [
+      "回归测试",
+      "自动化测试",
+      "负载测试",
+      "压力测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_013",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 13,
+    "type": "single",
+    "stem": "在不考虑逻辑运算符短路运算特性的情况下，如果一个判定中的复合条件表达式为（X>1）&&（Y<=3），则为了达到100%的条件覆盖率，至少需要设计多少测试用例（）。",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "条件覆盖",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_014",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 14,
+    "type": "single",
+    "stem": "对于业务流清晰的系统，可以利用（）贯穿整个测试用例设计过程，并在测试用例中综合使用各种测试方法。",
+    "options": [
+      "等价划分测试法",
+      "因果图法",
+      "正交实验法",
+      "场景法"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "因果图",
+      "正交实验法",
+      "场景法",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_015",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 15,
+    "type": "single",
+    "stem": "以下选项不属于软件缺陷的是（）",
+    "options": [
+      "软件没有实现软件规格说明书所要求的功能",
+      "软件中出现了不应该出现的功能",
+      "软件实现了产品规格说明书中没有提到的功能",
+      "软件满足用户需求，但测试人员认为用户需求不合常理"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_016",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 16,
+    "type": "single",
+    "stem": "为了提高测试的效率，应该（）",
+    "options": [
+      "随机地选取测试数据",
+      "取一切可能的输入数据作为测试数据",
+      "在完成编码以后制定软件的测试计划",
+      "选择发现错误可能性大的数据作为测试数据"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_017",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 17,
+    "type": "single",
+    "stem": "权衡多个因素，较实用的软件测试结束标准是（）",
+    "options": [
+      "测试超过了预定时间，则结束测试",
+      "根据查出的缺陷总数量决定是否结束测试",
+      "测试成本超过了预期计划，则结束测试",
+      "分析发现的缺陷数量和测试投入成本曲线图，确定是应继续测试还是结束测试"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "软件缺陷",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_018",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 18,
+    "type": "single",
+    "stem": "软件测试技术可分为静态测试和动态测试，下列说法中错误的是（）",
+    "options": [
+      "静态测试是指不运行程序，通过检查和阅读等手段来发现程序中的错误",
+      "动态测试时指实际运行程序，通过运行的结果来发现程序中的错误",
+      "动态测试包括黑盒测试和白盒测试",
+      "白盒测试是静态测试，黑盒测试是动态测试"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "软件测试",
+      "黑盒测试",
+      "白盒测试",
+      "静态测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_019",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 19,
+    "type": "single",
+    "stem": "划分软件测试属于白盒测试还是黑盒测试的依据是（）",
+    "options": [
+      "是否执行程序代码",
+      "是否看到软件设计文档",
+      "是否看到被测源程序",
+      "运行结果是否确定"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "黑盒测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_020",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 20,
+    "type": "single",
+    "stem": "下列不属于黑盒测试的优点的是（）",
+    "options": [
+      "不需要源代码",
+      "测试简单易行",
+      "可以对代码进行有针对性的测试",
+      "可以发现软件功能上的问题"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_021",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 21,
+    "type": "single",
+    "stem": "黑盒测试技术不包括（）",
+    "options": [
+      "等价类划分法",
+      "边界值法",
+      "错误推测法",
+      "逻辑覆盖法"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "等价类划分",
+      "边界值分析",
+      "逻辑覆盖",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_022",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 22,
+    "type": "single",
+    "stem": "对于参数配置类的测试，要用（）选择较少的组合方式达到最佳效果",
+    "options": [
+      "等价类划分法",
+      "因果图法",
+      "正交实验法",
+      "场景法"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "等价类划分",
+      "因果图",
+      "正交实验法",
+      "场景法",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_023",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 23,
+    "type": "single",
+    "stem": "用边界值测试法，假定1<X<100，那么整数X在测试中应取得边界值不包括（）",
+    "options": [
+      "X=1, X=100",
+      "X=0, X=101",
+      "X=2,X=99",
+      "X=3,X=98"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "边界值分析",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_024",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 24,
+    "type": "single",
+    "stem": "（）方法根据输出对输入的依赖关系设计测试用例",
+    "options": [
+      "路径测试",
+      "等价类划分",
+      "因果图",
+      "归纳测试"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "等价类划分",
+      "因果图",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_025",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 25,
+    "type": "single",
+    "stem": "一个程序所含有的路径数与（）有直接的关系",
+    "options": [
+      "程序的复杂程度",
+      "程序语句行数",
+      "程序模块数",
+      "程序指令执行时间"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_026",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 26,
+    "type": "single",
+    "stem": "条件覆盖的目的是（）",
+    "options": [
+      "使每个判定中每个条件的可能取值至少满足一次",
+      "使程序中的每个判定至少都获得一次真值和假值",
+      "使每个判定中所有条件的所有可能取值组合至少出现一次",
+      "使程序中的每个可执行语句至少执行一次"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "条件覆盖",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_027",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 27,
+    "type": "single",
+    "stem": "在白盒测试中，语句覆盖（Statement Coverage）要求达到的目标是（ ）。",
+    "options": [
+      "程序中每条可执行语句至少被执行一次",
+      "程序中每个判定表达式的每个分支至少被执行一次",
+      "程序中每个判定的每个条件的所有可能取值组合至少被执行一次",
+      "程序中每条路径至少被执行一次"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "白盒测试",
+      "判定表",
+      "语句覆盖",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_028",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 28,
+    "type": "single",
+    "stem": "不考虑段落运算特性，某程序片段如下：\nif (A > 0 && B > 0) {\nX = 1;\n} else {\nX = 2;\n}\n若采用条件组合覆盖（Condition Combination Coverage）进行测试，至少需要多少个测试用例？（）。",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "条件组合覆盖",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_029",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 29,
+    "type": "single",
+    "stem": "在 Web 功能测试中，针对用户登录功能，以下测试用例设计中最能体现“等价类划分”方法的是（ ）。",
+    "options": [
+      "输入正确的用户名和密码，验证能否成功登录",
+      "分别测试用户名为空、密码为空、用户名和密码均为空三种情况，验证系统提示信息",
+      "使用自动化工具模拟 1000 个用户同时登录，观察系统响应时间",
+      "检查登录页面在不同浏览器中的显示效果是否一致"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "等价类划分",
+      "响应时间",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_single_030",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 30,
+    "type": "single",
+    "stem": "在进行 Web 系统性能测试时，某系统在 500 并发用户下平均响应时间为 2 秒，错误率为 0.1%。若要将并发用户数提升至 1000，最合适的下一步操作是（ ）。",
+    "options": [
+      "直接在生产环境进行 1000 并发测试，以获取最真实的数据",
+      "在测试环境中逐步增加并发用户数（如 600、700、800……），观察响应时间和错误率的变化趋势，找出系统瓶颈",
+      "仅关注服务器 CPU 和内存使用率，忽略响应时间指标",
+      "将测试结果直接作为系统上线后的性能保证，无需进一步分析"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "进阶",
+    "tags": [
+      "性能测试",
+      "并发性能",
+      "响应时间",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_001",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 1,
+    "type": "judge",
+    "stem": "测试一个程序，既可以按程序的预期工作方式运行它，也可以以扰乱程序的方式来运行它。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_002",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 2,
+    "type": "judge",
+    "stem": "动态测试的特点是运行程序。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_003",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 3,
+    "type": "judge",
+    "stem": "白盒测试的测试用例是根据程序内部逻辑设计的。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "白盒测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_004",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 4,
+    "type": "judge",
+    "stem": "黑盒测试中的等价类划分法和边界值法有关联。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "等价类划分",
+      "边界值分析",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_005",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 5,
+    "type": "judge",
+    "stem": "黑盒测试中的判定表法考虑了程序输入之间的各种组合情况。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "判定表",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_006",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 6,
+    "type": "judge",
+    "stem": "黑盒测试中的判定表法是用来辅助制定因果图的。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "判定表",
+      "因果图",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_007",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 7,
+    "type": "judge",
+    "stem": "有效等价类不能捕获程序中的缺陷，而无效等价类可以捕获缺陷。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "等价类划分",
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_008",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 8,
+    "type": "judge",
+    "stem": "使用边界值分析法测试时，如果输入条件规定了取值范围，那么只取边界两个值即可完成边界测试。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "边界值分析",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_009",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 9,
+    "type": "judge",
+    "stem": "黑盒测试中的正交表法的正交表对任何因子数和水平数的组合都是必定存在的。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "黑盒测试",
+      "正交实验法",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_010",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 10,
+    "type": "judge",
+    "stem": "白盒测试中，满足条件覆盖标准就一定满足判定覆盖标准。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "白盒测试",
+      "判定覆盖",
+      "条件覆盖",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_011",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 11,
+    "type": "judge",
+    "stem": "画出程序的控制流图后，计算程序的环路复杂度有多种方法。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "环路复杂度",
+      "控制流图",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_012",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 12,
+    "type": "judge",
+    "stem": "白盒测试可以发现代码中不可达的语句。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "白盒测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_013",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 13,
+    "type": "judge",
+    "stem": "程序的环路复杂度等于相应的控制流图中的判定节点（最多为二分支）的数量再加2。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "环路复杂度",
+      "控制流图",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_014",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 14,
+    "type": "judge",
+    "stem": "启动自动化测试工作后，工作效率不一定马上提高，因为还要搭建环境和编码。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "自动化测试",
+    "difficulty": "入门",
+    "tags": [
+      "自动化测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_015",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 15,
+    "type": "judge",
+    "stem": "没有可运行的程序，就无法进行任何测试工作。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_016",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 16,
+    "type": "judge",
+    "stem": "软件测试是有效地发现软件缺陷的手段。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "软件缺陷",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_017",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 17,
+    "type": "judge",
+    "stem": "所有满足条件组合覆盖的测试用例集，也满足分支覆盖。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "条件组合覆盖",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_018",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 18,
+    "type": "judge",
+    "stem": "测试用例可完全由测试工具自动生成。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_019",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 19,
+    "type": "judge",
+    "stem": "在 Web 功能测试中，测试用例只需覆盖正常业务流程（基本流），无需考虑异常流程和边界情况。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_judge_020",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 20,
+    "type": "judge",
+    "stem": "性能测试中的负载测试（Load Testing）主要目的是验证系统在超过最大预期负载时是否仍能正常工作，而压力测试（Stress Testing）则是验证系统在正常预期负载下的性能表现。（ ）",
+    "options": [
+      "正确",
+      "错误"
+    ],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "性能测试",
+    "difficulty": "入门",
+    "tags": [
+      "性能测试",
+      "负载测试",
+      "压力测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_001",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 1,
+    "type": "fill",
+    "stem": "系统测试通常包括哪些常见的测试类型？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "系统测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_002",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 2,
+    "type": "fill",
+    "stem": "哪种逻辑覆盖要求程序中的每个判定至少取得一次\"真\"值和一次\"假\"值？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "逻辑覆盖",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_003",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 3,
+    "type": "fill",
+    "stem": "测试与开发并行进行，这种测试模型称为什么？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_004",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 4,
+    "type": "fill",
+    "stem": "因果图中，输入与输出之间的基本关系包括哪几种？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "因果图",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_005",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 5,
+    "type": "fill",
+    "stem": "一份完整的测试用例一般包含哪些基本要素？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_006",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 6,
+    "type": "fill",
+    "stem": "哪种覆盖要求设计若干个测试用例，使程序中的每个可执行语句至少都能被执行一次？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_007",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 7,
+    "type": "fill",
+    "stem": "什么是回归测试？其目的是什么？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "回归测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_008",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 8,
+    "type": "fill",
+    "stem": "因果图的多个输入之间的约束包括那些？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "因果图",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_009",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 9,
+    "type": "fill",
+    "stem": "软件测试按测试阶段划分，通常包括哪几种测试？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_010",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 10,
+    "type": "fill",
+    "stem": "软件测试的基本流程包括哪些步骤？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_011",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 11,
+    "type": "fill",
+    "stem": "哪种逻辑覆盖要求判定语句中所有条件取值的可能组合都至少出现一次？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "逻辑覆盖",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_012",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 12,
+    "type": "fill",
+    "stem": "软件缺陷的严重程度通常可分为哪几个等级？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_013",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 13,
+    "type": "fill",
+    "stem": "按照是否需要知道被测试程序的内部结构，测试方法可以分为哪两类？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件工程基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件工程",
+      "软件工程基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_014",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 14,
+    "type": "fill",
+    "stem": "软件缺陷的生命周期通常包括哪些状态？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "软件缺陷",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_015",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 15,
+    "type": "fill",
+    "stem": "因果图中的哪种关系要求程序有 1 个输入和 1 个输出，且输出与输入保持一致？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "入门",
+    "tags": [
+      "因果图",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_016",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 16,
+    "type": "fill",
+    "stem": "哪种测试是通过相关测试工具模拟正常、峰值和异常负载条件，来对系统的各项相关指标进行测试？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "自动化测试",
+    "difficulty": "入门",
+    "tags": [
+      "软件测试",
+      "自动化测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_017",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 17,
+    "type": "fill",
+    "stem": "什么是静态测试和动态测试？两者的主要区别是什么？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "入门",
+    "tags": [
+      "静态测试",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_fill_018",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 18,
+    "type": "fill",
+    "stem": "决策表（判定表）通常由哪 4 部分构成？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件工程",
+    "subcategory": "软件设计",
+    "difficulty": "入门",
+    "tags": [
+      "判定表",
+      "软件工程",
+      "软件设计"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_001",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 1,
+    "type": "short",
+    "stem": "什么是软件测试？软件测试的目的是什么？",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_002",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 2,
+    "type": "short",
+    "stem": "软件测试的基本流程及各阶段的主要工作。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_003",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 3,
+    "type": "short",
+    "stem": "什么是边界值分析法。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "边界值分析",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_004",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 4,
+    "type": "short",
+    "stem": "什么是黑盒测试和白盒测试？请分别列举各自常用的测试方法。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "黑盒测试",
+      "白盒测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_005",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 5,
+    "type": "short",
+    "stem": "逻辑覆盖的常用方法（5种），并分别说明它们之间的区别。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "逻辑覆盖",
+      "软件测试",
+      "白盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_006",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 6,
+    "type": "short",
+    "stem": "等价类划分法的含义？有效等价类和无效等价类是什么。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "进阶",
+    "tags": [
+      "等价类划分",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_007",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 7,
+    "type": "short",
+    "stem": "采用正交实验设计法设计测试用例的步骤。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "正交实验法",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_008",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 8,
+    "type": "short",
+    "stem": "什么是场景法？用场景法设计测试用例的步骤。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "场景法",
+      "软件测试",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_009",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 9,
+    "type": "short",
+    "stem": "软件测试中V模型和W模型的含义，并对比两种模型。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "测试基础",
+    "difficulty": "进阶",
+    "tags": [
+      "软件测试",
+      "V模型",
+      "W模型",
+      "测试基础"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_short_010",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 10,
+    "type": "short",
+    "stem": "什么是单元测试？有哪些主要特点。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "单元测试",
+    "difficulty": "进阶",
+    "tags": [
+      "单元测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_001",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 1,
+    "type": "comprehensive",
+    "stem": "1 在线课程学习时长\n某在线学习平台要求学生在申请课程结业时填写“累计学习时长”。学习时长以小时为单位，必须为整数；有效范围为1～300小时，包含边界值。用户通过输入框填写学习时长。\n请综合运用等价类划分法和边界值分析法，为该输入设计测试用例。分别列出有效与无效等价类、选取的边界值，并以表格给出用例编号、测试数据、预期结果及覆盖的等价类或边界值。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "等价类划分",
+      "边界值分析",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_002",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 2,
+    "type": "comprehensive",
+    "stem": "2 快递包裹重量\n某校园快递平台要求用户填写包裹重量。重量以千克为单位，最多保留一位小数；有效范围为0.1～30.0千克，包含边界值。输入有效重量后允许进入下一步，否则给出错误提示。\n请综合运用等价类划分法和边界值分析法，为包裹重量设计测试用例。分别列出有效与无效等价类、选取的边界值，并以表格给出用例编号、测试数据、预期结果及覆盖的等价类或边界值。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "等价类划分",
+      "边界值分析",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_003",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 3,
+    "type": "comprehensive",
+    "stem": "3 图书借阅申请\n某高校图书馆系统根据读者证是否有效、读者是否存在未归还的逾期图书以及图书是否有库存处理申请。读者证有效、没有逾期图书且有库存时允许借阅；图书无库存时，若读者证有效且没有逾期图书，则允许预约；其他情况不允许申请。\n动作1：允许借阅；动作2：允许预约；动作3：不允许申请。请构建列出全部条件组合的判定表，并设计测试用例，列出输入条件、预期结果和覆盖的规则编号。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "判定表",
+      "条件组合覆盖",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_004",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 4,
+    "type": "comprehensive",
+    "stem": "4 校园活动报名\n某高校活动平台根据学生是否已登录、活动是否已截止报名、是否还有剩余名额处理报名。已登录、活动未截止且有名额时报名成功；已登录、活动未截止但无名额时进入候补名单；其他情况报名失败。\n动作1：报名成功；动作2：进入候补名单；动作3：报名失败。请构建列出全部条件组合的判定表，并设计测试用例，列出输入条件、预期结果和覆盖的规则编号。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "黑盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "判定表",
+      "条件组合覆盖",
+      "软件测试",
+      "黑盒测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_005",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 5,
+    "type": "comprehensive",
+    "stem": "5 校园停车费用计算\n停车不超过1小时免费；超过1小时且不超过4小时收费5元；超过4小时收费10元。校内车辆再减免2元，最低为0元。\n函数 calculateParkingFee(hours, isCampusVehicle):\n1.  IF hours <= 1:\n2.      fee = 0\n3.  ELSE IF hours <= 4:\n4.      fee = 5\n5.  ELSE:\n6.      fee = 10\n7.  END IF\n8.  IF isCampusVehicle == True:\n9.      fee = fee - 2\n10.     IF fee < 0:\n11.         fee = 0\n12.     END IF\n13. END IF\n14. RETURN fee\n请绘制控制流图（结点圈内用伪代码行号标识），计算环路复杂度并列出一组独立路径；设计尽可能少的测试用例覆盖所列路径，列出输入、预期输出及覆盖的路径。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "环路复杂度",
+      "控制流图",
+      "基本路径测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  },
+  {
+    "id": "qb_qa_comp_006",
+    "source": "软件质量保证与测试复习题汇总.docx",
+    "sourceNo": 6,
+    "type": "comprehensive",
+    "stem": "6 实验室预约审核\n未登录的用户需要先登录；已登录但未完成安全培训的用户不能预约；已登录并完成培训的用户，如有空闲名额则预约成功，否则提示名额已满。\n函数 checkReservation(isLoggedIn, hasTraining, hasVacancy):\n1.  IF isLoggedIn == False:\n2.      RETURN \"请先登录\"\n3.  ELSE:\n4.      IF hasTraining == False:\n5.          RETURN \"请先完成安全培训\"\n6.      ELSE:\n7.          IF hasVacancy == True:\n8.              RETURN \"预约成功\"\n9.          ELSE:\n10.             RETURN \"名额已满\"\n11.         END IF\n12.     END IF\n13. END IF\n请绘制控制流图（结点圈内用伪代码行号标识），计算环路复杂度并列出一组独立路径；设计最少的测试用例覆盖所列路径，列出输入、预期输出及覆盖的路径。",
+    "options": [],
+    "answerIndex": null,
+    "answerText": null,
+    "analysis": "",
+    "domain": "cs",
+    "category": "软件测试",
+    "subcategory": "白盒测试",
+    "difficulty": "高级",
+    "tags": [
+      "用例图",
+      "测试用例",
+      "环路复杂度",
+      "控制流图",
+      "基本路径测试",
+      "软件测试"
+    ],
+    "verified": false,
+    "verifiedBy": "pending"
+  }
+]

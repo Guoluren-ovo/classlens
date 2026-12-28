@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 资源库</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="resources-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container res-container">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>资源库</span>
+    </nav>
+
+    <!-- 资源库 v2 Hero：AI 知识分区概览 + 统计 + 上传入口 -->
+    <section class="res-hero" aria-labelledby="res-page-title">
+      <div class="res-hero-copy">
+        <div class="res-eyebrow">AI LEARNING HUB · 资源库 v2</div>
+        <h1 id="res-page-title">资源库</h1>
+        <p class="res-hero-desc">AI 自动把每份资料归入「学科分区 → 二级分类 → 三级知识点」，公共资源与我的资料分流管理。点开资源先看 AI 摘要与知识点，再决定是否打开原文。</p>
+        <div class="res-quick" id="resource-quick-chips" aria-label="热门检索"></div>
+      </div>
+      <div class="res-hero-side">
+        <div class="res-hero-stats" aria-label="资源概览">
+          <div class="res-stat"><b id="resource-stat-total">—</b><span>公共资源</span></div>
+          <div class="res-stat"><b id="resource-stat-domains">—</b><span>覆盖分区</span></div>
+          <div class="res-stat"><b id="resource-stat-mine">—</b><span>我的资料</span></div>
+          <div class="res-stat"><b id="resource-stat-published">—</b><span>已发布公共</span></div>
+        </div>
+        <button type="button" id="res-upload-open" class="btn res-upload-btn">
+          <span aria-hidden="true">＋</span> 上传资料
+        </button>
+      </div>
+    </section>
+
+    <!-- 双 Tab：公共资源库 / 我的资料 -->
+    <div class="res-tabs" role="tablist" aria-label="资源库分区">
+      <button type="button" class="res-tab active" id="res-tab-public" data-res-tab="public" role="tab" aria-selected="true" aria-controls="res-panel-public">
+        <span class="res-tab-ico" aria-hidden="true">📚</span>
+        <span>公共资源库</span>
+        <span class="res-tab-count" id="res-tab-public-count">—</span>
+      </button>
+      <button type="button" class="res-tab" id="res-tab-mine" data-res-tab="mine" role="tab" aria-selected="false" aria-controls="res-panel-mine">
+        <span class="res-tab-ico" aria-hidden="true">🗂️</span>
+        <span>我的资料</span>
+        <span class="res-tab-count" id="res-tab-mine-count">—</span>
+      </button>
+      <span class="res-tabs-note" id="res-tabs-note">公共资源 = 内置精选 + 同学分享</span>
+    </div>
+
+    <!-- 公共资源库 -->
+    <section id="res-panel-public" class="res-panel" role="tabpanel" aria-labelledby="res-tab-public">
+      <!-- v0.7 AI 个性化推荐（登录后显示；离线/未登录如实提示） -->
+      <section id="res-recommend" class="card rec-panel hidden" aria-labelledby="res-rec-title">
+        <div class="rec-panel-head">
+          <div>
+            <div class="acc-card-eyebrow">PERSONALIZED · FOR YOU</div>
+            <h2 id="res-rec-title">AI 为你推荐</h2>
+            <p id="res-rec-summary">登录后根据你的身份与学习行为，从公共资源库中精选资源。</p>
+          </div>
+          <div class="rec-panel-actions">
+            <span class="badge" id="res-rec-provider">加载中</span>
+            <button type="button" id="res-rec-refresh" class="btn btn-sm btn-ghost hidden">↻ 刷新推荐</button>
+          </div>
+        </div>
+        <div id="res-rec-body" class="rec-grid" aria-live="polite"></div>
+      </section>
+
+      <div class="card res-toolbar" aria-label="资源检索与筛选">
+        <div class="res-search">
+          <span class="res-search-ico" aria-hidden="true">🔍</span>
+          <input type="search" id="resource-search" placeholder="搜索资源：关键词 / 课程 / 知识点，例如「白盒测试」" aria-label="搜索资源" autocomplete="off">
+          <button id="resource-search-clear" class="res-search-clear hidden" type="button" aria-label="清空搜索关键词">清除</button>
+        </div>
+        <div class="res-filter-row">
+          <span class="chips-label">类型</span>
+          <div id="resource-kind-chips" class="chips res-chips" role="group" aria-label="按资源类型筛选"></div>
+        </div>
+        <div class="res-filter-row">
+          <span class="chips-label">难度</span>
+          <div id="resource-difficulty-chips" class="chips res-chips" role="group" aria-label="按难度筛选"></div>
+        </div>
+        <div class="res-result-bar">
+          <div class="res-result-count" id="resource-result-count" aria-live="polite">正在加载资源…</div>
+          <div class="row res-result-actions">
+            <span id="resource-mode-badge" class="badge">数据加载中</span>
+            <button id="resource-reset-btn" class="btn btn-sm btn-ghost hidden" type="button">清除全部筛选</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="res-layout">
+        <aside class="res-sidebar" aria-label="AI 知识分区">
+          <div class="res-side-head">
+            <div>
+              <h2 class="res-side-title">AI 知识分区</h2>
+              <p class="res-side-sub">自动归类，只展示有资源的分区</p>
+            </div>
+            <span class="res-side-badge" title="分区由 AI 按知识点自动归类生成">AI</span>
+          </div>
+          <div id="res-domain-nav" class="res-domain-nav" role="navigation" aria-label="学科分区"></div>
+          <div id="res-sub-panel" class="res-sub-panel" aria-live="polite"></div>
+        </aside>
+
+        <div class="res-public-main">
+          <div id="res-active-filters" class="res-active-filters hidden" aria-label="当前筛选条件"></div>
+          <div id="resource-list" class="resource-list res-groups" aria-live="polite"></div>
+          <section id="resource-empty" class="card res-state hidden" aria-live="polite"></section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 我的资料 -->
+    <section id="res-panel-mine" class="res-panel hidden" role="tabpanel" aria-labelledby="res-tab-mine">
+      <div class="card res-mine-head">
+        <div class="res-mine-head-copy">
+          <div class="res-mine-eyebrow">MY LIBRARY · 仅自己可见，可发布到公共资源库</div>
+          <h2>我的资料</h2>
+          <p>上传 PDF / PPT / Word / Markdown / TXT / 图片或分享链接，AI 自动归类成可编辑的整理卡；确认后可发布到公共资源库，随时可撤回或删除。</p>
+          <div class="res-mine-tools">
+            <div id="mine-filter-chips" class="chips res-chips" role="group" aria-label="按状态筛选我的资料"></div>
+            <span class="res-mine-count" id="mine-result-count" aria-live="polite">正在加载…</span>
+          </div>
+        </div>
+        <div class="res-mine-head-actions">
+          <button type="button" id="mine-upload-open" class="btn btn-primary">＋ 上传资料</button>
+          <span id="mine-mode-hint" class="res-mine-hint"></span>
+        </div>
+      </div>
+
+      <div id="mine-list" class="resource-list res-mine-grid" aria-live="polite"></div>
+      <section id="mine-empty" class="card res-state hidden" aria-live="polite"></section>
+    </section>
+  </main>
+
+  <!-- 资源详情抽屉 -->
+  <div id="res-drawer-backdrop" class="res-drawer-backdrop hidden"></div>
+  <aside id="res-detail-drawer" class="res-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="res-drawer-title" tabindex="-1">
+    <div class="res-drawer-head">
+      <span class="res-drawer-label">资源详情</span>
+      <button type="button" id="res-drawer-close" class="res-icon-btn" aria-label="关闭资源详情">✕</button>
+    </div>
+    <div id="res-drawer-body" class="res-drawer-body"></div>
+  </aside>
+
+  <!-- 上传资料弹窗 -->
+  <div id="res-upload-backdrop" class="res-modal-backdrop hidden">
+    <div class="res-modal" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title">
+      <div class="res-modal-head">
+        <div>
+          <div class="res-modal-eyebrow">UPLOAD &amp; AI ORGANIZE</div>
+          <h2 id="upload-modal-title">上传我的资料</h2>
+        </div>
+        <button type="button" id="upload-modal-close" class="res-icon-btn" aria-label="关闭上传弹窗">✕</button>
+      </div>
+      <div class="res-upload-modes" role="tablist" aria-label="上传方式">
+        <button type="button" class="res-upload-mode active" data-upload-mode="file" role="tab" aria-selected="true">📎 上传文件</button>
+        <button type="button" class="res-upload-mode" data-upload-mode="url" role="tab" aria-selected="false">🔗 分享链接</button>
+      </div>
+      <form id="upload-form" novalidate>
+        <div id="upload-pane-file" class="res-form-pane">
+          <label class="res-dropzone" for="upload-file" id="upload-dropzone">
+            <span class="res-drop-ico" aria-hidden="true">📤</span>
+            <span class="res-drop-main">点击选择文件，或把文件拖到这里</span>
+            <span class="res-drop-sub">支持 PDF / PPT / PPTX / DOC / DOCX / Markdown / TXT / 图片（单文件 ≤ 20MB）</span>
+            <input type="file" id="upload-file" class="res-file-input" accept=".pdf,.ppt,.pptx,.doc,.docx,.md,.txt,.png,.jpg,.jpeg,.webp">
+          </label>
+          <div id="upload-file-info" class="res-file-info hidden"></div>
+        </div>
+        <div id="upload-pane-url" class="res-form-pane hidden">
+          <label class="res-field">
+            <span class="res-field-label">资料链接 <em>必填</em></span>
+            <input type="url" id="upload-url" placeholder="https://example.com/learning-article" maxlength="2000" autocomplete="off">
+          </label>
+        </div>
+        <div class="res-form-grid">
+          <label class="res-field">
+            <span class="res-field-label">标题 <em>可选，留空自动取文件名/站点名</em></span>
+            <input type="text" id="upload-title" placeholder="例如：白盒测试复习笔记" maxlength="120" autocomplete="off">
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">类型</span>
+            <select id="upload-kind">
+              <option value="doc">📘 文档 / 笔记</option>
+              <option value="article">📄 文章 / 链接</option>
+              <option value="video">🎬 视频</option>
+              <option value="tool">🧰 工具</option>
+              <option value="course">🎓 课程</option>
+            </select>
+          </label>
+          <label class="res-field res-field-full">
+            <span class="res-field-label">备注 <em>可选，帮助 AI 更准确归类</em></span>
+            <textarea id="upload-note" rows="2" maxlength="300" placeholder="例如：软件测试期末复习，重点是白盒测试与代码覆盖率"></textarea>
+          </label>
+        </div>
+        <p id="upload-offline-hint" class="res-form-hint hidden"></p>
+        <p id="upload-error" class="res-form-error hidden" role="alert"></p>
+        <div class="res-modal-actions">
+          <button type="button" id="upload-cancel" class="btn btn-ghost">取消</button>
+          <button type="submit" id="upload-submit" class="btn btn-primary">上传并由 AI 自动归类</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI 整理卡弹窗（可编辑归类 + 保存/发布公共） -->
+  <div id="organize-backdrop" class="res-modal-backdrop hidden">
+    <div class="res-modal res-modal-wide" role="dialog" aria-modal="true" aria-labelledby="organize-modal-title">
+      <div class="res-modal-head">
+        <div>
+          <div class="res-modal-eyebrow">AI ORGANIZE CARD</div>
+          <h2 id="organize-modal-title">AI 整理卡</h2>
+        </div>
+        <button type="button" id="organize-close" class="res-icon-btn" aria-label="关闭 AI 整理卡">✕</button>
+      </div>
+      <div class="res-organize-banner">
+        <span class="res-organize-spark" aria-hidden="true">✨</span>
+        <div class="res-organize-banner-copy">
+          <div class="res-organize-line">
+            <span id="organize-ai-badge" class="badge badge-ok">AI 归类</span>
+            <span id="organize-ai-reason" class="res-organize-reason"></span>
+          </div>
+          <div id="organize-ai-meta" class="res-organize-meta"></div>
+        </div>
+      </div>
+      <form id="organize-form" novalidate>
+        <div class="res-form-grid">
+          <label class="res-field res-field-wide">
+            <span class="res-field-label">标题</span>
+            <input type="text" id="organize-title" maxlength="120" autocomplete="off">
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">一级分区</span>
+            <select id="organize-domain"></select>
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">二级分类</span>
+            <select id="organize-category"></select>
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">三级知识点</span>
+            <select id="organize-subcategory"></select>
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">类型</span>
+            <select id="organize-kind">
+              <option value="doc">📘 文档 / 笔记</option>
+              <option value="article">📄 文章 / 链接</option>
+              <option value="video">🎬 视频</option>
+              <option value="tool">🧰 工具</option>
+              <option value="course">🎓 课程</option>
+            </select>
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">难度</span>
+            <select id="organize-difficulty">
+              <option value="入门">入门</option>
+              <option value="进阶">进阶</option>
+              <option value="高级">高级</option>
+            </select>
+          </label>
+          <label class="res-field">
+            <span class="res-field-label">适合对象</span>
+            <input type="text" id="organize-audience" maxlength="24" placeholder="例如：大二 / 本科通用">
+          </label>
+          <label class="res-field res-field-wide">
+            <span class="res-field-label">知识点标签 <em>用逗号分隔，1~8 个</em></span>
+            <input type="text" id="organize-tags" maxlength="200" autocomplete="off">
+          </label>
+          <label class="res-field res-field-full">
+            <span class="res-field-label">AI 摘要 <em>会展示在资源卡与详情抽屉</em></span>
+            <textarea id="organize-summary" rows="2" maxlength="160"></textarea>
+          </label>
+          <label class="res-field res-field-full">
+            <span class="res-field-label">我的备注</span>
+            <textarea id="organize-note" rows="2" maxlength="300"></textarea>
+          </label>
+        </div>
+        <p id="organize-offline-hint" class="res-form-hint hidden"></p>
+        <p id="organize-error" class="res-form-error hidden" role="alert"></p>
+        <div class="res-modal-actions res-organize-actions">
+          <button type="button" id="organize-close-btn" class="btn btn-ghost">完成</button>
+          <button type="button" id="organize-save" class="btn btn-ghost">保存修改</button>
+          <button type="button" id="organize-publish" class="btn btn-primary">保存并发布公共</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/resources.js"></script>
+</body>
+</html>

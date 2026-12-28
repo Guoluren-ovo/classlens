@@ -1,0 +1,20 @@
+{
+  "lessonId": "les_sample_001",
+  "sentences": [
+    { "id": "s_1", "text": "上节课我们讲完了导数的定义", "startMs": 0, "endMs": 6000, "confidence": 0.94 },
+    { "id": "s_2", "text": "可导一定连续，但是连续不一定可导，这个要记牢", "startMs": 20000, "endMs": 28000, "confidence": 0.95 },
+    { "id": "s_3", "text": "比如 y 等于 x 的绝对值，在零这一点就是尖的，导数不存在", "startMs": 30000, "endMs": 42000, "confidence": 0.92 },
+    { "id": "s_4", "text": "所以做题第一步永远是判断类型，不要上来就套公式", "startMs": 50000, "endMs": 60000, "confidence": 0.88 },
+    { "id": "s_5", "text": "我们看洛必达法则，先看看它是不是零比零型", "startMs": 70000, "endMs": 80000, "confidence": 0.93 },
+    { "id": "s_6", "text": "无穷比无穷型也是一样的道理", "startMs": 82000, "endMs": 88000, "confidence": 0.86 },
+    { "id": "s_7", "text": "还有一点，分子分母必须在去心邻域内可导", "startMs": 95000, "endMs": 104000, "confidence": 0.62 },
+    { "id": "s_8", "text": "一次洛必达之后还是未定式，可以再用一次，但每次都要重新检查条件", "startMs": 110000, "endMs": 122000, "confidence": 0.55 },
+    { "id": "s_9", "text": "对了作业周五截止，大家别忘了交", "startMs": 130000, "endMs": 138000, "confidence": 0.9 },
+    { "id": "s_10", "text": "下面看一个例子，求 x 趋于零时 sin x 比 x 的极限", "startMs": 150000, "endMs": 160000, "confidence": 0.96 },
+    { "id": "s_11", "text": "零比零型，分子分母分别求导，cos x 比 1", "startMs": 165000, "endMs": 175000, "confidence": 0.9 },
+    { "id": "s_12", "text": "x 趋于零的时候 cos x 趋于一，所以极限是一", "startMs": 178000, "endMs": 188000, "confidence": 0.89 },
+    { "id": "s_13", "text": "这个结果你们要背下来，后面讲等价无穷小还会用到", "startMs": 195000, "endMs": 205000, "confidence": 0.87 },
+    { "id": "s_14", "text": "等一下，我们回到上一页，洛必达的条件我再强调一遍，分子分母要可导", "startMs": 215000, "endMs": 228000, "confidence": 0.84 },
+    { "id": "s_15", "text": "这个结论我在黑板上推一下，大家看这个辅助函数的构造，课件上没有", "startMs": 235000, "endMs": 250000, "confidence": 0.78 }
+  ]
+}

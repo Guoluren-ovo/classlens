@@ -1,0 +1,15 @@
+{
+  "boundaries": [
+    { "pageNo": 2, "startMs": 70000, "kind": "advance" },
+    { "pageNo": 3, "startMs": 150000, "kind": "advance" },
+    { "pageNo": 2, "startMs": 215000, "kind": "backtrack" }
+  ],
+  "sentencePages": {
+    "s_1": 1, "s_2": 1, "s_3": 1, "s_4": 1,
+    "s_5": 2, "s_6": 2, "s_7": 2, "s_8": 2,
+    "s_9": null,
+    "s_10": 3, "s_11": 3, "s_12": 3, "s_13": 3,
+    "s_14": 2,
+    "s_15": null
+  }
+}

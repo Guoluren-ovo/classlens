@@ -1,0 +1,130 @@
+{
+  "lessonId": "les_sample_001",
+  "method": "tfidf-charbigram-dp-v0",
+  "params": {
+    "gapThreshold": 0.22,
+    "allowBacktrack": false,
+    "backPenalty": 0.05,
+    "maxBack": 2,
+    "jumpPenalty": 0.2,
+    "backtrackCueBoost": 0.25,
+    "hotwordBoost": 0.15,
+    "hotwords": [],
+    "cueHits": 1,
+    "hotwordHits": 0
+  },
+  "sentencePages": {
+    "s_1": 1,
+    "s_2": 1,
+    "s_3": 1,
+    "s_4": 1,
+    "s_5": 2,
+    "s_6": 2,
+    "s_7": 2,
+    "s_8": 2,
+    "s_9": null,
+    "s_10": 3,
+    "s_11": 3,
+    "s_12": 3,
+    "s_13": 3,
+    "s_14": null,
+    "s_15": null
+  },
+  "sentenceStates": {
+    "s_1": "forward",
+    "s_2": "forward",
+    "s_3": "forward",
+    "s_4": "forward",
+    "s_5": "forward",
+    "s_6": "forward",
+    "s_7": "forward",
+    "s_8": "forward",
+    "s_9": "gap",
+    "s_10": "forward",
+    "s_11": "forward",
+    "s_12": "forward",
+    "s_13": "forward",
+    "s_14": "gap",
+    "s_15": "gap"
+  },
+  "boundaries": [
+    {
+      "pageNo": 2,
+      "startMs": 70000,
+      "confidence": 0.488,
+      "kind": "advance"
+    },
+    {
+      "pageNo": 3,
+      "startMs": 150000,
+      "confidence": 0.557,
+      "kind": "advance"
+    }
+  ],
+  "pages": [
+    {
+      "pageNo": 1,
+      "title": "导数与极限的复习",
+      "startMs": 0,
+      "endMs": 60000,
+      "confidence": 0.439,
+      "revisited": false,
+      "sentenceIds": [
+        "s_1",
+        "s_2",
+        "s_3",
+        "s_4"
+      ]
+    },
+    {
+      "pageNo": 2,
+      "title": "洛必达法则",
+      "startMs": 70000,
+      "endMs": 122000,
+      "confidence": 0.603,
+      "revisited": false,
+      "sentenceIds": [
+        "s_5",
+        "s_6",
+        "s_7",
+        "s_8"
+      ]
+    },
+    {
+      "pageNo": 3,
+      "title": "例题：求 lim(x→0) sin x / x",
+      "startMs": 150000,
+      "endMs": 205000,
+      "confidence": 0.728,
+      "revisited": false,
+      "sentenceIds": [
+        "s_10",
+        "s_11",
+        "s_12",
+        "s_13"
+      ]
+    }
+  ],
+  "extensions": [
+    {
+      "id": "ext_1",
+      "startMs": 130000,
+      "endMs": 138000,
+      "kind": "other",
+      "sentenceIds": [
+        "s_9"
+      ]
+    },
+    {
+      "id": "ext_2",
+      "startMs": 215000,
+      "endMs": 250000,
+      "kind": "other",
+      "sentenceIds": [
+        "s_14",
+        "s_15"
+      ]
+    }
+  ],
+  "ablation": "no_backtrack"
+}

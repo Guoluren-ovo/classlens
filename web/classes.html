@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 我的班级</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="classes-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container cls-container">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>我的班级</span>
+    </nav>
+
+    <!-- 班级 Hero -->
+    <section class="cls-hero" aria-labelledby="cls-page-title">
+      <div class="cls-hero-copy">
+        <div class="cls-eyebrow">CLASSROOM · 班级组织 v0.7</div>
+        <h1 id="cls-page-title">我的班级</h1>
+        <p class="cls-hero-desc">教师创建班级并生成邀请码，学生输入邀请码入班。班级公告、班级资源（可引用公共资源库）、轻量任务与完成情况集中管理，成员与权限由服务端校验。</p>
+        <div class="cls-hero-chips">
+          <span class="cls-hero-chip">🧑‍🏫 教师建班 · 邀请码入班</span>
+          <span class="cls-hero-chip">📢 公告 / 资源 / 任务</span>
+          <span class="cls-hero-chip">✅ 完成情况与提交明细</span>
+        </div>
+      </div>
+      <div class="cls-hero-side">
+        <div class="cls-hero-stats" aria-label="班级概览">
+          <div class="cls-stat"><b id="cls-stat-total">—</b><span>我的班级</span></div>
+          <div class="cls-stat"><b id="cls-stat-manage">—</b><span>我管理的</span></div>
+          <div class="cls-stat"><b id="cls-stat-join">—</b><span>我加入的</span></div>
+          <div class="cls-stat"><b id="cls-stat-pending">—</b><span>待办任务</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 加载 / 未登录 / 离线 / 错误 状态卡 -->
+    <section id="cls-state" class="card cls-state" aria-live="polite">
+      <div class="cls-state-ico" aria-hidden="true">⏳</div>
+      <h2>正在加载班级…</h2>
+      <p class="muted">正在检测后端连接并校验账号会话。</p>
+    </section>
+
+    <!-- 主应用：左侧班级列表 + 右侧班级详情 -->
+    <section id="cls-app" class="hidden">
+      <div class="cls-layout">
+        <aside class="cls-sidebar" aria-label="班级列表与操作">
+          <div class="card cls-side-card">
+            <div class="cls-side-head">
+              <div>
+                <div class="cls-card-eyebrow">MY CLASSES</div>
+                <h2>班级列表</h2>
+              </div>
+              <span class="badge" id="cls-role-badge-side">—</span>
+            </div>
+            <p class="muted cls-side-hint" id="cls-side-hint">选择班级查看公告、资源、任务与成员。</p>
+
+            <div class="cls-side-actions">
+              <button type="button" id="cls-create-open" class="btn btn-primary btn-block">＋ 创建班级 <small>教师</small></button>
+              <p id="cls-student-create-note" class="cls-inline-note hidden">学生账号可输入邀请码加入班级；<a href="account.html">去账号中心</a>改为教师身份后可创建班级。</p>
+              <form id="cls-join-form" class="cls-join-form" novalidate>
+                <label class="cls-field-label" for="cls-join-code">邀请码入班</label>
+                <div class="cls-join-row">
+                  <input type="text" id="cls-join-code" maxlength="10" placeholder="如：CL3F9K2A" autocomplete="off" spellcheck="false">
+                  <button type="submit" id="cls-join-btn" class="btn">加入</button>
+                </div>
+                <p id="cls-join-error" class="acc-error hidden" role="alert"></p>
+              </form>
+            </div>
+
+            <div id="cls-list" class="cls-list" aria-live="polite"></div>
+            <div id="cls-list-empty" class="cls-empty hidden">
+              <div class="cls-empty-ico" aria-hidden="true">👥</div>
+              <b>还没有班级</b>
+              <p>教师点击「创建班级」生成邀请码；学生输入老师给的邀请码加入。</p>
+            </div>
+          </div>
+        </aside>
+
+        <div class="cls-main">
+          <!-- 未选择班级空态 -->
+          <section id="cls-empty-main" class="card cls-empty-main">
+            <div class="cls-empty-main-ico" aria-hidden="true">🏫</div>
+            <h2>选择或创建一个班级开始</h2>
+            <p>班级是老师和同学之间的小空间：发公告、共享资源、布置轻量任务并查看完成情况。</p>
+            <div class="cls-guide-grid">
+              <div class="cls-guide-step"><b>① 教师建班</b><span>填写班级名称、学科、年级/学期，系统生成 6 位邀请码（CL 开头）。</span></div>
+              <div class="cls-guide-step"><b>② 同学入班</b><span>在左侧输入邀请码（不区分大小写）加入；教师也可用邀请码加入共同管理。</span></div>
+              <div class="cls-guide-step"><b>③ 公告与资源</b><span>管理者发布公告、引用公共资源或添加外部链接；成员随时查看。</span></div>
+              <div class="cls-guide-step"><b>④ 轻量任务</b><span>管理者布置任务，成员标记完成/撤销，管理者查看完成率与提交明细。</span></div>
+            </div>
+          </section>
+
+          <!-- 班级详情 -->
+          <div id="cls-detail" class="hidden">
+            <section class="card cls-detail-head">
+              <div class="cls-detail-top">
+                <div class="cls-detail-copy">
+                  <div class="cls-detail-badges" id="cls-detail-badges"></div>
+                  <h2 id="cls-detail-title">—</h2>
+                  <p id="cls-detail-desc" class="cls-detail-desc"></p>
+                  <div class="cls-detail-meta" id="cls-detail-meta"></div>
+                </div>
+                <div class="cls-detail-actions">
+                  <button type="button" id="cls-edit-btn" class="btn btn-sm hidden">✎ 编辑班级</button>
+                  <button type="button" id="cls-delete-btn" class="btn btn-sm btn-danger hidden">删除班级</button>
+                  <button type="button" id="cls-leave-btn" class="btn btn-sm btn-ghost hidden">退出班级</button>
+                </div>
+              </div>
+              <div class="cls-invite-bar">
+                <span class="cls-invite-label">邀请码</span>
+                <code id="cls-invite-code" class="cls-invite-code">—</code>
+                <button type="button" id="cls-copy-code" class="btn btn-sm">复制邀请码</button>
+                <span class="muted" id="cls-invite-hint">把邀请码发给同学，入班时输入即可（不区分大小写）</span>
+              </div>
+
+              <!-- 编辑班级表单 -->
+              <form id="cls-edit-form" class="cls-edit-form hidden" novalidate>
+                <div class="cls-form-grid">
+                  <label class="acc-field cls-field-span2" for="cls-edit-name">
+                    <span class="cls-field-label">班级名称 <em>必填</em></span>
+                    <input type="text" id="cls-edit-name" maxlength="40">
+                  </label>
+                  <label class="acc-field" for="cls-edit-subject">
+                    <span class="cls-field-label">学科</span>
+                    <select id="cls-edit-subject"></select>
+                  </label>
+                  <label class="acc-field" for="cls-edit-grade">
+                    <span class="cls-field-label">年级</span>
+                    <select id="cls-edit-grade"></select>
+                  </label>
+                  <label class="acc-field" for="cls-edit-term">
+                    <span class="cls-field-label">学期 <em>可选</em></span>
+                    <input type="text" id="cls-edit-term" maxlength="20" placeholder="如：2026 秋">
+                  </label>
+                  <label class="acc-field cls-field-span2" for="cls-edit-desc">
+                    <span class="cls-field-label">班级简介 <em>可选</em></span>
+                    <input type="text" id="cls-edit-desc" maxlength="160" placeholder="如：周三晚答疑，作业周五前提交">
+                  </label>
+                </div>
+                <p id="cls-edit-error" class="acc-error hidden" role="alert"></p>
+                <div class="cls-form-actions">
+                  <button type="button" id="cls-edit-cancel" class="btn btn-ghost btn-sm">取消</button>
+                  <button type="submit" id="cls-edit-save" class="btn btn-primary btn-sm">保存修改</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- 班级内 Tab -->
+            <div class="cls-tabs" role="tablist" aria-label="班级内容">
+              <button type="button" class="cls-tab active" id="cls-tab-overview" data-cls-tab="overview" role="tab" aria-selected="true" aria-controls="cls-panel-overview"><span aria-hidden="true">📊</span> 概览</button>
+              <button type="button" class="cls-tab" id="cls-tab-announcements" data-cls-tab="announcements" role="tab" aria-selected="false" aria-controls="cls-panel-announcements"><span aria-hidden="true">📢</span> 公告 <span class="cls-tab-count" id="cls-tab-count-ann">—</span></button>
+              <button type="button" class="cls-tab" id="cls-tab-resources" data-cls-tab="resources" role="tab" aria-selected="false" aria-controls="cls-panel-resources"><span aria-hidden="true">🗂️</span> 资源 <span class="cls-tab-count" id="cls-tab-count-res">—</span></button>
+              <button type="button" class="cls-tab" id="cls-tab-tasks" data-cls-tab="tasks" role="tab" aria-selected="false" aria-controls="cls-panel-tasks"><span aria-hidden="true">✅</span> 任务 <span class="cls-tab-count" id="cls-tab-count-task">—</span></button>
+              <button type="button" class="cls-tab" id="cls-tab-members" data-cls-tab="members" role="tab" aria-selected="false" aria-controls="cls-panel-members"><span aria-hidden="true">👥</span> 成员 <span class="cls-tab-count" id="cls-tab-count-mem">—</span></button>
+            </div>
+
+            <!-- 概览 -->
+            <section id="cls-panel-overview" class="cls-panel" role="tabpanel" aria-labelledby="cls-tab-overview">
+              <div id="cls-overview-stats" class="cls-ov-stats"></div>
+              <div class="cls-ov-grid">
+                <div class="card cls-ov-card">
+                  <div class="cls-ov-head"><h3>最近公告</h3><button type="button" class="cls-link-btn" data-goto-tab="announcements">查看全部 →</button></div>
+                  <div id="cls-ov-ann"></div>
+                </div>
+                <div class="card cls-ov-card">
+                  <div class="cls-ov-head"><h3>待办任务</h3><button type="button" class="cls-link-btn" data-goto-tab="tasks">查看全部 →</button></div>
+                  <div id="cls-ov-tasks"></div>
+                </div>
+              </div>
+              <div class="card cls-ov-card">
+                <div class="cls-ov-head"><h3>最近资源</h3><button type="button" class="cls-link-btn" data-goto-tab="resources">查看全部 →</button></div>
+                <div id="cls-ov-res"></div>
+              </div>
+            </section>
+
+            <!-- 公告 -->
+            <section id="cls-panel-announcements" class="cls-panel hidden" role="tabpanel" aria-labelledby="cls-tab-announcements">
+              <div class="card cls-form-card" id="cls-ann-form-card">
+                <div class="cls-form-head">
+                  <div>
+                    <div class="cls-card-eyebrow">ANNOUNCEMENT</div>
+                    <h3>发布班级公告</h3>
+                  </div>
+                  <span class="badge badge-low hidden" id="cls-ann-readonly-badge">只读</span>
+                </div>
+                <form id="cls-ann-form" novalidate>
+                  <label class="acc-field" for="cls-ann-content">
+                    <span class="cls-field-label">公告内容 <em>必填 · ≤ 500 字</em></span>
+                    <textarea id="cls-ann-content" rows="3" maxlength="500" placeholder="例如：周五前完成等价类测试作业，下周三课堂讲解白盒测试。"></textarea>
+                  </label>
+                  <p id="cls-ann-error" class="acc-error hidden" role="alert"></p>
+                  <div class="cls-form-actions">
+                    <button type="submit" id="cls-ann-submit" class="btn btn-primary">发布公告</button>
+                  </div>
+                </form>
+                <p id="cls-ann-readonly" class="cls-inline-note hidden">仅班级管理者（创建者 / 教师成员）可发布与删除公告；你可以查看全部公告。</p>
+              </div>
+              <div id="cls-ann-list" class="cls-ann-list"></div>
+              <div id="cls-ann-empty" class="cls-empty hidden">
+                <div class="cls-empty-ico" aria-hidden="true">📢</div>
+                <b>还没有公告</b>
+                <p id="cls-ann-empty-text">管理者发布第一条公告后，会显示在这里。</p>
+              </div>
+            </section>
+
+            <!-- 资源 -->
+            <section id="cls-panel-resources" class="cls-panel hidden" role="tabpanel" aria-labelledby="cls-tab-resources">
+              <div class="card cls-form-card" id="cls-res-form-card">
+                <div class="cls-form-head">
+                  <div>
+                    <div class="cls-card-eyebrow">CLASS RESOURCES</div>
+                    <h3>添加班级资源</h3>
+                  </div>
+                  <span class="badge badge-low hidden" id="cls-res-readonly-badge">只读</span>
+                </div>
+                <div class="cls-res-modes" role="tablist" aria-label="资源添加方式">
+                  <button type="button" class="cls-res-mode active" data-res-mode="public" role="tab" aria-selected="true">📚 引用公共资源库</button>
+                  <button type="button" class="cls-res-mode" data-res-mode="link" role="tab" aria-selected="false">🔗 添加外部链接</button>
+                </div>
+                <div id="cls-res-public-pane">
+                  <div class="cls-form-grid">
+                    <label class="acc-field cls-field-span2" for="cls-res-search">
+                      <span class="cls-field-label">搜索公共资源 <em>按标题/关键词实时检索</em></span>
+                      <input type="search" id="cls-res-search" placeholder="例如：白盒测试 / 洛必达法则 / 自动化测试" autocomplete="off">
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-res-public-select">
+                      <span class="cls-field-label">选择要引用的公共资源 <em id="cls-res-public-count"></em></span>
+                      <select id="cls-res-public-select"></select>
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-res-public-note">
+                      <span class="cls-field-label">备注 <em>可选，例如：本节课预习材料</em></span>
+                      <input type="text" id="cls-res-public-note" maxlength="160" placeholder="向班级同学说明为什么分享这条资源">
+                    </label>
+                  </div>
+                  <p id="cls-res-error" class="acc-error hidden" role="alert"></p>
+                  <div class="cls-form-actions">
+                    <button type="button" id="cls-res-submit" class="btn btn-primary">引用到班级资源</button>
+                  </div>
+                </div>
+                <div id="cls-res-link-pane" class="hidden">
+                  <div class="cls-form-grid">
+                    <label class="acc-field" for="cls-res-link-title">
+                      <span class="cls-field-label">资源标题 <em>必填</em></span>
+                      <input type="text" id="cls-res-link-title" maxlength="120" placeholder="例如：等价类划分课堂讲义">
+                    </label>
+                    <label class="acc-field" for="cls-res-link-kind">
+                      <span class="cls-field-label">资源类型</span>
+                      <select id="cls-res-link-kind">
+                        <option value="article">📄 文章 / 链接</option>
+                        <option value="doc">📘 文档 / 讲义</option>
+                        <option value="video">🎬 视频</option>
+                        <option value="tool">🧰 工具</option>
+                        <option value="course">🎓 课程</option>
+                      </select>
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-res-link-url">
+                      <span class="cls-field-label">链接地址 <em>必填 · http(s):// 开头</em></span>
+                      <input type="url" id="cls-res-link-url" maxlength="1000" placeholder="https://example.com/lesson-notes">
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-res-link-note">
+                      <span class="cls-field-label">备注 <em>可选</em></span>
+                      <input type="text" id="cls-res-link-note" maxlength="160" placeholder="例如：重点看第 2 节">
+                    </label>
+                  </div>
+                  <p id="cls-res-link-error" class="acc-error hidden" role="alert"></p>
+                  <div class="cls-form-actions">
+                    <button type="button" id="cls-res-link-submit" class="btn btn-primary">添加外部链接</button>
+                  </div>
+                </div>
+                <p id="cls-res-readonly" class="cls-inline-note hidden">仅班级管理者（创建者 / 教师成员）可添加或删除班级资源；你可以查看并打开全部班级资源。</p>
+              </div>
+              <div id="cls-res-list" class="cls-res-list"></div>
+              <div id="cls-res-empty" class="cls-empty hidden">
+                <div class="cls-empty-ico" aria-hidden="true">🗂️</div>
+                <b>还没有班级资源</b>
+                <p id="cls-res-empty-text">管理者可以从公共资源库引用，或添加外部链接。</p>
+              </div>
+            </section>
+
+            <!-- 任务 -->
+            <section id="cls-panel-tasks" class="cls-panel hidden" role="tabpanel" aria-labelledby="cls-tab-tasks">
+              <div class="card cls-form-card" id="cls-task-form-card">
+                <div class="cls-form-head">
+                  <div>
+                    <div class="cls-card-eyebrow">CLASS TASKS</div>
+                    <h3>布置班级任务</h3>
+                  </div>
+                  <span class="badge badge-low hidden" id="cls-task-readonly-badge">只读</span>
+                </div>
+                <form id="cls-task-form" novalidate>
+                  <div class="cls-form-grid">
+                    <label class="acc-field" for="cls-task-title">
+                      <span class="cls-field-label">任务标题 <em>必填</em></span>
+                      <input type="text" id="cls-task-title" maxlength="80" placeholder="例如：完成等价类划分练习">
+                    </label>
+                    <label class="acc-field" for="cls-task-due">
+                      <span class="cls-field-label">截止日期 <em>可选</em></span>
+                      <input type="date" id="cls-task-due">
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-task-desc">
+                      <span class="cls-field-label">任务说明 <em>可选</em></span>
+                      <textarea id="cls-task-desc" rows="2" maxlength="300" placeholder="说明任务要求，例如：至少设计 3 组等价类用例。"></textarea>
+                    </label>
+                    <label class="acc-field cls-field-span2" for="cls-task-resource">
+                      <span class="cls-field-label">关联班级资源 <em>可选</em></span>
+                      <select id="cls-task-resource"></select>
+                    </label>
+                  </div>
+                  <p id="cls-task-error" class="acc-error hidden" role="alert"></p>
+                  <div class="cls-form-actions">
+                    <button type="submit" id="cls-task-submit" class="btn btn-primary">布置任务</button>
+                  </div>
+                </form>
+                <p id="cls-task-readonly" class="cls-inline-note hidden">仅班级管理者可布置或删除任务；你可以查看任务并标记完成 / 撤销完成。</p>
+              </div>
+              <div id="cls-task-list" class="cls-task-list"></div>
+              <div id="cls-task-empty" class="cls-empty hidden">
+                <div class="cls-empty-ico" aria-hidden="true">✅</div>
+                <b>还没有任务</b>
+                <p id="cls-task-empty-text">管理者布置任务后，成员可在这里标记完成。</p>
+              </div>
+            </section>
+
+            <!-- 成员 -->
+            <section id="cls-panel-members" class="cls-panel hidden" role="tabpanel" aria-labelledby="cls-tab-members">
+              <div class="card cls-members-card">
+                <div class="cls-form-head">
+                  <div>
+                    <div class="cls-card-eyebrow">MEMBERS</div>
+                    <h3>班级成员 <span class="cls-tab-count" id="cls-members-count">—</span></h3>
+                  </div>
+                  <span class="muted">创建者 / 教师成员可管理成员与内容</span>
+                </div>
+                <div id="cls-members-list" class="cls-members-list"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 提交明细模态 -->
+  <div id="cls-sub-backdrop" class="res-modal-backdrop hidden">
+    <div class="res-modal" role="dialog" aria-modal="true" aria-labelledby="cls-sub-title">
+      <div class="res-modal-head">
+        <div>
+          <div class="res-modal-eyebrow">SUBMISSIONS</div>
+          <h2 id="cls-sub-title">任务提交情况</h2>
+        </div>
+        <button type="button" id="cls-sub-close" class="res-icon-btn" aria-label="关闭提交明细">✕</button>
+      </div>
+      <div id="cls-sub-body" class="cls-sub-body"></div>
+    </div>
+  </div>
+
+  <!-- 确认模态 -->
+  <div id="cls-confirm-backdrop" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cls-confirm-title">
+    <div class="modal-box cls-confirm-box">
+      <h3 id="cls-confirm-title">确认操作</h3>
+      <p id="cls-confirm-msg" class="cls-confirm-msg"></p>
+      <div class="cls-form-actions cls-confirm-actions">
+        <button type="button" id="cls-confirm-cancel" class="btn">取消</button>
+        <button type="button" id="cls-confirm-ok" class="btn btn-danger">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root"></div>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/classes.js"></script>
+</body>
+</html>

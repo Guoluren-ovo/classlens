@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 账号中心</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="account-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container acc-container">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>账号中心</span>
+    </nav>
+
+    <!-- 账号中心 Hero -->
+    <section class="acc-hero" aria-labelledby="acc-page-title">
+      <div class="acc-hero-copy">
+        <div class="acc-eyebrow">ACCOUNT &amp; IDENTITY · 账号中心 v0.7</div>
+        <h1 id="acc-page-title">账号中心</h1>
+        <p class="acc-hero-desc">一个账号，一套只属于你的学习数据：错题本、我的资料、班级与 AI 个性化资源推荐按账号隔离。学生按「年级 + 专业」、教师按「学科 + 授课年级」推送对应资源，所有公共资源仍可自由使用。</p>
+        <div class="acc-hero-chips">
+          <span class="acc-hero-chip">🔐 用户名 + 密码登录</span>
+          <span class="acc-hero-chip">🗄 服务端 SQLite 按账号隔离</span>
+          <span class="acc-hero-chip">🤖 DashScope / 规则推荐如实标注</span>
+        </div>
+      </div>
+      <div class="acc-hero-side">
+        <div class="acc-hero-stats" aria-label="账号概览">
+          <div class="acc-stat"><b id="acc-hero-state">—</b><span>账号状态</span></div>
+          <div class="acc-stat"><b id="acc-hero-role">—</b><span>当前身份</span></div>
+          <div class="acc-stat"><b id="acc-hero-rec">—</b><span>个性化推荐</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 离线 / 加载态 -->
+    <section id="acc-offline" class="card acc-state hidden" aria-live="polite">
+      <div class="acc-state-ico" aria-hidden="true">📡</div>
+      <h2>离线演示模式：账号功能暂不可用</h2>
+      <p>账号、错题本隔离、班级组织与个性化推荐都依赖后端服务（SQLite + Bearer 会话），离线时不会伪造登录态或推荐结果。</p>
+      <p class="muted" id="acc-offline-reason"></p>
+      <div class="acc-state-actions">
+        <button type="button" id="acc-retry" class="btn btn-primary">重新检测连接</button>
+        <a class="btn btn-ghost" href="index.html">返回首页（继续体验离线演示）</a>
+      </div>
+    </section>
+    <section id="acc-loading" class="card acc-state" aria-live="polite">
+      <div class="acc-state-ico" aria-hidden="true">⏳</div>
+      <h2>正在加载账号信息…</h2>
+      <p class="muted">正在检测后端连接并校验会话。</p>
+    </section>
+
+    <!-- 未登录：登录 / 注册 -->
+    <section id="acc-auth-wrap" class="hidden">
+      <div class="acc-auth-grid">
+        <div class="card acc-auth-card">
+          <div class="acc-auth-tabs" role="tablist" aria-label="登录或注册">
+            <button type="button" class="acc-auth-tab active" id="acc-tab-login" data-acc-tab="login" role="tab" aria-selected="true" aria-controls="acc-login-pane">登录已有账号</button>
+            <button type="button" class="acc-auth-tab" id="acc-tab-register" data-acc-tab="register" role="tab" aria-selected="false" aria-controls="acc-register-pane">注册新账号</button>
+          </div>
+
+          <!-- 登录 -->
+          <div id="acc-login-pane" class="acc-auth-pane" role="tabpanel" aria-labelledby="acc-tab-login">
+            <h2>欢迎回来</h2>
+            <p class="acc-pane-desc">登录后自动加载你的身份档案、错题本、我的资料、班级与个性化推荐。</p>
+            <form id="login-form" novalidate>
+              <label class="acc-field" for="login-username">
+                <span class="acc-field-label">用户名</span>
+                <input type="text" id="login-username" name="username" autocomplete="username" placeholder="3~24 位用户名 / 中文 / 字母 / 数字 / 下划线" maxlength="24">
+              </label>
+              <label class="acc-field" for="login-password">
+                <span class="acc-field-label">密码</span>
+                <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="6~64 位密码" maxlength="64">
+              </label>
+              <p id="login-error" class="acc-error hidden" role="alert"></p>
+              <button type="submit" id="login-submit" class="btn btn-primary btn-block">登录</button>
+            </form>
+            <p class="acc-pane-hint">还没有账号？<button type="button" class="acc-link-btn" id="acc-go-register">立即注册</button>；未登录也可以继续使用单用户演示画像。</p>
+          </div>
+
+          <!-- 注册 -->
+          <div id="acc-register-pane" class="acc-auth-pane hidden" role="tabpanel" aria-labelledby="acc-tab-register">
+            <h2>创建你的账号</h2>
+            <p class="acc-pane-desc">选择身份并完善资料，系统会立即按你的年级/专业或学科/授课年级生成个性化推荐。</p>
+            <form id="register-form" novalidate>
+              <div class="acc-form-grid">
+                <label class="acc-field" for="reg-username">
+                  <span class="acc-field-label">用户名 <em>登录用 · 3~24 位</em></span>
+                  <input type="text" id="reg-username" name="username" autocomplete="username" placeholder="如：xiaoming_25" maxlength="24">
+                </label>
+                <label class="acc-field" for="reg-display-name">
+                  <span class="acc-field-label">显示名 <em>2~24 字</em></span>
+                  <input type="text" id="reg-display-name" name="displayName" autocomplete="nickname" placeholder="如：小明 / 王老师" maxlength="24">
+                </label>
+                <label class="acc-field acc-field-full" for="reg-password">
+                  <span class="acc-field-label">密码 <em>6~64 位</em></span>
+                  <input type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="至少 6 位，建议包含字母与数字" maxlength="64">
+                </label>
+              </div>
+
+              <div class="acc-role-row" role="group" aria-label="选择身份">
+                <span class="acc-field-label">我的身份</span>
+                <div class="acc-role-opts" id="reg-role-opts">
+                  <button type="button" class="acc-role-btn active" data-role="student" aria-pressed="true"><span aria-hidden="true">🎓</span> 学生</button>
+                  <button type="button" class="acc-role-btn" data-role="teacher" aria-pressed="false"><span aria-hidden="true">🧑‍🏫</span> 教师</button>
+                </div>
+                <p class="acc-role-desc" id="reg-role-desc">学生：按「年级 + 专业」推荐课程与学习资源；公共教师资源同样可自由查阅。</p>
+              </div>
+
+              <div id="reg-student-fields" class="acc-form-grid">
+                <label class="acc-field" for="reg-grade">
+                  <span class="acc-field-label">年级</span>
+                  <select id="reg-grade"></select>
+                </label>
+                <label class="acc-field" for="reg-major">
+                  <span class="acc-field-label">专业</span>
+                  <select id="reg-major"></select>
+                </label>
+                <label class="acc-field acc-field-full" for="reg-learning-goal">
+                  <span class="acc-field-label">学习目标 <em>可选</em></span>
+                  <input type="text" id="reg-learning-goal" placeholder="如：软件测试期末复习 / 自动化测试入门" maxlength="120">
+                </label>
+              </div>
+
+              <div id="reg-teacher-fields" class="acc-form-grid hidden">
+                <label class="acc-field" for="reg-subject">
+                  <span class="acc-field-label">任教学科</span>
+                  <select id="reg-subject"></select>
+                </label>
+                <label class="acc-field" for="reg-teach-grade">
+                  <span class="acc-field-label">授课年级</span>
+                  <select id="reg-teach-grade"></select>
+                </label>
+                <label class="acc-field acc-field-full" for="reg-teaching-focus">
+                  <span class="acc-field-label">教学重点 <em>可选</em></span>
+                  <input type="text" id="reg-teaching-focus" placeholder="如：黑盒测试、等价类划分、自动化测试" maxlength="120">
+                </label>
+              </div>
+
+              <div class="acc-color-row">
+                <span class="acc-field-label">头像颜色</span>
+                <div class="acc-color-opts" id="reg-color-opts" role="group" aria-label="头像颜色">
+                  <button type="button" class="acc-color-btn acc-c-blue active" data-color="blue" aria-label="蓝色" aria-pressed="true"></button>
+                  <button type="button" class="acc-color-btn acc-c-green" data-color="green" aria-label="绿色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-amber" data-color="amber" aria-label="琥珀色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-rose" data-color="rose" aria-label="玫红" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-violet" data-color="violet" aria-label="紫色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-cyan" data-color="cyan" aria-label="青色" aria-pressed="false"></button>
+                </div>
+              </div>
+
+              <p id="register-error" class="acc-error hidden" role="alert"></p>
+              <button type="submit" id="register-submit" class="btn btn-primary btn-block">注册并进入账号中心</button>
+              <p class="acc-pane-hint">密码采用 PBKDF2-HMAC-SHA256 加盐哈希存储，不保存明文；会话为 30 天 Bearer token（服务端仅存哈希）。</p>
+            </form>
+          </div>
+        </div>
+
+        <aside class="acc-benefits" aria-label="账号能力说明">
+          <div class="acc-benefit-card">
+            <div class="acc-benefit-ico" aria-hidden="true">🗄</div>
+            <div>
+              <h3>你的数据，只属于你</h3>
+              <p>单 SQLite、按 <code>user_id</code> 隔离：错题本、测验历史、我的资料、班级、推荐缓存互不可见；公共种子资源与题库全局共享。</p>
+            </div>
+          </div>
+          <div class="acc-benefit-card">
+            <div class="acc-benefit-ico" aria-hidden="true">🤖</div>
+            <div>
+              <h3>AI 按身份推送资源</h3>
+              <p>学生按年级/专业/学习目标与错题薄弱点；教师按学科/授课年级/教学重点与教学环节（备课、课堂讲授、作业与测评、复习）。在线走 DashScope 真实排序，离线/失败回退规则推荐并如实标注。</p>
+            </div>
+          </div>
+          <div class="acc-benefit-card">
+            <div class="acc-benefit-ico" aria-hidden="true">👥</div>
+            <div>
+              <h3>班级组织（教师建班）</h3>
+              <p>教师创建班级并生成邀请码，学生输入邀请码入班；班级公告、班级资源、轻量任务与完成情况一目了然。</p>
+            </div>
+          </div>
+          <div class="acc-role-compare">
+            <div class="acc-role-card">
+              <div class="acc-role-card-head"><span aria-hidden="true">🎓</span> 学生账号</div>
+              <ul>
+                <li>按<strong>年级 + 专业</strong>推送对应学习资源</li>
+                <li>拥有独立错题本、我的资料、测验历史</li>
+                <li>输入邀请码加入教师班级、完成班级任务</li>
+                <li>公共资源（含教师备课资源）全部可用</li>
+              </ul>
+            </div>
+            <div class="acc-role-card">
+              <div class="acc-role-card-head"><span aria-hidden="true">🧑‍🏫</span> 教师账号</div>
+              <ul>
+                <li>按<strong>学科 + 授课年级 + 教学重点</strong>推送备课/课堂/作业/复习资源</li>
+                <li>创建班级、管理邀请码、发布公告与任务</li>
+                <li>查看班级成员与任务完成情况</li>
+                <li>同样可使用错题本、我的资料与全部公共资源</li>
+              </ul>
+            </div>
+          </div>
+          <p class="acc-benefits-note">🔒 隐私说明：演示与离线模式不登录、不收集账号信息；仅在你主动注册时保存用户名、显示名与身份档案到本机/本服务 SQLite。</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 已登录：账号工作台 -->
+    <section id="acc-dash-wrap" class="hidden">
+      <div class="acc-dash-grid">
+        <div class="acc-main-col">
+          <!-- 身份档案卡 -->
+          <section class="card acc-profile-card" aria-labelledby="acc-profile-title">
+            <div class="acc-profile-head">
+              <div class="acc-profile-id">
+                <div class="acc-avatar acc-c-blue" id="acc-avatar" aria-hidden="true">同</div>
+                <div class="acc-profile-copy">
+                  <div class="acc-profile-name-row">
+                    <h2 id="acc-profile-title" class="acc-profile-name"><span id="acc-display-name">—</span></h2>
+                    <span class="badge badge-ok" id="acc-role-badge">—</span>
+                  </div>
+                  <div class="acc-profile-meta" id="acc-profile-meta">—</div>
+                </div>
+              </div>
+              <button type="button" id="acc-edit-toggle" class="btn btn-primary btn-sm" aria-expanded="false" aria-controls="acc-edit-form">✎ 编辑身份档案</button>
+            </div>
+
+            <dl class="acc-id-grid" id="acc-id-grid"></dl>
+
+            <!-- 编辑身份表单 -->
+            <form id="acc-edit-form" class="acc-edit-form hidden" novalidate>
+              <div class="acc-edit-head">
+                <h3>编辑身份档案</h3>
+                <p class="muted">修改年级/专业或学科/教学重点后，个性化推荐缓存会立即失效并重新生成。</p>
+              </div>
+              <div class="acc-form-grid">
+                <label class="acc-field" for="edit-display-name">
+                  <span class="acc-field-label">显示名</span>
+                  <input type="text" id="edit-display-name" maxlength="24">
+                </label>
+                <label class="acc-field" for="edit-role">
+                  <span class="acc-field-label">身份</span>
+                  <select id="edit-role">
+                    <option value="student">🎓 学生</option>
+                    <option value="teacher">🧑‍🏫 教师</option>
+                  </select>
+                </label>
+                <label class="acc-field acc-field-full" for="edit-school">
+                  <span class="acc-field-label">学校 <em>可选</em></span>
+                  <input type="text" id="edit-school" maxlength="40" placeholder="请输入学校名称（选填）">
+                </label>
+              </div>
+
+              <div id="edit-student-fields" class="acc-form-grid">
+                <label class="acc-field" for="edit-grade">
+                  <span class="acc-field-label">年级</span>
+                  <select id="edit-grade"></select>
+                </label>
+                <label class="acc-field" for="edit-major">
+                  <span class="acc-field-label">专业</span>
+                  <select id="edit-major"></select>
+                </label>
+                <label class="acc-field acc-field-full" for="edit-learning-goal">
+                  <span class="acc-field-label">学习目标 <em>可选 · 用于推荐理由</em></span>
+                  <input type="text" id="edit-learning-goal" maxlength="120" placeholder="如：软件测试期末复习 / 自动化测试">
+                </label>
+              </div>
+
+              <div id="edit-teacher-fields" class="acc-form-grid hidden">
+                <label class="acc-field" for="edit-subject">
+                  <span class="acc-field-label">任教学科</span>
+                  <select id="edit-subject"></select>
+                </label>
+                <label class="acc-field" for="edit-teach-grade">
+                  <span class="acc-field-label">授课年级</span>
+                  <select id="edit-teach-grade"></select>
+                </label>
+                <label class="acc-field acc-field-full" for="edit-teaching-focus">
+                  <span class="acc-field-label">教学重点 <em>可选 · 用于推荐理由</em></span>
+                  <input type="text" id="edit-teaching-focus" maxlength="120" placeholder="如：黑盒测试、等价类划分">
+                </label>
+              </div>
+
+              <div class="acc-form-grid">
+                <label class="acc-field acc-field-full" for="edit-bio">
+                  <span class="acc-field-label">简介 <em>可选</em></span>
+                  <textarea id="edit-bio" rows="2" maxlength="200" placeholder="一句话介绍自己"></textarea>
+                </label>
+              </div>
+
+              <div class="acc-color-row">
+                <span class="acc-field-label">头像颜色</span>
+                <div class="acc-color-opts" id="edit-color-opts" role="group" aria-label="头像颜色">
+                  <button type="button" class="acc-color-btn acc-c-blue" data-color="blue" aria-label="蓝色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-green" data-color="green" aria-label="绿色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-amber" data-color="amber" aria-label="琥珀色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-rose" data-color="rose" aria-label="玫红" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-violet" data-color="violet" aria-label="紫色" aria-pressed="false"></button>
+                  <button type="button" class="acc-color-btn acc-c-cyan" data-color="cyan" aria-label="青色" aria-pressed="false"></button>
+                </div>
+              </div>
+
+              <p id="edit-error" class="acc-error hidden" role="alert"></p>
+              <div class="acc-edit-actions">
+                <button type="button" id="edit-cancel" class="btn btn-ghost">取消</button>
+                <button type="submit" id="edit-save" class="btn btn-primary">保存身份档案</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 个性化推荐预览 -->
+          <section class="card acc-rec-card" aria-labelledby="acc-rec-title">
+            <div class="acc-card-head">
+              <div>
+                <div class="acc-card-eyebrow">PERSONALIZED RESOURCES</div>
+                <h2 id="acc-rec-title">AI 个性化资源推荐</h2>
+                <p class="acc-card-desc" id="acc-rec-summary">正在根据你的身份与学习行为生成推荐…</p>
+              </div>
+              <div class="acc-rec-head-actions">
+                <span class="badge" id="acc-rec-provider">加载中</span>
+                <button type="button" id="acc-rec-refresh" class="btn btn-sm btn-ghost">↻ 刷新推荐</button>
+              </div>
+            </div>
+            <div id="acc-rec-list" class="rec-grid" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <aside class="acc-side-col">
+          <section class="card acc-assets-card">
+            <div class="acc-card-eyebrow">MY DATA</div>
+            <h2>我的学习资产</h2>
+            <p class="acc-card-desc">以下数据均按当前账号隔离存储；公共资源库与题库仍然全局共享。</p>
+            <div class="acc-asset-grid">
+              <a class="acc-asset-link" href="assessment.html?tab=wrong"><span aria-hidden="true">📕</span><b>错题本</b><small>0~5 星重要度与资源联动</small></a>
+              <a class="acc-asset-link" href="resources.html?tab=mine"><span aria-hidden="true">🗂️</span><b>我的资料</b><small>上传/发布到公共资源库</small></a>
+              <a class="acc-asset-link" href="classes.html"><span aria-hidden="true">👥</span><b>我的班级</b><small>公告、资源、任务与成员</small></a>
+              <a class="acc-asset-link" href="resources.html"><span aria-hidden="true">📚</span><b>公共资源库</b><small>142 条精选 + 可发布公共资源</small></a>
+            </div>
+          </section>
+
+          <section class="card acc-security-card">
+            <div class="acc-card-eyebrow">SECURITY</div>
+            <h2>账号安全</h2>
+            <dl class="acc-security-info">
+              <div><dt>用户名</dt><dd class="mono" id="acc-username">—</dd></div>
+              <div><dt>注册时间</dt><dd id="acc-created-at">—</dd></div>
+              <div><dt>会话</dt><dd>Bearer token · 30 天有效</dd></div>
+            </dl>
+            <form id="pwd-form" novalidate>
+              <label class="acc-field" for="pwd-old">
+                <span class="acc-field-label">原密码</span>
+                <input type="password" id="pwd-old" autocomplete="current-password" maxlength="64">
+              </label>
+              <label class="acc-field" for="pwd-new">
+                <span class="acc-field-label">新密码 <em>6~64 位</em></span>
+                <input type="password" id="pwd-new" autocomplete="new-password" maxlength="64">
+              </label>
+              <label class="acc-field" for="pwd-confirm">
+                <span class="acc-field-label">确认新密码</span>
+                <input type="password" id="pwd-confirm" autocomplete="new-password" maxlength="64">
+              </label>
+              <p id="pwd-error" class="acc-error hidden" role="alert"></p>
+              <button type="submit" id="pwd-submit" class="btn btn-primary btn-block">修改密码并刷新会话</button>
+              <p class="acc-pane-hint">修改成功后旧会话全部失效，本机自动换用新 token。</p>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-root"></div>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

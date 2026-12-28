@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课镜 ClassLens · UI 重设计高保真预览 v1</title>
+<style>
+/* ============ 1. 语义 token（Khan Wonder Blocks 简化三层：layer-context-intensity） ============ */
+:root{
+  --cl-bg-base-default:#F7F8FB; --cl-bg-base-subtle:#FFFFFF; --cl-bg-base-strong:#EEF1F6;
+  --cl-bg-instructive-subtle:#E8EEFF; --cl-bg-instructive-default:#2456E6; --cl-bg-instructive-strong:#1B43B8;
+  --cl-bg-navy:#0E2A5C;
+  --cl-bg-success-subtle:#E9F7EF; --cl-bg-warning-subtle:#FEF3E2; --cl-bg-critical-subtle:#FDECEC;
+  --cl-bg-lowconf-subtle:#FFF6DE;
+  --cl-border-neutral-subtle:#D7DDE6; --cl-border-neutral-default:#8A94A6; --cl-border-instructive-strong:#1B43B8;
+  --cl-fg-base-default:#101418; --cl-fg-base-subtle:#5B6472; --cl-fg-base-strong:#000000;
+  --cl-fg-instructive-default:#2456E6; --cl-fg-instructive-strong:#1B43B8;
+  --cl-fg-success-strong:#15803D; --cl-fg-warning-strong:#B45309; --cl-fg-critical-strong:#B91C1C;
+  --cl-fg-lowconf-strong:#92600A; --cl-fg-knockout:#FFFFFF;
+  --cl-shadow-e1:0 1px 2px rgba(16,20,24,.06); --cl-shadow-e2:0 4px 12px rgba(16,20,24,.08); --cl-shadow-e3:0 12px 32px rgba(16,20,24,.16);
+  --cl-overlay:rgba(14,26,48,.44);
+  --r-card:16px; --r-btn:10px; --r-thumb:12px; --r-pill:9999px; --r-modal:20px;
+  --font:"Source Sans 3","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --chap-1:#2456E6; --chap-2:#0D9488; --chap-3:#7C3AED; --chap-4:#D97706;
+}
+[data-theme="dark"]{
+  --cl-bg-base-default:#0F1420; --cl-bg-base-subtle:#171E2C; --cl-bg-base-strong:#1E2635;
+  --cl-bg-instructive-subtle:#1D2A4A; --cl-bg-instructive-default:#3B63F0; --cl-bg-instructive-strong:#8FA8FF;
+  --cl-bg-navy:#12203A;
+  --cl-bg-success-subtle:#12291C; --cl-bg-warning-subtle:#2E2210; --cl-bg-critical-subtle:#2E1516;
+  --cl-bg-lowconf-subtle:#2E2510;
+  --cl-border-neutral-subtle:#2A3345; --cl-border-neutral-default:#64708A; --cl-border-instructive-strong:#8FA8FF;
+  --cl-fg-base-default:#E8ECF4; --cl-fg-base-subtle:#9AA5B8; --cl-fg-base-strong:#FFFFFF;
+  --cl-fg-instructive-default:#6D8DFF; --cl-fg-instructive-strong:#A9BCFF;
+  --cl-fg-success-strong:#4ADE80; --cl-fg-warning-strong:#FBBF24; --cl-fg-critical-strong:#F87171;
+  --cl-fg-lowconf-strong:#FCD34D; --cl-fg-knockout:#FFFFFF;
+  --cl-shadow-e1:0 1px 2px rgba(0,0,0,.4); --cl-shadow-e2:0 4px 12px rgba(0,0,0,.45); --cl-shadow-e3:0 12px 32px rgba(0,0,0,.6);
+  --cl-overlay:rgba(0,0,0,.6);
+}
+/* ============ 2. 基础 ============ */
+*{box-sizing:border-box} html,body{margin:0}
+[hidden]{display:none!important}
+body{font:400 14px/1.6 var(--font); color:var(--cl-fg-base-default); background:var(--cl-bg-base-default); -webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0; line-height:1.25}
+h1{font-size:24px; font-weight:700} h2{font-size:20px; font-weight:600} h3{font-size:16px; font-weight:600}
+.cap{font-size:12px; color:var(--cl-fg-base-subtle)}
+.label{font-size:12px; font-weight:600; letter-spacing:.14px}
+.tc{font-variant-numeric:tabular-nums; font-size:12px; font-weight:600}
+button{font:inherit; cursor:pointer; border:0; background:none; color:inherit}
+:focus-visible{outline:2px solid var(--cl-border-instructive-strong); outline-offset:2px; border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+/* ============ 3. AppShell ============ */
+.topbar{position:sticky; top:0; z-index:40; height:56px; display:flex; align-items:center; gap:16px; padding:0 20px;
+  background:var(--cl-bg-base-subtle); border-bottom:1px solid var(--cl-border-neutral-subtle)}
+.logo{display:flex; align-items:center; gap:8px; font-weight:700; font-size:16px}
+.logo svg{width:26px; height:26px}
+.search{flex:1; max-width:420px; height:36px; border-radius:var(--r-btn); border:1px solid var(--cl-border-neutral-subtle);
+  background:var(--cl-bg-base-default); color:var(--cl-fg-base-subtle); display:flex; align-items:center; gap:8px; padding:0 12px; font-size:13px}
+.topbar .sp{flex:1}
+.iconbtn{width:36px; height:36px; border-radius:var(--r-btn); display:grid; place-items:center; color:var(--cl-fg-base-subtle)}
+.iconbtn:hover{background:var(--cl-bg-base-strong); color:var(--cl-fg-base-default)}
+.avatar{width:32px; height:32px; border-radius:var(--r-pill); background:var(--cl-bg-instructive-subtle); color:var(--cl-fg-instructive-strong); display:grid; place-items:center; font-weight:700; font-size:13px}
+.shell{display:flex; min-height:calc(100vh - 56px)}
+.side{width:232px; flex:none; padding:16px 12px; border-right:1px solid var(--cl-border-neutral-subtle); background:var(--cl-bg-base-subtle); display:flex; flex-direction:column; gap:4px; transition:width .15s ease-out}
+.side.collapsed{width:64px}
+.side.collapsed .navtxt,.side.collapsed .sidefoot{display:none}
+.nav{display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:var(--r-btn); color:var(--cl-fg-base-subtle); font-weight:600; font-size:14px; width:100%; text-align:left}
+.nav:hover{background:var(--cl-bg-base-strong); color:var(--cl-fg-base-default)}
+.nav.on{background:var(--cl-bg-instructive-subtle); color:var(--cl-fg-instructive-strong)}
+.nav svg{width:18px; height:18px; flex:none}
+.sidefoot{margin-top:auto; padding:12px; border-radius:var(--r-card); background:var(--cl-bg-navy); color:var(--cl-fg-knockout); font-size:12px; line-height:1.5}
+.main{flex:1; min-width:0; padding:24px clamp(16px,3vw,32px) 96px; max-width:1160px; margin:0 auto; width:100%}
+/* ============ 4. 通用组件 ============ */
+.btn{display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 16px; border-radius:var(--r-btn); font-weight:600; font-size:14px; transition:transform .15s ease-out, box-shadow .15s ease-out}
+.btn-p{background:var(--cl-bg-instructive-default); color:var(--cl-fg-knockout); box-shadow:0 2px 0 var(--cl-bg-instructive-strong)}
+.btn-p:hover{filter:brightness(1.06)} .btn-p:active{transform:translateY(1px); box-shadow:none}
+.btn-s{background:var(--cl-bg-base-subtle); border:1px solid var(--cl-border-neutral-subtle); color:var(--cl-fg-base-default)}
+.btn-s:hover{background:var(--cl-bg-base-strong)}
+.btn-ghost{color:var(--cl-fg-instructive-default); font-weight:600}
+.card{background:var(--cl-bg-base-subtle); border:1px solid var(--cl-border-neutral-subtle); border-radius:var(--r-card); box-shadow:var(--cl-shadow-e1)}
+.chip{display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 12px; border-radius:var(--r-pill); font-size:12px; font-weight:600; background:var(--cl-bg-base-strong); color:var(--cl-fg-base-subtle)}
+.chip.on{background:var(--cl-bg-instructive-default); color:var(--cl-fg-knockout)}
+.badge{display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 9px; border-radius:var(--r-pill); font-size:12px; font-weight:600; white-space:nowrap}
+.badge .g{font-size:10px; line-height:1}
+.b-low{background:var(--cl-bg-lowconf-subtle); color:var(--cl-fg-lowconf-strong)}
+.b-back{background:var(--cl-bg-instructive-subtle); color:var(--cl-fg-instructive-strong)}
+.b-dig{background:var(--cl-bg-base-strong); color:var(--cl-fg-base-subtle)}
+.b-fix{background:var(--cl-bg-success-subtle); color:var(--cl-fg-success-strong)}
+.b-mock{background:var(--cl-bg-warning-subtle); color:var(--cl-fg-warning-strong)}
+.b-burn{background:var(--cl-bg-critical-subtle); color:var(--cl-fg-critical-strong)}
+.seg{display:inline-flex; padding:3px; gap:2px; border-radius:var(--r-pill); background:var(--cl-bg-base-strong)}
+.seg button{height:30px; padding:0 14px; border-radius:var(--r-pill); font-size:13px; font-weight:600; color:var(--cl-fg-base-subtle)}
+.seg button.on{background:var(--cl-bg-base-subtle); color:var(--cl-fg-base-default); box-shadow:var(--cl-shadow-e1)}
+.bar{height:6px; border-radius:var(--r-pill); background:var(--cl-bg-base-strong); overflow:hidden}
+.bar>i{display:block; height:100%; border-radius:var(--r-pill); background:var(--cl-bg-instructive-default)}
+.banner{display:flex; gap:10px; align-items:flex-start; padding:10px 14px; border-radius:var(--r-btn); background:var(--cl-bg-warning-subtle); color:var(--cl-fg-warning-strong); font-size:13px; font-weight:600}
+/* ============ 5. 学习中心 ============ */
+.heroRow{display:grid; grid-template-columns:1.25fr 1fr; gap:16px; margin:16px 0}
+.hero{background:var(--cl-bg-navy); color:var(--cl-fg-knockout); border-radius:var(--r-card); padding:24px; display:flex; flex-direction:column; gap:12px; box-shadow:var(--cl-shadow-e2)}
+.hero .k{font-size:12px; font-weight:600; letter-spacing:.14px; opacity:.75}
+.hero h2{font-size:22px; font-weight:700; color:#fff}
+.hero p{margin:0; font-size:13px; opacity:.85}
+.hero .btn-p{align-self:flex-start; margin-top:4px}
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.stat{padding:14px 16px; display:flex; flex-direction:column; gap:2px}
+.stat .v{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15}
+.stat svg{width:100%; height:26px; margin-top:6px}
+.stat .delta{font-size:12px; font-weight:600; color:var(--cl-fg-success-strong)}
+.vizRow{display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:center; padding:16px 20px; margin-bottom:20px}
+.ring{position:relative; width:104px; height:104px}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute; inset:0; display:grid; place-items:center; text-align:center}
+.ring .c b{font-size:22px; font-weight:700; font-variant-numeric:tabular-nums}
+.vizRow>div:nth-child(2){justify-self:center}
+.heat{display:grid; grid-template-rows:repeat(7,12px); grid-auto-flow:column; grid-auto-columns:12px; gap:4px; width:max-content; margin:0 auto}
+.heat i{width:12px; height:12px; border-radius:3px; background:var(--cl-bg-base-strong)}
+.heat i.l1{background:var(--cl-bg-instructive-subtle)} .heat i.l2{background:#9DB4F5} .heat i.l3{background:var(--cl-bg-instructive-default)}
+[data-theme="dark"] .heat i.l2{background:#3D5AA8}
+.streak{display:flex; flex-direction:column; align-items:center; gap:2px; padding:0 8px}
+.streak b{font-size:20px; font-weight:700; color:var(--cl-fg-warning-strong); font-variant-numeric:tabular-nums}
+.filters{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px}
+.course{overflow:hidden; cursor:pointer; transition:box-shadow .15s ease-out, transform .15s ease-out; display:flex; flex-direction:column}
+.course:hover{box-shadow:var(--cl-shadow-e2); transform:translateY(-2px)}
+.course .thumb{aspect-ratio:16/9; border-radius:var(--r-thumb) var(--r-thumb) 0 0; display:block; width:100%}
+.course .body{padding:14px 16px 16px; display:flex; flex-direction:column; gap:8px}
+.course .meta{display:flex; justify-content:space-between; align-items:center}
+.dropzone{border:2px dashed var(--cl-border-neutral-default); border-radius:var(--r-card); padding:28px; text-align:center; color:var(--cl-fg-base-subtle); display:flex; flex-direction:column; gap:10px; align-items:center; background:var(--cl-bg-base-subtle)}
+/* ============ 6. 课时页 ============ */
+.crumb{font-size:12px; color:var(--cl-fg-base-subtle); margin-bottom:8px}
+.lessonHead{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.toolbar{display:flex; gap:8px; margin-left:auto}
+.cols{display:grid; grid-template-columns:minmax(0,1fr) 300px 280px; gap:16px; align-items:start}
+.colTitle{display:flex; align-items:center; justify-content:space-between; margin:0 0 10px}
+.sent{padding:12px 14px 12px 16px; border-left:3px solid transparent; margin-bottom:10px; cursor:pointer; display:flex; flex-direction:column; gap:6px}
+.sent:hover{box-shadow:var(--cl-shadow-e2)}
+.sent.now{background:var(--cl-bg-instructive-subtle); border-left-color:var(--cl-bg-instructive-default); box-shadow:0 0 0 2px var(--cl-bg-instructive-default)}
+.sent .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.sent p{margin:0; font-size:14px}
+.sent .tc{color:var(--cl-fg-instructive-default); background:var(--cl-bg-base-subtle); border:1px solid var(--cl-border-neutral-subtle); border-radius:var(--r-pill); padding:1px 8px}
+.page{padding:10px; margin-bottom:10px; cursor:pointer}
+.page.now{box-shadow:0 0 0 2px var(--cl-bg-instructive-default)}
+.page .thumb{aspect-ratio:16/9; border-radius:8px; width:100%; display:block}
+.page .row{display:flex; align-items:center; gap:8px; margin-top:8px}
+.conf{flex:1; height:4px; border-radius:var(--r-pill); background:var(--cl-bg-base-strong); overflow:hidden}
+.conf>i{display:block; height:100%; background:var(--cl-fg-success-strong)}
+.conf.low>i{background:var(--cl-fg-warning-strong)}
+.trust{padding:16px; display:flex; flex-direction:column; gap:10px}
+.trust li{list-style:none; display:flex; gap:8px; align-items:center; font-size:13px}
+.trust ul{margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.tick{width:18px; height:18px; border-radius:var(--r-pill); background:var(--cl-bg-success-subtle); color:var(--cl-fg-success-strong); display:grid; place-items:center; font-size:11px; font-weight:700; flex:none}
+.player{position:fixed; left:0; right:0; bottom:0; z-index:30; height:64px; display:flex; align-items:center; gap:14px; padding:0 clamp(12px,3vw,28px);
+  background:var(--cl-bg-base-subtle); border-top:1px solid var(--cl-border-neutral-subtle); box-shadow:0 -4px 12px rgba(16,20,24,.06)}
+.player .play{width:40px; height:40px; border-radius:var(--r-pill); background:var(--cl-bg-instructive-default); color:var(--cl-fg-knockout); display:grid; place-items:center; box-shadow:0 2px 0 var(--cl-bg-instructive-strong); flex:none}
+.player .track{flex:1; height:6px; border-radius:var(--r-pill); background:var(--cl-bg-base-strong); position:relative}
+.player .track>i{position:absolute; inset:0 auto 0 0; width:28%; border-radius:var(--r-pill); background:var(--cl-bg-instructive-default)}
+.player .sub{font-size:13px; color:var(--cl-fg-base-subtle); max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* ============ 7. 模态 ============ */
+.overlay{position:fixed; inset:0; z-index:60; background:var(--cl-overlay); display:none; place-items:center; padding:20px}
+.overlay.open{display:grid}
+.modal{width:min(880px,100%); max-height:88vh; overflow:auto; border-radius:var(--r-modal); background:var(--cl-bg-base-subtle); box-shadow:var(--cl-shadow-e3)}
+.modal header{background:var(--cl-bg-navy); color:var(--cl-fg-knockout); padding:18px 24px; display:flex; align-items:center; gap:12px; border-radius:var(--r-modal) var(--r-modal) 0 0}
+.modal header h2{color:#fff}
+.modal header .x{margin-left:auto; color:#fff; opacity:.8; width:32px; height:32px; border-radius:var(--r-btn)}
+.modal header .x:hover{opacity:1; background:rgba(255,255,255,.12)}
+.modal .body{padding:20px 24px; display:flex; flex-direction:column; gap:16px}
+.modeDesc{font-size:13px; color:var(--cl-fg-base-subtle); margin:0}
+.opts{display:flex; flex-direction:column; gap:10px; padding:14px 16px; border-radius:var(--r-btn); background:var(--cl-bg-base-default); border:1px solid var(--cl-border-neutral-subtle)}
+.opts label{display:flex; gap:10px; align-items:flex-start; font-size:13px}
+.opts input{margin-top:3px; accent-color:var(--cl-bg-instructive-default)}
+.stages{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+.stage{font-size:12px; font-weight:600; color:var(--cl-fg-base-subtle); display:flex; gap:6px; align-items:center}
+.stage.done{color:var(--cl-fg-success-strong)} .stage.now{color:var(--cl-fg-instructive-default)}
+.slides{display:flex; gap:12px; overflow-x:auto; padding-bottom:6px}
+.slide{flex:0 0 260px; padding:12px; display:flex; flex-direction:column; gap:8px}
+.slide .thumb{aspect-ratio:16/9; border-radius:8px; width:100%}
+.slide ul{margin:0; padding-left:18px; font-size:12.5px; display:flex; flex-direction:column; gap:3px}
+.slide .row{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+.modal footer{display:flex; gap:10px; padding:16px 24px; border-top:1px solid var(--cl-border-neutral-subtle); position:sticky; bottom:0; background:var(--cl-bg-base-subtle)}
+.modal footer .sp{flex:1}
+/* ============ 8. 响应式 ============ */
+.tabbar{display:none}
+@media (max-width:1199px){ .cols{grid-template-columns:minmax(0,1fr) 300px} .colTrust{grid-column:1/-1} }
+@media (max-width:899px){
+  .side{display:none}
+  .search{display:none}
+  .logo{white-space:nowrap}
+  .topbar{gap:10px; padding:0 12px}
+  .cols{grid-template-columns:1fr}
+  .heroRow{grid-template-columns:1fr}
+  .vizRow{grid-template-columns:1fr; justify-items:center; gap:12px}
+  .tabbar{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:35; height:56px; background:var(--cl-bg-base-subtle); border-top:1px solid var(--cl-border-neutral-subtle)}
+  .tabbar button{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; font-weight:600; color:var(--cl-fg-base-subtle)}
+  .tabbar button.on{color:var(--cl-fg-instructive-default)}
+  .player{bottom:56px; height:48px}
+  .player .sub{display:none}
+  .main{padding-bottom:130px}
+}
+@media (max-width:479px){ h1{font-size:20px} .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:22px} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3" stroke="var(--cl-bg-instructive-default)" stroke-width="2"/><path d="M8 21h8M12 18v3" stroke="var(--cl-bg-instructive-default)" stroke-width="2" stroke-linecap="round"/><path d="M7 12l3-3 2.5 2.5L17 8" stroke="var(--cl-fg-warning-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    课镜 <span class="cap" style="font-weight:600">ClassLens</span>
+  </div>
+  <div class="search">⌕&nbsp; 搜索课程、句子、要点…</div>
+  <div class="sp"></div>
+  <button class="iconbtn" id="themeBtn" title="切换亮/暗" aria-label="切换亮暗主题">◐</button>
+  <button class="iconbtn" title="通知" aria-label="通知">🔔</button>
+  <div class="avatar">庞</div>
+</header>
+
+<div class="shell">
+  <aside class="side" id="side">
+    <button class="nav on" data-screen="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-7h-6v7H4a1 1 0 01-1-1z"/></svg><span class="navtxt">学习中心</span></button>
+    <button class="nav" data-screen="lesson"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg><span class="navtxt">我的课件</span></button>
+    <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2zm0 0a2 2 0 012-2h13"/></svg><span class="navtxt">复习计划</span></button>
+    <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span class="navtxt">学习统计</span></button>
+    <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12"/></svg><span class="navtxt">设置</span></button>
+    <button class="nav" id="collapseBtn" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg><span class="navtxt">收起侧栏</span></button>
+    <div class="sidefoot">演示口径：当前为 mock 数据预览，非真实课堂结果。所有徽章与信任链在真链路上同样显示。</div>
+  </aside>
+
+  <main class="main">
+    <!-- ================= 屏 1 · 学习中心 ================= -->
+    <section id="screen-home">
+      <h1>下午好，庞同学 👋</h1>
+      <p class="cap" style="margin:4px 0 0">今天有 2 个待复习要点 · 连续学习第 6 天</p>
+      <div class="heroRow">
+        <div class="hero">
+          <span class="k">今天继续</span>
+          <h2>《数据结构》第 3 讲 · 栈与队列</h2>
+          <p>上次学到 16:48 · 还差 2 个待复习标记 · 课件 3 页已对齐</p>
+          <button class="btn btn-p" data-screen="lesson">▶&nbsp; 继续学习</button>
+        </div>
+        <div class="stats">
+          <div class="card stat"><span class="cap">本周学习</span><span class="v">142<span class="cap" style="font-size:13px"> 分钟</span></span><svg viewBox="0 0 100 26" preserveAspectRatio="none"><polyline points="0,20 14,16 28,18 42,10 56,12 70,6 84,8 100,3" fill="none" stroke="var(--cl-bg-instructive-default)" stroke-width="2"/></svg><span class="delta">↑ 18% 环比上周</span></div>
+          <div class="card stat"><span class="cap">总掌握度</span><span class="v">76<span class="cap" style="font-size:13px">%</span></span><svg viewBox="0 0 100 26" preserveAspectRatio="none"><polyline points="0,22 20,20 40,16 60,14 80,9 100,7" fill="none" stroke="var(--cl-fg-success-strong)" stroke-width="2"/></svg><span class="delta">参照线 70% · 已达标</span></div>
+          <div class="card stat"><span class="cap">待复习</span><span class="v">2</span><span class="cap">间隔重复 · 今日到期</span><span class="delta" style="color:var(--cl-fg-warning-strong)">● 建议现在清掉</span></div>
+          <div class="card stat"><span class="cap">已生成 PPT</span><span class="v">4</span><span class="cap">融合 2 · 要点 1 · 画面 1</span><span class="delta">本周 +1</span></div>
+        </div>
+      </div>
+      <div class="card vizRow">
+        <div class="ring" role="img" aria-label="总掌握度 76%">
+          <svg width="104" height="104" viewBox="0 0 104 104">
+            <circle cx="52" cy="52" r="44" fill="none" stroke="var(--cl-bg-base-strong)" stroke-width="10"/>
+            <circle cx="52" cy="52" r="44" fill="none" stroke="var(--cl-bg-instructive-default)" stroke-width="10" stroke-linecap="round" stroke-dasharray="210 276"/>
+            <circle cx="52" cy="52" r="32" fill="none" stroke="var(--cl-bg-base-strong)" stroke-width="5"/>
+            <circle cx="52" cy="52" r="32" fill="none" stroke="var(--cl-fg-success-strong)" stroke-width="5" stroke-linecap="round" stroke-dasharray="140 201"/>
+          </svg>
+          <div class="c"><div><b>76%</b><div class="cap">掌握度</div></div></div>
+        </div>
+        <div>
+          <div class="label" style="margin-bottom:8px">近 12 周学习热力</div>
+          <div class="heat" id="heat" aria-label="近12周学习热力图"></div>
+          <div class="cap" style="margin-top:6px">颜色越深＝当日学习分钟越多 · 悬停查看日期</div>
+        </div>
+        <div class="streak"><span style="font-size:26px">🔥</span><b>6</b><span class="cap">连续天数</span></div>
+      </div>
+      <div class="filters">
+        <button class="chip on">全部</button><button class="chip">进行中</button><button class="chip">待复习</button><button class="chip">已掌握</button><button class="chip">视频课 NEW</button>
+      </div>
+      <div class="grid">
+        <article class="card course" data-screen="lesson" tabindex="0">
+          <svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-instructive-subtle)"/><rect x="24" y="26" width="150" height="14" rx="4" fill="var(--cl-bg-instructive-default)"/><rect x="24" y="56" width="272" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><rect x="24" y="74" width="240" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><rect x="24" y="104" width="120" height="52" rx="8" fill="var(--cl-bg-base-subtle)"/><rect x="160" y="104" width="136" height="52" rx="8" fill="var(--cl-bg-base-subtle)"/></svg>
+          <div class="body"><h3>数据结构 · 第 3 讲 栈与队列</h3><span class="cap">王副教授 · 计算机学院 · 音频＋课件</span><div class="bar"><i style="width:62%"></i></div><div class="meta"><span class="cap">进度 62%</span><span class="badge b-back"><span class="g">↩</span>待复习 2</span></div></div>
+        </article>
+        <article class="card course" tabindex="0">
+          <svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-success-subtle)"/><rect x="24" y="26" width="120" height="14" rx="4" fill="var(--cl-fg-success-strong)"/><rect x="24" y="56" width="272" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><rect x="24" y="74" width="200" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><circle cx="250" cy="130" r="34" fill="none" stroke="var(--cl-fg-success-strong)" stroke-width="8"/></svg>
+          <div class="body"><h3>线性代数 · 第 5 讲 特征值</h3><span class="cap">李教授 · 数学系 · 视频课</span><div class="bar"><i style="width:100%; background:var(--cl-fg-success-strong)"></i></div><div class="meta"><span class="cap">进度 100%</span><span class="badge b-fix"><span class="g">✓</span>已掌握</span></div></div>
+        </article>
+        <article class="card course" tabindex="0">
+          <svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-warning-subtle)"/><rect x="24" y="26" width="170" height="14" rx="4" fill="var(--cl-fg-warning-strong)"/><rect x="24" y="56" width="272" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><rect x="24" y="74" width="252" height="8" rx="4" fill="var(--cl-border-neutral-default)"/><rect x="24" y="104" width="272" height="52" rx="8" fill="var(--cl-bg-base-subtle)"/></svg>
+          <div class="body"><h3>大学英语 · Unit 7 演讲技巧</h3><span class="cap">陈老师 · 外语学院 · 音频</span><div class="bar"><i style="width:24%"></i></div><div class="meta"><span class="cap">进度 24%</span><span class="badge b-low"><span class="g">▲</span>低置信 3 句</span></div></div>
+        </article>
+        <div class="dropzone">
+          <span style="font-size:28px">⬆</span>
+          <b>拖入音频 / 课件 / 视频开始新课</b>
+          <span class="cap">mp3·m4a·wav / pdf·pptx·图片 / mp4·mov（≤500MB）</span>
+          <button class="btn btn-s">选择文件</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 屏 2 · 课时页 ================= -->
+    <section id="screen-lesson" hidden>
+      <div class="crumb">学习中心 / 数据结构 / 第 3 讲</div>
+      <div class="lessonHead">
+        <h1>栈与队列 · 第 3 讲</h1>
+        <span class="chip">🎬 视频课</span><span class="chip">3 页课件</span><span class="chip">15 句转写</span>
+        <div class="toolbar">
+          <button class="btn btn-s">✎ 纠错</button>
+          <button class="btn btn-s">⬇ 导出</button>
+          <button class="btn btn-p" id="deckOpen">✦ 生成 PPT</button>
+        </div>
+      </div>
+      <div class="banner" style="margin-bottom:16px"><span>◐</span><span>演示口径：本页为 mock 结果预览。真链路会显示 ASR/OCR provider、即焚时间与证据链。</span></div>
+      <div class="cols">
+        <div>
+          <div class="colTitle"><h2>转写 · 句卡</h2><span class="cap">点击句卡跳转音频</span></div>
+          <div class="card sent"><div class="row"><span class="tc">00:00</span><span class="badge b-dig"><span class="g">＋</span>开场</span></div><p>同学们好，今天我们讲栈和队列，先回顾一下线性表的定义。</p></div>
+          <div class="card sent"><div class="row"><span class="tc">00:12</span></div><p>栈是一种只允许在一端进行插入和删除的线性表，这一端叫栈顶。</p></div>
+          <div class="card sent now"><div class="row"><span class="tc">00:16</span><span class="badge b-back"><span class="g">↩</span>回翻 P2</span><span class="badge b-fix"><span class="g">✎</span>已纠错</span></div><p>注意 LIFO 后进先出：最后压入的元素最先弹出，这和队列相反。</p></div>
+          <div class="card sent"><div class="row"><span class="tc">00:31</span><span class="badge b-low"><span class="g">▲</span>低置信 0.55</span></div><p>嗯……这个递归的调用栈其实就是系统帮我们维护的一个栈结构。</p></div>
+          <div class="card sent"><div class="row"><span class="tc">00:44</span><span class="badge b-dig"><span class="g">＋</span>拓展</span></div><p>补充一句：浏览器的前进后退按钮，本质上就是两个栈配合工作。</p></div>
+          <div class="card sent"><div class="row"><span class="tc">00:52</span><span class="badge b-burn"><span class="g">🗑</span>源已即焚</span></div><p>队列则是先进先出 FIFO，作业调度、打印缓冲都用它。</p></div>
+        </div>
+        <div>
+          <div class="colTitle"><h2>课件页轨</h2><span class="cap">3 页</span></div>
+          <div class="card page"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-base-subtle)"/><rect x="20" y="20" width="140" height="12" rx="4" fill="var(--cl-bg-navy)"/><rect x="20" y="48" width="280" height="7" rx="3" fill="var(--cl-border-neutral-default)"/><rect x="20" y="64" width="240" height="7" rx="3" fill="var(--cl-border-neutral-default)"/></svg><div class="row"><span class="chip">P1</span><div class="conf"><i style="width:92%"></i></div><span class="cap">0.92</span></div></div>
+          <div class="card page now"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-base-subtle)"/><rect x="20" y="20" width="170" height="12" rx="4" fill="var(--cl-bg-navy)"/><rect x="20" y="48" width="120" height="100" rx="6" fill="var(--cl-bg-instructive-subtle)"/><rect x="160" y="48" width="140" height="100" rx="6" fill="var(--cl-bg-base-strong)"/></svg><div class="row"><span class="chip">P2</span><div class="conf"><i style="width:88%"></i></div><span class="cap">0.88</span><span class="badge b-back"><span class="g">↩</span>回翻</span></div></div>
+          <div class="card page"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-base-subtle)"/><rect x="20" y="20" width="110" height="12" rx="4" fill="var(--cl-bg-navy)"/><rect x="20" y="48" width="280" height="7" rx="3" fill="var(--cl-border-neutral-default)"/><rect x="20" y="64" width="260" height="7" rx="3" fill="var(--cl-border-neutral-default)"/><rect x="20" y="80" width="200" height="7" rx="3" fill="var(--cl-border-neutral-default)"/></svg><div class="row"><span class="chip">P3</span><div class="conf low"><i style="width:55%"></i></div><span class="cap">0.55</span></div></div>
+        </div>
+        <div class="colTrust">
+          <div class="colTitle"><h2>学习闭环</h2></div>
+          <div class="seg" role="tablist" style="margin-bottom:12px"><button class="on">懂</button><button>展</button><button>练</button><button>划</button><button>验</button></div>
+          <div class="card trust">
+            <span class="label">信任链 · 证据计数</span>
+            <ul>
+              <li><span class="tick">✓</span>ASR 转写 15 句（mock-asr）</li>
+              <li><span class="tick">✓</span>课件对齐 3 页 · 回翻 1 处</li>
+              <li><span class="tick">✓</span>低置信标黄 1 句 · 待人工确认</li>
+              <li><span class="tick">✓</span>纠错 1 处 · 词表已更新</li>
+              <li><span class="tick" style="background:var(--cl-bg-warning-subtle); color:var(--cl-fg-warning-strong)">◐</span>演示口径 mock · 非真实课堂</li>
+            </ul>
+            <span class="cap">标记：未解决 1 / 1 · 点击句卡可定位</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <button class="on" data-screen="home">⌂<span>学习中心</span></button>
+  <button data-screen="lesson">▤<span>课件</span></button>
+  <button>↻<span>复习</span></button>
+  <button>◔<span>统计</span></button>
+  <button>☺<span>我的</span></button>
+</nav>
+
+<div class="player" id="player" hidden>
+  <button class="play" aria-label="播放/暂停">▶</button>
+  <span class="tc">16:48 / 60:00</span>
+  <div class="track"><i></i></div>
+  <span class="sub">注意 LIFO 后进先出：最后压入的元素最先弹出…</span>
+  <button class="chip">1.0×</button>
+</div>
+
+<!-- ================= 屏 3 · 生成 PPT 模态 ================= -->
+<div class="overlay" id="deckOverlay" role="dialog" aria-modal="true" aria-label="生成 PPT">
+  <div class="modal">
+    <header><h2>✦ 生成 PPT</h2><span class="chip" style="background:rgba(255,255,255,.14); color:#fff">🎬 视频课 · 3 页</span><button class="x" id="deckClose" aria-label="关闭">✕</button></header>
+    <div class="body">
+      <div class="seg" id="modeSeg"><button class="on" data-d="融合画面与语音：以课件页为骨架，语音要点补注，缺页处用画面恢复。默认推荐。">融合 NEW</button><button data-d="只从音轨转写筛关键句（tf-idf＋段首＋问句/低置信加权，每章 top-3），生成章节式学习 PPT。">语音要点</button><button data-d="只从视频画面恢复课件：场景切点→去重→帧分类→OCR，无语音也可用。">画面恢复</button></div>
+      <p class="modeDesc" id="modeDesc">融合画面与语音：以课件页为骨架，语音要点补注，缺页处用画面恢复。默认推荐。</p>
+      <div class="opts">
+        <label><input type="checkbox" checked><span><b>画面 OCR</b> · 对 PPT/板书帧做文字识别（mock-ocr 预览）</span></label>
+        <label><input type="checkbox"><span><b>云端增强</b> · 默认关闭；勾选即同意授权书 06 的云端处理条款</span></label>
+        <label><input type="checkbox" checked disabled><span><b>源视频即焚</b> · 处理完成后服务端删除原视频（serverDeletedAt 会写入信任链）</span></label>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:8px">处理阶段</div>
+        <div class="stages"><span class="stage done">✓ 解封装</span>→<span class="stage done">✓ 抽帧 12</span>→<span class="stage done">✓ OCR</span>→<span class="stage now">● 对齐融合</span>→<span class="stage">○ 合成</span></div>
+        <div class="bar" style="margin-top:10px"><i style="width:72%"></i></div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:8px">预览 · 3 张幻灯（HTML 预览，免 LibreOffice）</div>
+        <div class="slides">
+          <div class="card slide"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-instructive-subtle)"/><rect x="20" y="22" width="150" height="12" rx="4" fill="var(--cl-bg-instructive-default)"/><rect x="20" y="50" width="280" height="7" rx="3" fill="var(--cl-border-neutral-default)"/><rect x="20" y="66" width="240" height="7" rx="3" fill="var(--cl-border-neutral-default)"/></svg><div class="row"><span class="chip" style="background:var(--cl-bg-instructive-subtle); color:var(--chap-1)">第 1 章</span><span class="tc badge b-back">00:00</span></div><ul><li>栈的定义：仅一端操作的线性表</li><li>LIFO 后进先出</li></ul><span class="cap">来源：课件 P1 ＋ 语音 2 句</span></div>
+          <div class="card slide"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-success-subtle)"/><rect x="20" y="22" width="130" height="12" rx="4" fill="var(--chap-2)"/><rect x="20" y="50" width="120" height="100" rx="6" fill="var(--cl-bg-base-subtle)"/><rect x="160" y="50" width="140" height="100" rx="6" fill="var(--cl-bg-base-subtle)"/></svg><div class="row"><span class="chip" style="background:var(--cl-bg-success-subtle); color:var(--chap-2)">第 2 章</span><span class="tc badge b-back">00:16</span><span class="badge b-back"><span class="g">↩</span>回翻</span></div><ul><li>调用栈＝系统维护的栈</li><li>浏览器前进后退＝双栈</li></ul><span class="cap">来源：课件 P2 ＋ 拓展 1 句</span></div>
+          <div class="card slide"><svg class="thumb" viewBox="0 0 320 180"><rect width="320" height="180" fill="var(--cl-bg-warning-subtle)"/><rect x="20" y="22" width="110" height="12" rx="4" fill="var(--chap-4)"/><rect x="20" y="50" width="280" height="7" rx="3" fill="var(--cl-border-neutral-default)"/><rect x="20" y="66" width="250" height="7" rx="3" fill="var(--cl-border-neutral-default)"/></svg><div class="row"><span class="chip" style="background:var(--cl-bg-warning-subtle); color:var(--chap-4)">第 3 章</span><span class="tc badge b-back">00:52</span><span class="badge b-low"><span class="g">▲</span>低置信</span></div><ul><li>队列 FIFO：调度与缓冲</li><li>与栈对照记忆</li></ul><span class="cap">来源：课件 P3 ＋ 语音 1 句（标黄待确认）</span></div>
+        </div>
+      </div>
+      <div class="banner"><span>⚗</span><span>mock-outline：预览由 mock provider 生成；真链路会标注 provider 与证据 ID。</span></div>
+    </div>
+    <footer><button class="btn btn-p">⬇ 下载 .pptx</button><button class="btn btn-s">⬇ 下载 HTML</button><div class="sp"></div><button class="btn btn-s" id="deckClose2">关闭</button></footer>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* 主题 */
+const root=document.documentElement;
+const saved=localStorage.getItem('cl-preview-theme');
+if(saved) root.dataset.theme=saved;
+else if(matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme='dark';
+$('#themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'; localStorage.setItem('cl-preview-theme',root.dataset.theme);};
+/* 屏切换 */
+function show(name){
+  $('#screen-home').hidden=name!=='home';
+  $('#screen-lesson').hidden=name!=='lesson';
+  $('#player').hidden=name!=='lesson';
+  $$('.nav[data-screen],.tabbar [data-screen]').forEach(b=>b.classList.toggle('on',b.dataset.screen===name));
+  scrollTo({top:0});
+}
+$$('[data-screen]').forEach(el=>el.addEventListener('click',()=>show(el.dataset.screen)));
+/* 侧栏折叠 */
+$('#collapseBtn').onclick=()=>$('#side').classList.toggle('collapsed');
+/* 热力图 12 周×7 */
+const heat=$('#heat'); const seed=[0,1,2,3,1,0,2, 1,2,3,2,1,0,1, 2,3,3,2,2,1,0, 0,1,2,3,3,2,1, 1,2,2,3,2,1,1, 2,3,3,3,2,2,1, 1,1,2,2,3,2,0, 0,2,3,3,2,1,1, 1,2,3,2,2,2,1, 2,2,3,3,3,2,2, 1,2,2,3,2,2,1, 2,3,3,2,3,2,3];
+seed.forEach((l,i)=>{const c=document.createElement('i'); if(l)c.className='l'+l; const d=new Date(Date.now()-(83-i)*864e5); c.title=d.toLocaleDateString('zh-CN')+' · '+l*25+' 分钟'; heat.appendChild(c);});
+/* segmented 通用 */
+$$('.seg').forEach(seg=>seg.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); if(seg.id==='modeSeg')$('#modeDesc').textContent=b.dataset.d;}));
+/* 模态 */
+const ov=$('#deckOverlay'); let lastFocus=null;
+function openDeck(){lastFocus=document.activeElement; ov.classList.add('open'); $('#deckClose').focus();}
+function closeDeck(){ov.classList.remove('open'); if(lastFocus)lastFocus.focus();}
+$('#deckOpen').onclick=openDeck; $('#deckClose').onclick=closeDeck; $('#deckClose2').onclick=closeDeck;
+ov.addEventListener('click',e=>{if(e.target===ov)closeDeck();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))closeDeck();});
+/* 句卡点击＝当前播放态演示 */
+$$('.sent').forEach(s=>s.addEventListener('click',()=>{$$('.sent').forEach(x=>x.classList.remove('now')); s.classList.add('now');}));
+</script>
+</body>
+</html>

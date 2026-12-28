@@ -1,0 +1,2 @@
+# CI _shell 脚本在任何平台 checkout 都保持 LF（bash 不容 CRLF）
+*.sh text eol=lf

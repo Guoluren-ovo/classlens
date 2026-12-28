@@ -1,0 +1,104 @@
+{
+  "lessonId": "les_20261215_001",
+  "courseId": "crs_math2026",
+  "durationMs": 2760000,
+  "slidesPageCount": 24,
+  "pages": [
+    {
+      "pageNo": 2,
+      "title": "导数与极限的复习",
+      "startMs": 240000,
+      "endMs": 610000,
+      "confidence": 0.91,
+      "revisited": false,
+      "points": [
+        { "text": "可导必连续，连续不一定可导，反例是绝对值函数在 0 点", "citations": ["s_2", "s_3"] },
+        { "text": "求极限前先判类型，再决定用哪种方法", "citations": ["s_5"] }
+      ],
+      "quotes": [
+        { "sentenceId": "s_2", "text": "可导一定连续，但是连续不一定可导，这个要记牢", "startMs": 262400, "endMs": 270100, "confidence": 0.95 },
+        { "sentenceId": "s_3", "text": "比如 y 等于 x 的绝对值，在零这一点就是尖的，导数不存在", "startMs": 271000, "endMs": 282600, "confidence": 0.92 },
+        { "sentenceId": "s_5", "text": "所以做题第一步永远是判断类型，不要上来就套公式", "startMs": 402000, "endMs": 411500, "confidence": 0.88 }
+      ]
+    },
+    {
+      "pageNo": 3,
+      "title": "洛必达法则",
+      "startMs": 612000,
+      "endMs": 845000,
+      "confidence": 0.58,
+      "revisited": true,
+      "points": [
+        { "text": "使用前必须验证 0/0 或 ∞/∞ 型，否则结论不成立", "citations": ["s_6", "s_7"] },
+        { "text": "求导后若仍是未定式，可以连续使用，但每步都要重新验证条件", "citations": ["s_9", "s_14"] }
+      ],
+      "quotes": [
+        { "sentenceId": "s_6", "text": "我们先看看它是不是零比零型，不是的话这个法则不能用", "startMs": 640500, "endMs": 648200, "confidence": 0.93 },
+        { "sentenceId": "s_7", "text": "无穷比无穷型也是一样的道理", "startMs": 652000, "endMs": 656400, "confidence": 0.86 },
+        { "sentenceId": "s_9", "text": "一次洛必达之后还是未定式，可以再用一次，但每次都要重新检查条件", "startMs": 741000, "endMs": 752300, "confidence": 0.55 },
+        { "sentenceId": "s_14", "text": "等一下，我们回到上一页，洛必达的条件我再强调一遍，分子分母要可导", "startMs": 1100000, "endMs": 1112000, "confidence": 0.84 }
+      ]
+    },
+    {
+      "pageNo": 4,
+      "title": "例题：求 lim(x→0) sin x / x",
+      "startMs": 846000,
+      "endMs": 1080000,
+      "confidence": 0.83,
+      "revisited": false,
+      "points": [
+        { "text": "该极限是 0/0 型，可用洛必达，结果是 1", "citations": ["s_11", "s_12"] },
+        { "text": "老师强调：这个结论要当公式记住，后面等价无穷小会反复用", "citations": ["s_13"] }
+      ],
+      "quotes": [
+        { "sentenceId": "s_11", "text": "零比零型，分子分母分别求导，cos x 比 1", "startMs": 902000, "endMs": 911300, "confidence": 0.9 },
+        { "sentenceId": "s_12", "text": "x 趋于零的时候 cos x 趋于一，所以极限是一", "startMs": 912000, "endMs": 921400, "confidence": 0.89 },
+        { "sentenceId": "s_13", "text": "这个结果你们要背下来，后面讲等价无穷小还会用到", "startMs": 940000, "endMs": 951200, "confidence": 0.87 }
+      ]
+    }
+  ],
+  "sentences": [
+    { "id": "s_1", "text": "上节课我们讲完了导数的定义", "startMs": 238000, "endMs": 244500, "confidence": 0.94, "pageNo": 2, "alignState": "forward" },
+    { "id": "s_2", "text": "可导一定连续，但是连续不一定可导，这个要记牢", "startMs": 262400, "endMs": 270100, "confidence": 0.95, "pageNo": 2, "alignState": "forward" },
+    { "id": "s_3", "text": "比如 y 等于 x 的绝对值，在零这一点就是尖的，导数不存在", "startMs": 271000, "endMs": 282600, "confidence": 0.92, "pageNo": 2, "alignState": "forward" },
+    { "id": "s_4", "text": "这是考试里经常出判断题的地方", "startMs": 283100, "endMs": 289000, "confidence": 0.9, "pageNo": 2, "alignState": "forward" },
+    { "id": "s_5", "text": "所以做题第一步永远是判断类型，不要上来就套公式", "startMs": 402000, "endMs": 411500, "confidence": 0.88, "pageNo": 2, "alignState": "forward" },
+    { "id": "s_6", "text": "我们先看看它是不是零比零型，不是的话这个法则不能用", "startMs": 640500, "endMs": 648200, "confidence": 0.93, "pageNo": 3, "alignState": "forward" },
+    { "id": "s_7", "text": "无穷比无穷型也是一样的道理", "startMs": 652000, "endMs": 656400, "confidence": 0.86, "pageNo": 3, "alignState": "forward" },
+    { "id": "s_8", "text": "还有一点，分子分母必须在去心邻域内可导", "startMs": 700100, "endMs": 709400, "confidence": 0.62, "pageNo": 3, "alignState": "forward" },
+    { "id": "s_9", "text": "一次洛必达之后还是未定式，可以再用一次，但每次都要重新检查条件", "startMs": 741000, "endMs": 752300, "confidence": 0.55, "pageNo": 3, "alignState": "forward" },
+    { "id": "s_10", "text": "下面看一个例子", "startMs": 846000, "endMs": 851000, "confidence": 0.96, "pageNo": 4, "alignState": "forward" },
+    { "id": "s_11", "text": "零比零型，分子分母分别求导，cos x 比 1", "startMs": 902000, "endMs": 911300, "confidence": 0.9, "pageNo": 4, "alignState": "forward" },
+    { "id": "s_12", "text": "x 趋于零的时候 cos x 趋于一，所以极限是一", "startMs": 912000, "endMs": 921400, "confidence": 0.89, "pageNo": 4, "alignState": "forward" },
+    { "id": "s_13", "text": "这个结果你们要背下来，后面讲等价无穷小还会用到", "startMs": 940000, "endMs": 951200, "confidence": 0.87, "pageNo": 4, "alignState": "forward" },
+    { "id": "s_14", "text": "等一下，我们回到上一页，洛必达的条件我再强调一遍，分子分母要可导", "startMs": 1100000, "endMs": 1112000, "confidence": 0.84, "pageNo": 3, "alignState": "backtrack" },
+    { "id": "s_15", "text": "这个结论我在黑板上推一下，大家看这个辅助函数的构造，课件上没有", "startMs": 1150000, "endMs": 1230000, "confidence": 0.78, "pageNo": null, "alignState": "gap" }
+  ],
+  "doubts": [
+    { "markId": "mk_01", "atMs": 745000, "note": "这里为什么可以再用一次洛必达", "sentenceId": "s_9", "pageNo": 3, "resolved": false },
+    { "markId": "mk_02", "atMs": 905000, "sentenceId": "s_11", "pageNo": 4, "resolved": true }
+  ],
+  "extensions": [
+    {
+      "id": "ext_1",
+      "startMs": 1150000,
+      "endMs": 1230000,
+      "kind": "board",
+      "sentenceIds": ["s_15"],
+      "note": "板书推导辅助函数构造，课件无对应页"
+    }
+  ],
+  "trustReport": {
+    "sentenceCount": 15,
+    "highConfidenceSentences": 14,
+    "lowConfidenceSentences": 1,
+    "boundaryCount": 3,
+    "lowConfidenceBoundaries": 1,
+    "extensionSentenceCount": 1,
+    "generatedAt": "2026-12-15T09:12:00+08:00"
+  },
+  "audioPolicy": {
+    "retention": "ephemeral",
+    "serverDeletedAt": "2026-12-15T09:12:00+08:00"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "base": "http://127.0.0.1:8000/api/v1",
+  "lessonId": "les_20261221_511",
+  "checks": [
+    {
+      "check": "healthz aiProvider=mock",
+      "pass": true,
+      "detail": "mock"
+    },
+    {
+      "check": "存在 done 课时",
+      "pass": true,
+      "detail": [
+        "les_20261221_511",
+        "les_smoke_372dd3df"
+      ]
+    },
+    {
+      "check": "explain 201",
+      "pass": true,
+      "detail": "{\"id\":\"exp_e239d47e\",\"lessonId\":\"les_20261221_511\",\"sentenceId\":\"s_1\",\"doubtMarkId\":null,\"text\":\"原句：「上节课我们讲完了导数的定义」\\n\\n导数是函数在某点的瞬时变化率，定义为差商的极限；几何上是切线斜率。可导一定连续，连续不一定可导——例如 y=|x| 在 x=0 处连续但左右导数不相等，形成尖点，"
+    },
+    {
+      "check": "explain provider/keywords",
+      "pass": true,
+      "detail": [
+        "导数",
+        "微分",
+        "连续"
+      ]
+    },
+    {
+      "check": "resources 200 命中",
+      "pass": true,
+      "detail": "pool-keyword"
+    },
+    {
+      "check": "resources matchedBy 诚实",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "quiz 201 两题",
+      "pass": true,
+      "detail": "{\"quizId\":\"qz_dce20dbb\",\"lessonId\":\"les_20261221_511\",\"kind\":\"practice\",\"provider\":\"mock\",\"createdAt\":\"2026-12-21T15:16:24+08:00\",\"questions\":[{\"stem\":\"「可导」与「连续」的关系是？\",\"options\":[\"可导一定连续，连续不一定可导\",\"连续一"
+    },
+    {
+      "check": "answers 全对 2/2",
+      "pass": true,
+      "detail": {
+        "quizId": "qz_dce20dbb",
+        "score": 2,
+        "total": 2,
+        "perQuestion": [
+          {
+            "questionId": "q_01",
+            "correct": true,
+            "answerIndex": 0,
+            "analysis": "可导要求差商极限存在，蕴含连续；反例 y=|x| 在 x=0 连续但不可导（尖点）。"
+          },
+          {
+            "questionId": "q_02",
+            "correct": true,
+            "answerIndex": 1,
+            "analysis": "原句「上节课我们讲完了导数的定义」是老师讲解的知识点，应结合上下文理解其前提与结论；其余选项要么否定原句价值，要么脱离课堂语境。（演示模板题）"
+          }
+        ]
+      }
+    },
+    {
+      "check": "plan 201 items>=1",
+      "pass": true,
+      "detail": "{\"planId\":\"pl_74327a97\",\"lessonId\":\"les_20261221_511\",\"generatedAt\":\"2026-12-21T15:16:24+08:00\",\"items\":[{\"id\":\"pi_01\",\"kind\":\"doubt\",\"refId\":\"mk_01\",\"title\":\"这里没听懂：洛必达使用条件没跟上\",\"status\":\"pending\",\"ord"
+    },
+    {
+      "check": "未全 done test 409+remaining",
+      "pass": true,
+      "detail": "{\"code\":\"PLAN_NOT_READY\",\"message\":\"还有 3 项未完成，全部完成后才能结业测试\",\"remaining\":3,\"requestId\":\"req_ca3292b2\"}"
+    },
+    {
+      "check": "item pi_01 done",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "item pi_02 done",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "item pi_03 done",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "全 done test 201 plan-test",
+      "pass": true,
+      "detail": "{\"quizId\":\"qz_a4a4ef77\",\"lessonId\":\"les_20261221_511\",\"kind\":\"plan-test\",\"provider\":\"mock\",\"createdAt\":\"2026-12-21T15:16:24+08:00\",\"questions\":[{\"stem\":\"「可导」与「连续」的关系是？\",\"options\":[\"可导一定连续，连续不一定可导\",\"连续"
+    },
+    {
+      "check": "结业测试全对",
+      "pass": true,
+      "detail": {
+        "quizId": "qz_a4a4ef77",
+        "score": 3,
+        "total": 3,
+        "perQuestion": [
+          {
+            "questionId": "q_01",
+            "correct": true,
+            "answerIndex": 0,
+            "analysis": "可导要求差商极限存在，蕴含连续；反例 y=|x| 在 x=0 连续但不可导（尖点）。"
+          },
+          {
+            "questionId": "q_02",
+            "correct": true,
+            "answerIndex": 1,
+            "analysis": "原句「对了作业周五截止，大家别忘了交」是老师讲解的知识点，应结合上下文理解其前提与结论；其余选项要么否定原句价值，要么脱离课堂语境。（演示模板题）"
+          },
+          {
+            "questionId": "q_03",
+            "correct": true,
+            "answerIndex": 2,
+            "analysis": "原句「对了作业周五截止，大家别忘了交」是老师讲解的知识点，应结合上下文理解其前提与结论；其余选项要么否定原句价值，要么脱离课堂语境。（演示模板题）"
+          }
+        ]
+      }
+    },
+    {
+      "check": "checkin checkedInToday",
+      "pass": true,
+      "detail": {
+        "displayName": "同学",
+        "role": "student",
+        "major": "软件工程",
+        "grade": "大三",
+        "points": 85,
+        "level": 1,
+        "streakDays": 1,
+        "checkedInToday": true,
+        "activity": {
+          "explanations": 3,
+          "quizzesPassed": 2,
+          "corrections": 2,
+          "checkins": 1
+        }
+      }
+    },
+    {
+      "check": "points 真实推导>0",
+      "pass": true,
+      "detail": 85
+    },
+    {
+      "check": "profile PUT",
+      "pass": true,
+      "detail": {
+        "displayName": "演示同学",
+        "role": "student",
+        "major": "软件工程",
+        "grade": "大三",
+        "points": 85,
+        "level": 1,
+        "streakDays": 1,
+        "checkedInToday": true,
+        "activity": {
+          "explanations": 3,
+          "quizzesPassed": 2,
+          "corrections": 2,
+          "checkins": 1
+        }
+      }
+    },
+    {
+      "check": "course 201",
+      "pass": true,
+      "detail": "{\"courseId\":\"crs_b343a6e5\",\"title\":\"软件测试基础\",\"major\":\"软件工程\",\"grade\":\"大三\",\"lessonCount\":0}"
+    },
+    {
+      "check": "courses 分区过滤",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "check": "lessons 分区过滤可答",
+      "pass": true,
+      "detail": {
+        "items": []
+      }
+    }
+  ]
+}

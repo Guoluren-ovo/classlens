@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 课中录音</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container" style="max-width:640px">
+    <div id="banner-slot"></div>
+
+    <section class="card">
+      <div class="spread">
+        <h2 style="margin:0">录音课时</h2>
+        <span id="lesson-id-label" class="mono muted"></span>
+      </div>
+      <label class="field" for="lesson-title">课时标题（仅本机显示，匿名）</label>
+      <input type="text" id="lesson-title" placeholder="例如：高等数学 第12讲">
+      <label class="field" for="course-id">课程代号（选填，用于同课程学习曲线）</label>
+      <input type="text" id="course-id" class="mono" placeholder="例如：crs_math2026">
+      <label class="field" for="slides-file">课件文件（选填：pdf / pptx / 图片；不传则仅转写与分段笔记）</label>
+      <input type="file" id="slides-file" accept=".pdf,.ppt,.pptx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+      <div id="slides-name" class="muted"></div>
+    </section>
+
+    <section class="card rec-stage">
+      <div id="rec-status">选择录音、导入音频/视频或使用演示音频</div>
+      <div><span id="rec-dot" class="rec-dot"></span><span id="rec-timer">00:00</span></div>
+      <button id="record-btn" aria-label="开始或停止录音">开始录音</button>
+      <div class="source-btns">
+        <button id="import-audio-btn" class="btn btn-sm">🎵 导入音频文件</button>
+        <input type="file" id="audio-file-input" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.flac,.aac" class="hidden">
+        <button id="import-video-btn" class="btn btn-sm">🎬 导入视频文件</button>
+        <input type="file" id="video-file-input" accept="video/mp4,video/webm,video/x-matroska,video/quicktime,.mp4,.webm,.mkv,.mov" class="hidden">
+        <button id="demo-audio-btn" class="btn btn-sm">使用演示音频（合成提示音）</button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:8px">
+        <span class="badge badge-video">视频课时 · 画面帧 → PPT 还原（辅助）</span>
+      </div>
+      <div id="video-hint" class="muted" style="text-align:left">视频导入：mp4 / webm / mkv / mov，≤ 500MB；转写＋画面帧 OCR，课后可一键生成 PPT（辅助功能）。</div>
+      <div id="mic-warning" class="notice warn hidden"></div>
+      <div id="demo-notice" class="notice hidden">演示音频为本地合成的提示音（约 21 分钟），不是真实课堂录音；笔记结果来自内置样例，仅用于演示流程。</div>
+
+      <button id="doubt-btn" disabled aria-label="标记疑点锚">🚩 这里没听懂</button>
+      <label class="field" for="doubt-note" style="text-align:left">疑点备注（选填，一句话）</label>
+      <input type="text" id="doubt-note" placeholder="例如：这里为什么可以再用一次洛必达" disabled>
+      <div style="text-align:left">
+        <span class="muted">疑点锚 <span id="anchor-count">0</span> 个（随音频一并提交，课后映射到句子与页）</span>
+        <div id="anchor-list"></div>
+      </div>
+    </section>
+
+    <section id="review-panel" class="card hidden">
+      <h2>确认并上传 <span id="video-badge" class="badge badge-video hidden">视频</span></h2>
+      <audio id="preview-audio" controls style="width:100%"></audio>
+      <video id="preview-video" controls class="hidden" style="width:100%"></video>
+      <p id="review-info" class="muted"></p>
+      <div class="notice">上传顺序：先把音频副本存入本机 IndexedDB（用于课后回跳），再 POST 契约上传路由。服务端音频默认"即焚"（ephemeral），不影响本地回跳。</div>
+      <div id="video-retention-note" class="notice hidden">视频课时：服务端视频默认"即焚"（ephemeral），抽取的画面帧保留用于 PPT 还原；勾选下方云端同意后，转写与画面帧 OCR 由真实模型（DashScope）完成，笔记内容与你的视频一致；未勾选则仅演示口径（固定演示文本）。</div>
+      <label id="cloud-consent-line" class="deck-consent-label hidden" for="cloud-consent">
+        <input type="checkbox" id="cloud-consent" checked>
+        <span>同意将本课时的音轨与画面帧发送至第三方云（阿里云百炼 DashScope）做转写 / OCR，生成与视频内容一致的真实笔记（取消勾选则仅演示口径，不调用云端）</span>
+      </label>
+      <div class="row">
+        <button id="upload-btn" class="btn btn-primary" style="flex:1">上传并生成笔记</button>
+        <button id="rerecord-btn" class="btn">重新录制</button>
+      </div>
+    </section>
+
+    <section id="progress-panel" class="card hidden">
+      <h2>处理中</h2>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      <div id="job-stage" class="muted">排队中</div>
+      <div id="job-status-text" class="muted mono"></div>
+    </section>
+
+    <section id="done-panel" class="card hidden">
+      <h2>✅ 笔记已生成</h2>
+      <p id="done-summary" class="muted"></p>
+      <a id="open-lesson" class="btn btn-primary btn-block" href="#">打开双栏笔记</a>
+    </section>
+
+    <section id="error-panel" class="card hidden">
+      <h2>上传 / 处理失败</h2>
+      <div id="error-text" class="notice err"></div>
+      <div class="row">
+        <button id="retry-btn" class="btn">返回重试</button>
+        <a id="error-lesson-link" class="btn btn-sm hidden" href="#">查看该课时已有结果</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/demo-audio.js"></script>
+  <script src="js/record.js"></script>
+  <script src="js/topbar.js"></script>
+  <script>CLTopbar.init('record');</script>
+</body>
+</html>

@@ -1,0 +1,4403 @@
+openapi: 3.0.3
+info:
+  title: 课镜 ClassLens API
+  version: 0.7.0-draft
+  x-revision: v0.7.0-draft
+  description: |
+    课镜 ClassLens 接口契约（当前版本 v0.7.0-draft，2026-12-23 commit 1e3fee7）。
+    覆盖课堂实录流水线、AI 学习工作台（速览/逐页笔记/自测/学伴/PPT/计划）、
+    资源库与个性化推荐、测评中心与错题本、账号与班级组织；统一错误体 {code,message,requestId}。
+    历史沿革：v0.2.1（2026-12-16 双方确认冻结，MR#4）→ v0.4 视频→PPT → v0.7 账号/推荐/班级与通用事实锚定 v2。
+    约定：
+    - 所有时间字段单位为毫秒（integer）。
+    - 所有页码从 1 开始。
+    - 置信度为 0~1 的小数，低于 0.6 时前端应标黄提示人工确认。
+    - 文件上传走 multipart/form-data，其余接口均为 application/json。
+    v0.2 相对 v0.1 新增（详见 README 变更记录）：
+    - 疑点锚：课中手机标记"没听懂"，POST /lessons/{id}/marks，结果含 doubts 清单。
+    - 可信度报告：LessonResult.trustReport，量化本节课笔记可信程度。
+    - 音频"本地留存、云端即焚"：options.audioRetention 默认 ephemeral，
+      任务结束服务端删除音频，前端用 IndexedDB 本地副本回跳。
+    - 对齐两状态：Sentence.alignState（forward/backtrack/gap）与 Extension 段，
+      允许老师回翻与"无对应页"的拓展/板书讲解，不强行挂页。
+    - 纠错学习统计：CorrectionResponse.learnedWords/message，
+      GET /courses/{courseId}/stats 输出同课程纠错率下降曲线（第三周实现）。
+    v0.2.1（2026-12-15 集成期修订，2026-12-16 冻结）：
+    - 409 响应体携带 jobId：修复 v0.2 要求前端改轮询已有 jobId 却未提供该 id 的自相矛盾。
+    v0.3.0-draft（2026-12-21，学习闭环；A 同意＝用户 m03345 指令「依据思路链功能添加＋UI 参考图」，B 评审待 MR，未冻结）：
+    - 学习闭环七环：定位(既有)→理解(explanations)→拓展(resources)→练习(quizzes/answers)
+      →规划(plan)→验证(plan test)→分区(courses/profile 的 major/grade)。
+    - AI 适配器 AI_PROVIDER=mock|dashscope：mock 为确定性演示口径（前端诚实标注），
+      dashscope 为 qwen-plus 真实生成；离线优先原则不变（e2e 默认不依赖外网）。
+    - 资源池＝系统维护的多格式资源（视频/文章/文档/工具），非实时全网检索；matchedBy 披露匹配方式。
+    - profile 为单用户演示画像（无账号鉴权，诚实标注）；role=student|teacher 区分视图。
+    - JobCreateRequest 新增可选 title；新增 GET /lessons 列表供学习中心卡片。
+    v0.4.0-draft（2026-12-21，视频→PPT 与语音要点 PPT；A 同意＝用户 m03723 确认 R1/R2/R3，B 评审待 MR，未冻结）：
+    - 上传 kind 增 video（mp4/webm/mkv/mov，上限 VIDEO_MAX_MB 默认 500MB；音频/课件仍 200MB）。
+    - JobCreateRequest 增 type=align|video2lesson（默认 align）与 videoAssetId；video2lesson 走
+      解复用→ASR→场景切帧→去重→帧分类→OCR→对齐，result 增 visualPages 与 sourceKind。
+    - 帧处理零 cv2：ffmpeg（imageio-ffmpeg 自带可执行）scene score 切点＋PIL dhash 去重；
+      帧帽 40；ffmpeg 缺失报 502 FFMPEG_MISSING，不假成功。
+    - 独立辅助入口：POST /lessons/{id}/deck 三模式 visual-recover|transcript-keypoints|fusion（默认 fusion），
+      GET /decks/{deckId} 轮询、GET /decks/{deckId}/pptx 下载、GET /lessons/{id}/decks 历史列表。
+    - deck 每页 speaker notes 带转写原句＋时间戳；还原页为光栅帧＋OCR 文本（徽章明示非可编辑原 PPT）。
+    - 云 OCR（qwen-vl）/云大纲（qwen-plus）＝第三方云处理：options.consentCloud 默认 false，
+      未同意仅 mock（复用授权书 06 同意门）；原视频默认即焚（options.videoRetention=ephemeral）。
+    - 诚实空态：visual-recover 无可用画面帧报 422 NO_VISUAL_SLIDES；fusion 自动降级 keypoints 并挂徽章。
+    v0.5.0-draft（2026-12-22，资源库 v2；用户确认方案，B 评审待 MR，未冻结）：
+    - 资源库独立页：公共资源库（AI 知识分区 cs/math/english/general/other → 二级分类 → 三级知识点）
+      ＋我的资料；GET /resources 增 scope/domain/category/subcategory/kind/difficulty 与 facets/stats/total。
+    - 资源模型增 domain/category/subcategory/difficulty/audience/summary/aiReason/origin/status/
+      contributor/classifiedBy/fileUrl/fileName/fileSize/mime/publishedAt/createdAt（旧字段保持兼容）。
+    - 我的资料：POST /resources/upload（multipart 文件或 url 表单）或 POST /resources（JSON 链接）→
+      AI 自动归类（classifiedBy=dashscope|mock|rule，失败诚实回退）；PATCH 编辑（手动改分类→manual）、
+      publish/withdraw 公共分享、DELETE 删除（种子资源 403）；GET /resources/{id}/file 预览下载。
+    - 公共资源＝种子资源（72 条，覆盖 4 大分区 12 个二级分类 35 个三级知识点）＋用户已发布资料；
+      单用户演示环境无账号体系，公开池为服务端共享池，贡献者显示「本机用户/同学分享」。
+    v0.6.0-draft（2026-12-22，测评中心独立化；用户确认方案，B 评审待 MR，未冻结）：
+    - 独立测评中心页面：三 Tab（测评中心 / 错题本 / AI 搜题），对标资源库 v2。
+    - 题库：服务端解析两份软件工程/软件测试 docx 得到 272 题：188 道已校验（160 客观题含标准答案 +
+      28 参考答案题）；84 道来自「软件质量保证与测试复习题汇总」原文档只有题目、没有答案 →
+      verified=false / pending，不进入自动判分、不冒充标准答案，仅作搜题待校验参考。
+    - 组卷：POST /assessment/practice 只从已校验单选/判断抽题（或错题本重做），复用
+      POST /quizzes/{quizId}/answers 判分（服务端保存答案，practice 响应不下发 answerIndex/analysis）。
+    - 错题本：答错自动收录（按题库 id/题干去重、错误次数累加，答对则已有错题标 mastered）；
+      手动录入；0~5 星重要度、review/mastered 状态；可联动资源库按知识点推荐资料并跳转检索。
+    - AI 搜题：已校验题库确定性高精度检索优先；verified（客观题标准答案）/ reference（参考答案）/
+      unverified（原题无答案，仅 AI 参考解析）/ ambiguous（多候选待确认）/ not_found（不编造）。
+      100% 准确率口径限定为：已校验题库及评测集上标准答案与来源一致；题库外不承诺、不乱答。
+    - POST /assessment/ocr 截图 OCR：仅 OCR_PROVIDER=dashscope-vl 时可用；mock/离线诚实返回
+      available=false，不伪造识别文本。
+    v0.7.0-draft（2026-12-23，多用户账户 / AI 个性化推荐 / 班级组织；用户确认方案，B 评审待 MR，未冻结）：
+    - 账号体系：用户名+密码（PBKDF2-HMAC-SHA256 加盐哈希，仅存 session token 哈希）；Bearer token 30 天；
+      users/sessions/user_profiles 三表；学生身份=年级(大一~大四/研究生)+专业；教师身份=学科+授课年级+教学重点。
+      单 SQLite 多用户 user_id 隔离：错题本/测评历史/我的资料/班级/推荐互不可见；旧数据归属演示账号 u_demo，
+      未携带 Authorization 的旧接口继续按 u_demo 兼容（旧契约测试全部保持通过）。
+    - 认证端点：POST /auth/register、POST /auth/login、POST /auth/logout、GET /auth/me、PUT /auth/profile、
+      POST /auth/password、GET /auth/options。未登录可浏览公共资源与演示首页；班级/个人数据接口需要登录。
+    - 推荐：公共种子资源 72→142 条（新增学生大四/研究生 30 条 + 教师备课/课堂讲授/作业与测评/复习 40 条，
+      audienceRole/subject/course/teachStage 元数据）；GET /recommendations/resources、GET /recommendations/explain。
+      在线 DashScope 只从真实候选池选 id/排序/生成理由并校验 id（非法丢弃）；离线/失败走确定性规则，
+      返回 provider=dashscope|rule 与 providerLabel 诚实标注，不伪造 AI 结果。
+    - 班级组织：POST/GET /classes、GET/PATCH/DELETE /classes/{id}、POST /classes/join、POST /classes/{id}/leave、
+      GET /classes/{id}/members、DELETE /classes/{id}/members/{userId}、班级资源/公告/任务/完成情况/overview；
+      教师创建班级，owner 与教师成员可管理公告/资源/任务/查看完成情况，学生邀请码入班/完成任务/退出。
+      所有登录用户仍可访问全部公共资源（含学生/教师资源）。
+servers:
+  - url: http://localhost:8000
+    description: 本地开发
+  - url: https://api.classlens.example.com
+    description: 内测环境（占位）
+
+tags:
+  - name: uploads
+    description: 素材上传
+  - name: jobs
+    description: 处理任务
+  - name: lessons
+    description: 课时结果、疑点锚与纠错
+  - name: courses
+    description: 课程级学习统计
+  - name: media
+    description: 音频播放（keep 模式或任务期间）
+  - name: learning
+    description: 学习闭环：AI 解释/出题/判分/学习计划/结业测试
+  - name: resources
+    description: 资源库 v2：公共资源 AI 分区、我的资料上传与公共分享
+  - name: profile
+    description: 本机演示画像与签到
+  - name: decks
+    description: 辅助 PPT 生成（画面还原/语音要点/融合）与下载
+
+paths:
+  /api/v1/uploads:
+    post:
+      tags: [uploads]
+      summary: 上传音频、课件或视频
+      description: |
+        一次只传一个文件，kind 区分音频/课件/视频。音频与视频返回时长，课件返回页数。
+        视频上限 VIDEO_MAX_MB（默认 500MB），音频/课件上限 200MB。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [lessonId, kind, file]
+              properties:
+                lessonId:
+                  type: string
+                  example: les_20261215_001
+                kind:
+                  type: string
+                  enum: [audio, slides, video]
+                file:
+                  type: string
+                  format: binary
+            encoding:
+              file:
+                contentType: audio/mpeg, audio/wav, application/pdf, application/vnd.openxmlformats-officedocument.presentationml.presentation, image/jpeg, image/png, video/mp4, video/webm, video/x-matroska, video/quicktime
+      responses:
+        '201':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          description: 文件超过上限（音频/课件 200MB；视频 VIDEO_MAX_MB 默认 500MB）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/jobs:
+    post:
+      tags: [jobs]
+      summary: 创建处理任务
+      description: |
+        提交转写 + 对齐 + 笔记生成任务。同一 lessonId 重复提交时，
+        若已有 running 任务则返回 409，前端应改为轮询已有 jobId。
+        audioRetention=ephemeral（默认）时，任务 done/failed 后服务端删除音频源文件，
+        仅保留文本、时间戳与向量；回跳由前端本地副本完成。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobCreateRequest'
+      responses:
+        '202':
+          description: 已入队
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '409':
+          description: 该课时已有进行中的任务
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    required: [jobId]
+                    properties:
+                      jobId:
+                        type: string
+                        description: 已有 running 任务的 jobId，前端改为轮询它
+                        example: job_7f3a91
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/jobs/{jobId}:
+    get:
+      tags: [jobs]
+      summary: 查询任务状态与结果
+      description: |
+        前端每 2 秒轮询一次。status 为 done 时 result 必有值；
+        status 为 failed 时 error 必有值。result 体积较大，建议仅在 done 时读取。
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: 任务详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/result:
+    get:
+      tags: [lessons]
+      summary: 直接读取课时结果
+      description: 用于刷新页面后恢复笔记，等价于取该课时最新一次 done 的 job 的 result。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: 课时结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/marks:
+    post:
+      tags: [lessons]
+      summary: 提交课中疑点锚
+      description: |
+        课中手机录音时用户点击"这里没听懂"产生的时间戳标记，课后随音频一并提交。
+        atMs 为相对音频起点的毫秒。系统在对齐完成后把每个标记映射到最近的句子与页，
+        写入 LessonResult.doubts，形成"我没听懂"清单。可在任务完成前或后提交。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarksRequest'
+      responses:
+        '200':
+          description: 已保存（映射在任务完成后生效）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved:
+                    type: integer
+                    example: 3
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/corrections:
+    patch:
+      tags: [lessons]
+      summary: 提交人工纠错（第三周实现，先占位）
+      description: |
+        纠错分两类：文本修正（sentenceId + 新文本）与换页锚点调整（pageNo + 新的 startMs）。
+        系统会写入课程词表与页时长先验，影响同一课程后续课时。
+        响应返回 learnedWords 与提示文案，前端展示"已学会 N 个词，下次课生效"。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionRequest'
+      responses:
+        '200':
+          description: 已接受并回写
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionResponse'
+
+  /api/v1/lessons/{lessonId}/audio:
+    delete:
+      tags: [lessons]
+      summary: 一键删除服务端音频
+      description: |
+        用户主动删除服务端音频副本（keep 模式下有意义；ephemeral 模式任务结束已自动删除，
+        调用本接口幂等返回 204）。删除后 audioPolicy.serverDeletedAt 更新。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '204':
+          description: 已删除或本就不存在
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/courses/{courseId}/stats:
+    get:
+      tags: [courses]
+      summary: 课程学习统计（第三周实现，先占位）
+      description: |
+        同一课程 successive 课时的纠错率趋势，用于"越用越准"曲线。
+        correctionsPer100 = correctionCount / sentenceCount * 100。
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: crs_math2026
+      responses:
+        '200':
+          description: 课程统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseStats'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/media/{lessonId}/audio:
+    get:
+      tags: [media]
+      summary: 音频播放（支持 Range）
+      description: |
+        仅在 audioRetention=keep 或任务处理期间可用；ephemeral 模式任务结束后返回 410，
+        前端应改用 IndexedDB 本地副本播放（直接 seek blob，无需 Range）。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+          example: bytes=0-1048575
+      responses:
+        '206':
+          description: 部分内容（Range 请求）
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '200':
+          description: 完整音频
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '410':
+          description: 音频已按 ephemeral 策略删除，请用本地副本
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/lessons/{lessonId}/explanations:
+    post:
+      tags: [learning]
+      summary: AI 解释一句/一个疑点（理解环）
+      description: |
+        对指定句子或疑点锚生成 AI 解释＋关键词（关键词驱动资源检索）。
+        sentenceId/doubtMarkId/question 至少给一个，否则 422。
+        provider 字段披露口径：mock=演示模板，dashscope=qwen-plus 真实生成。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplanationRequest'
+      responses:
+        '201':
+          description: 解释已生成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explanation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/resources:
+    get:
+      tags: [resources]
+      summary: 系统资源池检索（拓展环）
+      description: |
+        系统维护的多格式资源池（视频/文章/文档/工具/课程），按关键词匹配＋专业/年级过滤。
+        非实时全网检索；matchedBy 诚实披露匹配方式（pool-keyword）。
+      parameters:
+        - name: keywords
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 逗号分隔关键词；空则按 major/grade 过滤返回池内资源
+          example: 白盒测试,逻辑覆盖
+        - name: major
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [public, mine]
+            default: public
+          description: public=公共资源库（种子＋已发布）；mine=我的资料（含私有/已发布）
+        - name: domain
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [cs, math, english, general, other]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 二级分类（如 软件测试 / 高等数学）
+        - name: subcategory
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 三级知识点（如 白盒测试 / 洛必达法则）
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [video, article, doc, tool, course]
+        - name: difficulty
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [入门, 进阶, 高级]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 8
+            maximum: 100
+      responses:
+        '200':
+          description: 匹配资源
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceList'
+    post:
+      tags: [resources]
+      summary: 创建链接资料（JSON；与 upload 的 url 模式等价）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceLinkCreate'
+      responses:
+        '201':
+          description: 已保存为私有资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/resources/facets:
+    get:
+      tags: [resources]
+      summary: 资源知识分区树计数与统计
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [public, mine]
+            default: public
+      responses:
+        '200':
+          description: 分区树（只返回实际有资源的分区/分类/知识点）＋统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceFacetsResponse'
+
+  /api/v1/resources/upload:
+    post:
+      tags: [resources]
+      summary: 上传我的资料（文件或链接二选一，AI 自动归类）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF/PPT/PPTX/DOC/DOCX/MD/TXT/图片，默认上限 20MB
+                url:
+                  type: string
+                  description: 资料链接（http/https）；与 file 二选一
+                title:
+                  type: string
+                note:
+                  type: string
+                kind:
+                  type: string
+                  enum: [video, article, doc, tool, course]
+      responses:
+        '201':
+          description: 已保存为私有资料（status=private），AI 归类字段随附
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '413':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/resources/{resourceId}:
+    parameters:
+      - name: resourceId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [resources]
+      summary: 资源详情
+      responses:
+        '200':
+          description: 资源
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [resources]
+      summary: 编辑我的资料（手动改分类 → classifiedBy=manual）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceUpdate'
+      responses:
+        '200':
+          description: 更新后的资料
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      tags: [resources]
+      summary: 删除我的资料（种子资源 403）
+      responses:
+        '204':
+          description: 已删除
+        '403':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/resources/{resourceId}/publish:
+    post:
+      tags: [resources]
+      summary: 发布到公共资源库
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: status=public 并带 publishedAt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/resources/{resourceId}/withdraw:
+    post:
+      tags: [resources]
+      summary: 撤回公共发布（回到仅自己可见）
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: status=private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '403':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/resources/{resourceId}/file:
+    get:
+      tags: [resources]
+      summary: 预览/下载本机上传文件
+      parameters:
+        - name: resourceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 文件二进制流
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/quizzes:
+    post:
+      tags: [learning]
+      summary: AI 出题（练习环，1–5 道单选）
+      description: 由句子或解释生成单选题；count 默认 2、上限 5；无来源 422。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizRequest'
+      responses:
+        '201':
+          description: 试卷已生成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/quizzes/{quizId}/answers:
+    post:
+      tags: [learning]
+      summary: 提交答案判分（练习环收口）
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizAnswersRequest'
+      responses:
+        '200':
+          description: 判分结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/lessons/{lessonId}/plan:
+    get:
+      tags: [learning]
+      summary: 读取学习计划（规划环）
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: 学习计划
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [learning]
+      summary: 生成/重生成学习计划
+      description: |
+        确定性生成：未解决疑点→doubt 项；历史测验错题→weak 项；
+        疑点关键词匹配的资源→resource 项。重生成保留已完成项状态。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '201':
+          description: 计划已生成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/plans/{planId}/items/{itemId}:
+    patch:
+      tags: [learning]
+      summary: 标记计划项完成/待学
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanItemPatch'
+      responses:
+        '200':
+          description: 更新后的计划项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanItem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/plans/{planId}/test:
+    post:
+      tags: [learning]
+      summary: 计划学完后的结业测试（验证环）
+      description: 全部 items 为 done 才允许生成结业 Quiz，否则 409；题目取自计划项对应句子与错题知识点。
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: 结业试卷
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 仍有 pending 计划项
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/profile:
+    get:
+      tags: [profile]
+      summary: 读取本机演示画像（无账号鉴权，诚实标注）
+      responses:
+        '200':
+          description: 画像
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+    put:
+      tags: [profile]
+      summary: 更新画像（昵称/角色/专业/年级＝分区维度）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+      responses:
+        '200':
+          description: 更新后的画像
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/profile/checkin:
+    post:
+      tags: [profile]
+      summary: 每日签到（服务端日期算连续天数）
+      responses:
+        '200':
+          description: 签到后的画像
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+
+  /api/v1/courses:
+    get:
+      tags: [courses]
+      summary: 课程列表（专业/年级分区过滤）
+      parameters:
+        - name: major
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 课程列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseList'
+    post:
+      tags: [courses]
+      summary: 登记课程（含专业/年级分区）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseCreate'
+      responses:
+        '201':
+          description: 课程已登记
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/lessons:
+    get:
+      tags: [lessons]
+      summary: 课时列表（学习中心/最近学习卡片）
+      parameters:
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: major
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: grade
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 课时摘要列表（按 createdAt 倒序）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonList'
+
+  /api/v1/media/{lessonId}/frames/{frameId}:
+    get:
+      tags: [media]
+      summary: 读取视频关键帧图片
+      description: frameId 即 VisualPage.pageId；返回 image/png；视频即焚后关键帧仍保留。
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: frameId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 关键帧 PNG
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/deck:
+    post:
+      tags: [decks]
+      summary: 生成辅助 PPT（独立入口，不自动触发）
+      description: |
+        需该课时已有 done 结果（否则 409 NO_RESULT）。mode=visual-recover 且 visualPages
+        为空时报 422 NO_VISUAL_SLIDES；fusion 无画面时自动降级 transcript-keypoints 并挂徽章。
+        云大纲需 options.consentCloud=true，否则 mock。返回 202 Deck（status=queued），
+        前端轮询 GET /decks/{deckId}。
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckCreateRequest'
+      responses:
+        '202':
+          description: 已入队
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 课时暂无 done 结果（code=NO_RESULT）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 无可用画面帧（code=NO_VISUAL_SLIDES，仅 visual-recover）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: FFMPEG_MISSING / OCR_FAILED / OUTLINE_FAILED（不假成功）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/decks/{deckId}:
+    get:
+      tags: [decks]
+      summary: 查询 deck 状态与大纲
+      description: 前端每 2 秒轮询；status=done 时 outline/pptxUrl/slideCount 必有值。
+      parameters:
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: deck 详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/decks/{deckId}/pptx:
+    get:
+      tags: [decks]
+      summary: 下载生成的 .pptx
+      parameters:
+        - name: deckId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PPTX 二进制（16:9，speaker notes 带转写原句与时间戳）
+          content:
+            application/vnd.openxmlformats-officedocument.presentationml.presentation:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: deck 尚未 done（code=DECK_NOT_READY）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/lessons/{lessonId}/decks:
+    get:
+      tags: [decks]
+      summary: 该课时历史 deck 列表（createdAt 倒序）
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: deck 摘要列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------- AI 无处不在 v1（2026-12-22）：速览 / 学伴 / 提示阶梯 / 推荐理由 / 首页简报 ----------
+  /api/v1/lessons/{lessonId}/study-notes:
+    get:
+      tags: [ai]
+      summary: 逐页学习笔记（每页知识点＋讲解＋3 条要点；画面 OCR 清洗＋AI 提炼）
+      description: |
+        每张课件页/画面帧 → {knowledgePoint, explanation, keyPoints[3], source}，课时页卡、PPT 生成（封面概览/目录/画面页）、
+        导出笔记共用。缓存于 lesson_study_notes（按最新 done job 失效）。
+        provider 诚实披露：dashscope=真实模型；mock=演示口径确定性模板；rule-fallback=真模型失败回退规则模板。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: 逐页学习笔记
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyNotes'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/lessons/{lessonId}/brief:
+    get:
+      tags: [ai]
+      summary: AI 速览（自动产出：要点＋关键词＋随堂自测＋下一步建议）
+      description: |
+        任务 done 后由流水线自动产出 AI 速览与 3 题随堂自测（lesson_briefs 表）；
+        若尚无记录则按需补生成并落库。provider 诚实披露口径：mock=演示模板（抽取式），
+        dashscope=qwen-plus 真实生成。autoQuiz 为可选字段：出题失败时缺省。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: AI 速览
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonBrief'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          description: AI 生成失败（code=AI_FAILED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/lessons/{lessonId}/chat:
+    post:
+      tags: [ai]
+      summary: 问答学伴（多轮追问，回答带课堂原句出处）
+      description: |
+        只依据本课时转写/课件回答；citations 为支撑回答的 sentenceId（citationDetails 带原句与时间锚），
+        材料里没讲到会直说，不编造。
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonChatRequest'
+      responses:
+        '200':
+          description: 学伴回答
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonChatResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          description: AI 生成失败（code=AI_FAILED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/quizzes/{quizId}/hint:
+    post:
+      tags: [ai]
+      summary: 提示阶梯（level 1 审题 / 2 排除 / 3 答案＋解析）
+      description: level 1~2 绝不泄露正确选项（revealAnswer=false）；level 3 才给答案与解析。
+      parameters:
+        - name: quizId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizHintRequest'
+      responses:
+        '200':
+          description: 提示
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizHint'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          description: AI 生成失败（code=AI_FAILED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/resources/recommend:
+    post:
+      tags: [resources]
+      summary: 资源推荐＋每条 AI 推荐理由
+      description: 池内关键词匹配口径与 GET /resources 一致（matchedBy=pool-keyword），每项多一个 reason 字段。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceRecommendRequest'
+      responses:
+        '200':
+          description: 推荐列表（带推荐理由）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceRecommendation'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          description: AI 生成失败（code=AI_FAILED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/home/brief:
+    get:
+      tags: [ai]
+      summary: 首页 AI 学情简报（headline＋points＋下一步建议）
+      description: 基于真实学情（课时数/自测次数/薄弱点/打卡/计划进度）生成；无课时时建议 upload。
+      responses:
+        '200':
+          description: 学情简报
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeBrief'
+        '502':
+          description: AI 生成失败（code=AI_FAILED）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/assessment/overview:
+    get:
+      tags: [assessment]
+      summary: 测评中心概览（题库/错题/历史统计与筛选 facets）
+      responses:
+        '200':
+          description: 概览
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentOverview'
+
+  /api/v1/assessment/practice:
+    post:
+      tags: [assessment]
+      summary: 组卷（已校验题库 or 错题本重做；题目不下发答案）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentPracticeRequest'
+      responses:
+        '200':
+          description: 已生成练习（使用 POST /quizzes/{quizId}/answers 提交判分）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentPractice'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/assessment/wrong-questions:
+    get:
+      tags: [assessment]
+      summary: 错题本列表（状态/星级/关键词/分类筛选）
+      parameters:
+        - name: status
+          in: query
+          schema: {type: string, enum: [all, review, mastered], default: all}
+        - name: stars
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 5}
+        - name: q
+          in: query
+          schema: {type: string}
+        - name: category
+          in: query
+          schema: {type: string}
+        - name: subcategory
+          in: query
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer, default: 100, minimum: 1, maximum: 200}
+      responses:
+        '200':
+          description: 错题列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongQuestionList'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags: [assessment]
+      summary: 手动录入错题 或 从题库选择题目加入错题本
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WrongQuestionCreateRequest'
+      responses:
+        '201':
+          description: 已保存错题
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongQuestion'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/assessment/wrong-questions/{wrongId}:
+    get:
+      tags: [assessment]
+      summary: 错题详情（含关联公共资源库推荐）
+      parameters:
+        - name: wrongId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: 错题详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongQuestionDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [assessment]
+      summary: 修改错题星级（0~5）或掌握状态
+      parameters:
+        - name: wrongId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WrongQuestionPatchRequest'
+      responses:
+        '200':
+          description: 更新后的错题
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongQuestion'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [assessment]
+      summary: 删除错题
+      parameters:
+        - name: wrongId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assessment/wrong-questions/{wrongId}/resources:
+    get:
+      tags: [assessment]
+      summary: 错题 ↔ 公共资源库联动推荐
+      parameters:
+        - name: wrongId
+          in: path
+          required: true
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer, default: 3, minimum: 1, maximum: 8}
+      responses:
+        '200':
+          description: 推荐资源
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongQuestionResourceLink'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assessment/questions/{questionId}/resources:
+    get:
+      tags: [assessment]
+      summary: 题库题目 ↔ 公共资源库联动推荐
+      parameters:
+        - name: questionId
+          in: path
+          required: true
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer, default: 3, minimum: 1, maximum: 8}
+      responses:
+        '200':
+          description: 推荐资源
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionResourceLink'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/assessment/search:
+    post:
+      tags: [assessment]
+      summary: AI 搜题（题库标准答案优先；多候选/未命中不编造）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentSearchRequest'
+      responses:
+        '200':
+          description: 搜题结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentSearchResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/assessment/ocr:
+    post:
+      tags: [assessment]
+      summary: 搜题截图 OCR（multipart；仅 dashscope-vl 可用，mock 诚实返回 available=false）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: OCR 结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentOcrResponse'
+        '413':
+          description: 文件过大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          description: OCR 识别失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/auth/options:
+    get:
+      tags: [account]
+      summary: 身份选项（角色/年级/学科/专业/头像色）
+      responses:
+        '200':
+          description: 选项
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthOptions'}
+
+  /api/v1/auth/register:
+    post:
+      tags: [account]
+      summary: 注册（用户名+密码+可选身份档案）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string}
+                displayName: {type: string}
+                role: {type: string, enum: [student, teacher]}
+                school: {type: string}
+                major: {type: string}
+                grade: {type: string}
+                subject: {type: string}
+                teachGrade: {type: string}
+                teachingFocus: {type: string}
+                learningGoal: {type: string}
+                bio: {type: string}
+                avatarColor: {type: string}
+      responses:
+        '201':
+          description: 注册成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '409':
+          description: 用户名已被注册
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/auth/login:
+    post:
+      tags: [account]
+      summary: 登录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string}
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '401':
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/auth/logout:
+    post:
+      tags: [account]
+      summary: 退出当前会话
+      responses:
+        '204': {description: 已退出}
+
+  /api/v1/auth/me:
+    get:
+      tags: [account]
+      summary: 当前登录用户与身份档案
+      responses:
+        '200':
+          description: 当前用户
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthMe'}
+        '401':
+          description: 未登录或登录已过期
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/auth/profile:
+    put:
+      tags: [account]
+      summary: 更新身份档案（学生年级/专业；教师学科/授课年级/教学重点）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: {type: string}
+                role: {type: string, enum: [student, teacher]}
+                school: {type: string}
+                major: {type: string}
+                grade: {type: string}
+                subject: {type: string}
+                teachGrade: {type: string}
+                teachingFocus: {type: string}
+                learningGoal: {type: string}
+                bio: {type: string}
+                avatarColor: {type: string}
+      responses:
+        '200':
+          description: 更新后的用户与档案
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthMe'}
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/auth/password:
+    post:
+      tags: [account]
+      summary: 修改密码并刷新会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword: {type: string}
+                newPassword: {type: string}
+      responses:
+        '200':
+          description: 新会话
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '401':
+          description: 原密码不正确
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/recommendations/resources:
+    get:
+      tags: [recommendations]
+      summary: 按身份档案与学习行为推荐公共资源
+      parameters:
+        - {name: scene, in: query, schema: {type: string, default: home}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 12, default: 8}}
+      responses:
+        '200':
+          description: 推荐结果
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecommendationResponse'}
+
+  /api/v1/recommendations/explain:
+    get:
+      tags: [recommendations]
+      summary: 单条公共资源与当前用户的匹配解释
+      parameters:
+        - {name: resourceId, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 匹配解释
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecommendationExplain'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/classes:
+    get:
+      tags: [classes]
+      summary: 我的班级列表（创建或加入的）
+      responses:
+        '200':
+          description: 班级列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassList'}
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    post:
+      tags: [classes]
+      summary: 教师创建班级
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                subject: {type: string}
+                grade: {type: string}
+                term: {type: string}
+                description: {type: string}
+      responses:
+        '201':
+          description: 班级创建成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassView'}
+        '403':
+          description: 仅教师可创建班级
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/classes/join:
+    post:
+      tags: [classes]
+      summary: 通过邀请码加入班级
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inviteCode]
+              properties:
+                inviteCode: {type: string}
+      responses:
+        '200':
+          description: 加入成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassView'}
+        '404':
+          description: 邀请码无效
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: 已加入该班级
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/classes/{classId}:
+    parameters:
+      - {name: classId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [classes]
+      summary: 班级详情（成员可见）
+      responses:
+        '200':
+          description: 班级详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassView'}
+        '403':
+          description: 非班级成员
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    patch:
+      tags: [classes]
+      summary: 修改班级信息（管理者）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                subject: {type: string}
+                grade: {type: string}
+                term: {type: string}
+                description: {type: string}
+      responses:
+        '200':
+          description: 更新后的班级
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassView'}
+    delete:
+      tags: [classes]
+      summary: 删除班级（仅创建者）
+      responses:
+        '204': {description: 已删除}
+
+  /api/v1/classes/{classId}/leave:
+    post:
+      tags: [classes]
+      summary: 退出班级（非创建者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: 已退出}
+        '422':
+          description: 创建者不能退出
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/classes/{classId}/members:
+    get:
+      tags: [classes]
+      summary: 班级成员列表
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 成员列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassMemberList'}
+
+  /api/v1/classes/{classId}/members/{userId}:
+    delete:
+      tags: [classes]
+      summary: 移除班级成员（管理者；不能移除创建者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: userId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: 已移除}
+        '403':
+          description: 权限不足
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/classes/{classId}/resources:
+    parameters:
+      - {name: classId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [classes]
+      summary: 班级资源列表
+      responses:
+        '200':
+          description: 资源列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassResourceList'}
+    post:
+      tags: [classes]
+      summary: 添加班级资源（可关联公共资源）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: {type: string}
+                url: {type: string}
+                kind: {type: string}
+                note: {type: string}
+                resourceId: {type: string}
+      responses:
+        '201':
+          description: 已添加
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassResource'}
+
+  /api/v1/classes/{classId}/resources/{resId}:
+    delete:
+      tags: [classes]
+      summary: 删除班级资源（管理者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: resId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: 已删除}
+
+  /api/v1/classes/{classId}/announcements:
+    parameters:
+      - {name: classId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [classes]
+      summary: 班级公告列表
+      responses:
+        '200':
+          description: 公告列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassAnnouncementList'}
+    post:
+      tags: [classes]
+      summary: 发布班级公告（管理者）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: {type: string}
+      responses:
+        '201':
+          description: 已发布
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassAnnouncement'}
+
+  /api/v1/classes/{classId}/announcements/{annId}:
+    delete:
+      tags: [classes]
+      summary: 删除班级公告（管理者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: annId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: 已删除}
+
+  /api/v1/classes/{classId}/tasks:
+    parameters:
+      - {name: classId, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [classes]
+      summary: 班级任务列表（含当前用户完成状态）
+      responses:
+        '200':
+          description: 任务列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassTaskList'}
+    post:
+      tags: [classes]
+      summary: 布置班级任务（管理者）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: {type: string}
+                description: {type: string}
+                resourceId: {type: string}
+                dueAt: {type: string}
+      responses:
+        '201':
+          description: 任务已创建
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassTask'}
+
+  /api/v1/classes/{classId}/tasks/{taskId}:
+    delete:
+      tags: [classes]
+      summary: 删除班级任务（管理者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: taskId, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: 已删除}
+
+  /api/v1/classes/{classId}/tasks/{taskId}/complete:
+    post:
+      tags: [classes]
+      summary: 标记任务完成/未完成（班级成员）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: taskId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                done: {type: boolean, default: true}
+      responses:
+        '200':
+          description: 更新后的任务
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassTask'}
+        '403':
+          description: 非班级成员
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+
+  /api/v1/classes/{classId}/tasks/{taskId}/submissions:
+    get:
+      tags: [classes]
+      summary: 任务完成情况明细（管理者）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+        - {name: taskId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 完成情况
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassTaskSubmissions'}
+
+  /api/v1/classes/{classId}/overview:
+    get:
+      tags: [classes]
+      summary: 班级概览（公告/资源/任务/完成率/我的待办）
+      parameters:
+        - {name: classId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: 班级概览
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClassOverview'}
+
+components:
+  parameters:
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: job_7f3a91
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: les_20261215_001
+
+  responses:
+    BadRequest:
+      description: 参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: INVALID_UPLOAD
+        message:
+          type: string
+          example: 仅支持 mp3 / wav / m4a 音频
+        requestId:
+          type: string
+          example: req_9c2b
+
+    Asset:
+      type: object
+      required: [assetId, lessonId, kind, filename, size, mime]
+      properties:
+        assetId:
+          type: string
+          example: ast_5d1c
+        lessonId:
+          type: string
+          example: les_20261215_001
+        kind:
+          type: string
+          enum: [audio, slides, video, frame, deck]
+        filename:
+          type: string
+          example: 高数第12讲.m4a
+        size:
+          type: integer
+          description: 字节
+          example: 18432000
+        mime:
+          type: string
+          example: audio/mp4
+        durationMs:
+          type: integer
+          description: 仅音频/视频返回
+          example: 2760000
+        pageCount:
+          type: integer
+          description: 仅课件返回
+          example: 24
+        audioUrl:
+          type: string
+          description: |
+            支持 Range 的播放地址。注意：ephemeral 模式下任务结束后该地址返回 410，
+            前端应优先使用 IndexedDB 本地副本播放。
+          example: /api/v1/media/les_20261215_001/audio
+
+    JobCreateRequest:
+      type: object
+      required: [lessonId]
+      properties:
+        lessonId:
+          type: string
+          example: les_20261215_001
+        courseId:
+          type: string
+          description: 所属课程，用于课程词表与学习统计；不传则按独立课时处理
+          example: crs_math2026
+        title:
+          type: string
+          description: v0.3.0-draft 新增可选课时标题，供学习中心卡片展示
+          example: 软件测试第3讲 白盒测试
+        audioAssetId:
+          type: string
+          description: |
+            v0.4.0-draft：type=align（默认）时必填；type=video2lesson 时不传（音轨由视频解复用）。
+            条件必填由服务端按 type 校验，缺失报 422 INVALID_JOB_REQUEST。
+          example: ast_5d1c
+        slidesAssetId:
+          type: string
+          description: 没有课件时可不传，此时仅做转写与分段笔记
+          example: ast_9a77
+        type:
+          type: string
+          enum: [align, video2lesson]
+          default: align
+          description: v0.4.0-draft：video2lesson 需 videoAssetId，走视频双路感知链
+        videoAssetId:
+          type: string
+          description: type=video2lesson 时必填；kind=video 的资产 id
+          example: ast_v201
+        options:
+          type: object
+          properties:
+            language:
+              type: string
+              default: zh
+            hotwords:
+              type: array
+              description: 专业课热词，传给 ASR 做增强
+              items:
+                type: string
+              example: ["洛必达", "偏导数", "拉格朗日中值定理"]
+            alignThreshold:
+              type: number
+              default: 0.6
+              description: 低于该置信度的换页点标黄
+            audioRetention:
+              type: string
+              enum: [ephemeral, keep]
+              default: ephemeral
+              description: |
+                ephemeral=任务结束服务端删除音频（默认，隐私优先）；
+                keep=保留服务端音频以支持跨设备回跳，用户可一键删除。
+            allowBacktrack:
+              type: boolean
+              default: true
+              description: 对齐允许带惩罚的回翻边（老师翻回前页重讲）
+            gapThreshold:
+              type: number
+              default: 0.35
+              description: 句子与所有页相似度低于该值时归入 gap（拓展/板书），不强行挂页
+            ocr:
+              type: boolean
+              default: true
+              description: video2lesson 是否对画面帧做 OCR（mock 或云，受 consentCloud 门控）
+            videoRetention:
+              type: string
+              enum: [ephemeral, keep]
+              default: ephemeral
+              description: |
+                ephemeral=任务结束删除原视频（默认，隐私优先），仅留关键帧/音轨副本/转写；
+                keep=保留原视频供复核，用户可一键删除。
+            consentCloud:
+              type: boolean
+              default: false
+              description: |
+                是否同意第三方云处理（qwen-vl OCR / qwen-plus 大纲）。false 时云 provider
+                自动降级 mock 并挂诚实徽章；同意留痕入 job 审计字段。
+
+    Job:
+      type: object
+      required: [jobId, lessonId, status, progress, createdAt]
+      properties:
+        jobId:
+          type: string
+          example: job_7f3a91
+        lessonId:
+          type: string
+          example: les_20261215_001
+        type:
+          type: string
+          enum: [align, video2lesson]
+          default: align
+        status:
+          type: string
+          enum: [queued, transcribing, aligning, generating, demuxing, framing, ocr, done, failed]
+          description: |
+            video2lesson 进度序：queued→demuxing→transcribing→framing→ocr→aligning→generating→done；
+            align 任务沿用原序。stage 为中文描述。
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 45
+        stage:
+          type: string
+          description: 给用户看的中文进度描述
+          example: 正在按课件页切分
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          $ref: '#/components/schemas/Error'
+        result:
+          $ref: '#/components/schemas/LessonResult'
+
+    LessonResult:
+      type: object
+      required: [lessonId, durationMs, pages, sentences]
+      properties:
+        lessonId:
+          type: string
+        courseId:
+          type: string
+          nullable: true
+        durationMs:
+          type: integer
+          example: 2760000
+        slidesPageCount:
+          type: integer
+          example: 24
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Page'
+        sentences:
+          type: array
+          description: 全量转写句子，前端按需渲染
+          items:
+            $ref: '#/components/schemas/Sentence'
+        doubts:
+          type: array
+          description: 课中疑点锚映射结果，"我没听懂"清单；无标记时为空数组
+          items:
+            $ref: '#/components/schemas/Doubt'
+        extensions:
+          type: array
+          description: 无对应课件页的讲解段（板书/拓展/跑题），诚实标注而非强行挂页
+          items:
+            $ref: '#/components/schemas/Extension'
+        trustReport:
+          $ref: '#/components/schemas/TrustReport'
+        audioPolicy:
+          $ref: '#/components/schemas/AudioPolicy'
+        sourceKind:
+          type: string
+          enum: [audio, video]
+          default: audio
+          description: v0.4.0-draft：素材来源；video 时 visualPages 必有值（可为空数组）
+        visualPages:
+          type: array
+          description: |
+            v0.4.0-draft：视频画面稳定段（PPT/板书），按时间排序；纯人头视频为空数组。
+            与 sentences 按时间戳对齐供 fusion deck 使用。
+          items:
+            $ref: '#/components/schemas/VisualPage'
+        ocrProvider:
+          type: string
+          enum: [mock, dashscope-vl]
+          description: v0.4.0-draft：画面 OCR 实际生效 provider；consentCloud=false 时必为 mock
+        videoPolicy:
+          $ref: '#/components/schemas/VideoPolicy'
+        frameFilter:
+          type: object
+          description: |
+            v0.5.0：画面质检与主内容裁切摘要（仅视频且 OCR 启用时生效；mock 演示口径不过滤）。
+            dropped 列出被剔除帧及原因；fallback=true 表示全部被剔时保留最高分兜底帧。
+          properties:
+            provider:
+              type: string
+              enum: [mock, dashscope-vl]
+            total:
+              type: integer
+            kept:
+              type: integer
+            droppedCount:
+              type: integer
+            cropped:
+              type: integer
+            fallback:
+              type: boolean
+            dropped:
+              type: array
+              items:
+                type: object
+                properties:
+                  pageId:
+                    type: string
+                  reason:
+                    type: string
+                  category:
+                    type: string
+
+    Page:
+      type: object
+      required: [pageNo, startMs, endMs, confidence, points, quotes]
+      properties:
+        pageNo:
+          type: integer
+          example: 3
+        title:
+          type: string
+          description: 课件页标题，抽取不到可空
+          example: 洛必达法则
+        startMs:
+          type: integer
+          example: 612000
+        endMs:
+          type: integer
+          example: 845000
+        confidence:
+          type: number
+          example: 0.87
+        revisited:
+          type: boolean
+          default: false
+          description: 该页存在回翻重讲（alignState=backtrack 的句子挂在本页）
+        points:
+          type: array
+          description: 该页的笔记要点
+          items:
+            $ref: '#/components/schemas/Point'
+        quotes:
+          type: array
+          description: 该页对应的老师原话（带时间锚点）
+          items:
+            $ref: '#/components/schemas/Quote'
+
+    Point:
+      type: object
+      required: [text, citations]
+      properties:
+        text:
+          type: string
+          example: 使用前必须验证 0/0 或 ∞/∞ 型，否则结论不成立
+        citations:
+          type: array
+          description: 该要点依据的句子 id
+          items:
+            type: string
+          example: ["s_12", "s_13"]
+
+    Quote:
+      type: object
+      required: [sentenceId, text, startMs, endMs]
+      properties:
+        sentenceId:
+          type: string
+          example: s_12
+        text:
+          type: string
+          example: 我们先看看它是不是零比零型，不是的话这个法则不能用
+        startMs:
+          type: integer
+          example: 640500
+        endMs:
+          type: integer
+          example: 648200
+        confidence:
+          type: number
+          example: 0.93
+
+    Sentence:
+      type: object
+      required: [id, text, startMs, endMs, confidence]
+      properties:
+        id:
+          type: string
+          example: s_12
+        text:
+          type: string
+        startMs:
+          type: integer
+        endMs:
+          type: integer
+        confidence:
+          type: number
+          description: 低于 0.6 前端标黄
+        corrected:
+          type: boolean
+          default: false
+        pageNo:
+          type: integer
+          nullable: true
+          description: 对齐归属页；null 表示无对应页（见 extensions）
+        alignState:
+          type: string
+          enum: [forward, backtrack, gap]
+          default: forward
+          description: forward=正常前进；backtrack=回翻重讲；gap=拓展/板书无对应页
+
+    Doubt:
+      type: object
+      required: [markId, atMs]
+      properties:
+        markId:
+          type: string
+          example: mk_01
+        atMs:
+          type: integer
+          description: 课中标记时刻（相对音频起点毫秒）
+          example: 745000
+        note:
+          type: string
+          description: 用户可选的一句话备注
+          example: 这里为什么可以再用一次洛必达
+        sentenceId:
+          type: string
+          nullable: true
+          description: 对齐后映射到的最近句子；任务未完成时为 null
+        pageNo:
+          type: integer
+          nullable: true
+        resolved:
+          type: boolean
+          default: false
+          description: 用户课后标记"已弄懂"
+
+    Extension:
+      type: object
+      required: [id, startMs, endMs, kind, sentenceIds]
+      properties:
+        id:
+          type: string
+          example: ext_1
+        startMs:
+          type: integer
+        endMs:
+          type: integer
+        kind:
+          type: string
+          enum: [board, digression, other]
+          description: board=板书推导；digression=拓展/跑题；other=无法判断
+        sentenceIds:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+          description: 可选摘要（由生成阶段产出）
+
+    TrustReport:
+      type: object
+      description: 本节课笔记可信度报告，前端渲染为"可信度报告"卡片
+      required: [sentenceCount, highConfidenceSentences, lowConfidenceSentences, boundaryCount, lowConfidenceBoundaries, extensionSentenceCount]
+      properties:
+        sentenceCount:
+          type: integer
+          example: 13
+        highConfidenceSentences:
+          type: integer
+          description: confidence >= 0.6 的句子数
+          example: 11
+        lowConfidenceSentences:
+          type: integer
+          example: 2
+        boundaryCount:
+          type: integer
+          description: 换页边界总数
+          example: 3
+        lowConfidenceBoundaries:
+          type: integer
+          description: 低于 alignThreshold 的边界数
+          example: 1
+        extensionSentenceCount:
+          type: integer
+          description: 归入拓展/板书的句子数
+          example: 1
+        generatedAt:
+          type: string
+          format: date-time
+
+    AudioPolicy:
+      type: object
+      required: [retention]
+      properties:
+        retention:
+          type: string
+          enum: [ephemeral, keep]
+        serverDeletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 服务端音频删除时刻；ephemeral 模式任务结束后必有值
+
+    MarksRequest:
+      type: object
+      required: [marks]
+      properties:
+        marks:
+          type: array
+          items:
+            type: object
+            required: [atMs]
+            properties:
+              atMs:
+                type: integer
+              note:
+                type: string
+
+    CorrectionRequest:
+      type: object
+      properties:
+        textFixes:
+          type: array
+          items:
+            type: object
+            required: [sentenceId, text]
+            properties:
+              sentenceId:
+                type: string
+              text:
+                type: string
+        anchorFixes:
+          type: array
+          description: 调整某页的起始时间
+          items:
+            type: object
+            required: [pageNo, startMs]
+            properties:
+              pageNo:
+                type: integer
+              startMs:
+                type: integer
+        doubtResolves:
+          type: array
+          description: 标记疑点已弄懂
+          items:
+            type: string
+          example: ["mk_01"]
+
+    CorrectionResponse:
+      type: object
+      required: [applied, wordlistUpdated]
+      properties:
+        applied:
+          type: integer
+          example: 2
+        wordlistUpdated:
+          type: boolean
+          example: true
+        learnedWords:
+          type: array
+          description: 本次纠错沉淀进课程词表的差异词
+          items:
+            type: string
+          example: ["洛必达", "去心邻域"]
+        message:
+          type: string
+          description: 前端直接展示的提示文案
+          example: 已学会 2 个词，同一课程下次课自动生效
+
+    CourseStats:
+      type: object
+      required: [courseId, sessions]
+      properties:
+        courseId:
+          type: string
+        sessions:
+          type: array
+          items:
+            type: object
+            required: [lessonId, sentenceCount, correctionCount, correctionsPer100]
+            properties:
+              lessonId:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+              sentenceCount:
+                type: integer
+              correctionCount:
+                type: integer
+              correctionsPer100:
+                type: number
+                description: 每百句纠错数，"越用越准"曲线数据点
+
+    ExplanationRequest:
+      type: object
+      description: sentenceId/doubtMarkId/question 至少一个
+      properties:
+        sentenceId:
+          type: string
+          example: s_8
+        doubtMarkId:
+          type: string
+          example: mk_01
+        question:
+          type: string
+          description: 用户自定义追问（可选，叠加在句子上下文上）
+          example: 白盒测试和黑盒测试的区别是什么
+
+    Explanation:
+      type: object
+      required: [id, lessonId, text, keywords, provider, createdAt]
+      properties:
+        id:
+          type: string
+          example: exp_01
+        lessonId:
+          type: string
+        sentenceId:
+          type: string
+          nullable: true
+        doubtMarkId:
+          type: string
+          nullable: true
+        text:
+          type: string
+          description: 解释正文（markdown 纯文本段落）
+        keywords:
+          type: array
+          description: 驱动资源检索的关键词
+          items:
+            type: string
+          example: ["白盒测试", "逻辑覆盖"]
+        provider:
+          type: string
+          enum: [mock, dashscope]
+        createdAt:
+          type: string
+          format: date-time
+
+    Resource:
+      type: object
+      required: [id, title, kind, url, source, tags]
+      properties:
+        id:
+          type: string
+          example: res_wiki_whitebox
+        title:
+          type: string
+        kind:
+          type: string
+          enum: [video, article, doc, tool, course]
+        url:
+          type: string
+        source:
+          type: string
+          description: 来源站点/维护方，诚实披露
+          example: 百度百科（公开词条）
+        tags:
+          type: array
+          items:
+            type: string
+        major:
+          type: string
+          nullable: true
+        grade:
+          type: string
+          nullable: true
+        note:
+          type: string
+        summary:
+          type: string
+        domain:
+          type: string
+          enum: [cs, math, english, general, other]
+        domainLabel:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+          enum: [入门, 进阶, 高级]
+        audience:
+          type: string
+        origin:
+          type: string
+          enum: [seed, user]
+        status:
+          type: string
+          enum: [public, private]
+        contributor:
+          type: string
+        classifiedBy:
+          type: string
+          enum: [dashscope, mock, rule, manual, curated]
+        aiReason:
+          type: string
+        fileUrl:
+          type: string
+        fileName:
+          type: string
+        fileSize:
+          type: integer
+        mime:
+          type: string
+        publishedAt:
+          type: string
+        createdAt:
+          type: string
+
+    ResourceStats:
+      type: object
+      properties:
+        public:
+          type: integer
+        mine:
+          type: integer
+        published:
+          type: integer
+        domains:
+          type: integer
+
+    ResourceSubcategoryFacet:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+
+    ResourceCategoryFacet:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceSubcategoryFacet'
+
+    ResourceDomainFacet:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        icon:
+          type: string
+        desc:
+          type: string
+        count:
+          type: integer
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceCategoryFacet'
+
+    ResourceFacets:
+      type: object
+      properties:
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceDomainFacet'
+        kinds:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+        difficulties:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+
+    ResourceFacetsResponse:
+      type: object
+      required: [scope, facets, stats, poolSize]
+      properties:
+        scope:
+          type: string
+        facets:
+          $ref: '#/components/schemas/ResourceFacets'
+        stats:
+          $ref: '#/components/schemas/ResourceStats'
+        poolSize:
+          type: integer
+        total:
+          type: integer
+
+    ResourceLinkCreate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        title:
+          type: string
+        note:
+          type: string
+        kind:
+          type: string
+          enum: [video, article, doc, tool, course]
+
+    ResourceUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        note:
+          type: string
+        kind:
+          type: string
+          enum: [video, article, doc, tool, course]
+        tags:
+          type: array
+          items:
+            type: string
+        domain:
+          type: string
+        category:
+          type: string
+        subcategory:
+          type: string
+        difficulty:
+          type: string
+          enum: [入门, 进阶, 高级]
+        audience:
+          type: string
+        summary:
+          type: string
+        aiReason:
+          type: string
+
+    ResourceList:
+      type: object
+      required: [items, matchedBy, poolSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        matchedBy:
+          type: string
+          example: pool-keyword
+        poolSize:
+          type: integer
+        scope:
+          type: string
+          enum: [public, mine]
+        total:
+          type: integer
+        facets:
+          $ref: '#/components/schemas/ResourceFacets'
+        stats:
+          $ref: '#/components/schemas/ResourceStats'
+
+    QuizRequest:
+      type: object
+      description: sentenceIds/explanationId 至少一个
+      properties:
+        sentenceIds:
+          type: array
+          items:
+            type: string
+        explanationId:
+          type: string
+        count:
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 5
+
+    QuizQuestion:
+      type: object
+      required: [id, stem, options, answerIndex, analysis]
+      properties:
+        id:
+          type: string
+          example: q_01
+        stem:
+          type: string
+        options:
+          type: array
+          description: 四个选项
+          items:
+            type: string
+        answerIndex:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: 服务端保存；出题响应中是否下发由实现决定（判分以服务端为准）
+        analysis:
+          type: string
+        sentenceId:
+          type: string
+          nullable: true
+          description: 支撑本题的原句 id（证据校验后重绑；无原句证据时为 null）
+        pageNo:
+          type: integer
+          nullable: true
+          description: 支撑本题的画面页号（证据校验后重绑）
+        quote:
+          type: string
+          nullable: true
+          description: 逐字摘录的原文依据片段（≤100 字）
+
+    Quiz:
+      type: object
+      required: [quizId, lessonId, provider, createdAt, questions]
+      properties:
+        quizId:
+          type: string
+          example: qz_01
+        lessonId:
+          type: string
+        kind:
+          type: string
+          enum: [practice, plan-test]
+          default: practice
+        provider:
+          type: string
+          enum: [mock, dashscope, rule-fallback]
+          description: 实际生效 provider（rule-fallback = 真模型未通过校验，使用材料原文规则兜底题）
+        createdAt:
+          type: string
+          format: date-time
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+
+    QuizAnswersRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, choice]
+            properties:
+              questionId:
+                type: string
+              choice:
+                type: integer
+                minimum: 0
+                maximum: 3
+
+    QuizResult:
+      type: object
+      required: [quizId, score, total, perQuestion]
+      properties:
+        quizId:
+          type: string
+        score:
+          type: integer
+        total:
+          type: integer
+        perQuestion:
+          type: array
+          items:
+            type: object
+            required: [questionId, correct, answerIndex, analysis]
+            properties:
+              questionId:
+                type: string
+              correct:
+                type: boolean
+              answerIndex:
+                type: integer
+              analysis:
+                type: string
+
+    PlanItem:
+      type: object
+      required: [id, kind, refId, title, status, order]
+      properties:
+        id:
+          type: string
+          example: pi_01
+        kind:
+          type: string
+          enum: [doubt, weak, resource]
+        refId:
+          type: string
+          description: doubt=markId；weak=quizId:questionId（复合键防跨测验串号；该题最近一次答对即移除）；resource=resourceId
+        title:
+          type: string
+        status:
+          type: string
+          enum: [pending, done]
+          default: pending
+        order:
+          type: integer
+
+    Plan:
+      type: object
+      required: [planId, lessonId, generatedAt, items]
+      properties:
+        planId:
+          type: string
+          example: pl_01
+        lessonId:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanItem'
+        testQuizId:
+          type: string
+          nullable: true
+          description: 结业测试生成后回填
+
+    PlanItemPatch:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, done]
+
+    Profile:
+      type: object
+      required: [displayName, role, major, grade, points, level, streakDays, checkedInToday]
+      properties:
+        displayName:
+          type: string
+          example: 同学
+        role:
+          type: string
+          enum: [student, teacher]
+        major:
+          type: string
+          example: 软件工程
+        grade:
+          type: string
+          example: 大三
+        points:
+          type: integer
+          description: 服务端按真实活动累计（解释/测验通过/纠错/签到），非虚构
+        level:
+          type: integer
+          description: 1 + points // 100
+        streakDays:
+          type: integer
+        checkedInToday:
+          type: boolean
+        activity:
+          type: object
+          properties:
+            explanations:
+              type: integer
+            quizzesPassed:
+              type: integer
+            corrections:
+              type: integer
+            checkins:
+              type: integer
+
+    ProfileUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [student, teacher]
+        major:
+          type: string
+        grade:
+          type: string
+
+    Course:
+      type: object
+      required: [courseId, title, major, grade, lessonCount]
+      properties:
+        courseId:
+          type: string
+          example: crs_swtest2026
+        title:
+          type: string
+        major:
+          type: string
+        grade:
+          type: string
+        lessonCount:
+          type: integer
+
+    CourseCreate:
+      type: object
+      required: [title, major, grade]
+      properties:
+        courseId:
+          type: string
+          description: 不传则服务端生成
+        title:
+          type: string
+        major:
+          type: string
+        grade:
+          type: string
+
+    CourseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Course'
+
+    LessonSummary:
+      type: object
+      required: [lessonId, createdAt, durationMs, sentenceCount]
+      properties:
+        lessonId:
+          type: string
+        courseId:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: integer
+        sentenceCount:
+          type: integer
+        doubtUnresolved:
+          type: integer
+        planProgress:
+          type: number
+          nullable: true
+          description: 计划完成比例 0~1；无计划为 null
+
+    LessonList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonSummary'
+
+    VisualPage:
+      type: object
+      required: [pageId, t0Ms, t1Ms, kind, frameUrl]
+      properties:
+        pageId:
+          type: string
+          example: vp_01
+        t0Ms:
+          type: integer
+          example: 16000
+        t1Ms:
+          type: integer
+          example: 42000
+        kind:
+          type: string
+          enum: [slide, board]
+          description: slide=投影/PPT 画面；board=板书；人头帧不入库
+        frameUrl:
+          type: string
+          example: /api/v1/media/les_20261215_001/frames/vp_01
+        ocrText:
+          type: string
+          description: OCR 全文（mock 为确定性演示口径）；ocr=false 时为空串
+        ocrConfidence:
+          type: number
+          description: 0~1；低于 0.6 前端标黄（板书常见）
+        badges:
+          type: array
+          description: 诚实徽章，如 mock-ocr / low-confidence / raster-not-editable
+          items:
+            type: string
+        relevance:
+          type: number
+          nullable: true
+          description: v0.5.0：AI 画面质检的教学相关度 0~1（mock 不产出）
+        category:
+          type: string
+          description: v0.5.0：AI 画面类别（slide/board/demo/ide/web… 或 desktop_switch/chat/unrelated 等噪声类）
+        cropped:
+          type: boolean
+          description: v0.5.0：该帧已按主内容区裁切（原图备份为 vp_NN_orig.png）
+
+    DeckCreateRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [visual-recover, transcript-keypoints, fusion]
+          default: fusion
+        options:
+          type: object
+          properties:
+            maxSlides:
+              type: integer
+              default: 24
+              description: 页数帽（含封面/目录/结尾）
+            includeBoard:
+              type: boolean
+              default: true
+            consentCloud:
+              type: boolean
+              default: false
+              description: 云大纲（qwen-plus）同意门；false 仅 mock
+
+    DeckNote:
+      type: object
+      required: [sentenceId, text, atMs]
+      properties:
+        sentenceId:
+          type: string
+        text:
+          type: string
+        atMs:
+          type: integer
+
+    DeckSlide:
+      type: object
+      required: [slideId, layout, title]
+      properties:
+        slideId:
+          type: string
+          example: ds_01
+        layout:
+          type: string
+          enum: [cover, toc, section, keypoints, board, visual, end]
+        title:
+          type: string
+        bullets:
+          type: array
+          items:
+            type: string
+        frameUrl:
+          type: string
+          nullable: true
+          description: visual/board 页的关键帧图
+        ocrText:
+          type: string
+          description: board/visual 页 OCR 文本（可编辑部分）
+        ocrConfidence:
+          type: number
+          nullable: true
+        notes:
+          type: array
+          description: speaker notes 源：对应转写原句＋时间戳
+          items:
+            $ref: '#/components/schemas/DeckNote'
+        knowledgePoint:
+          type: string
+          description: 可选：本页知识点短标题（study_notes 产出；缺省时前端按 title 旧版式展示）
+        explanation:
+          type: string
+          description: |
+            v0.5.0：本页 AI 深度讲解，四段式（① 概念 ② 原理 ③ 用法 ④ 易错），
+            通常 250–380 字（上限 460）；封面/目录/结尾页通常不带
+        timeLabel:
+          type: string
+          description: 可选：画面页时间范围 mm:ss–mm:ss
+          example: 00:00–02:12
+        chips:
+          type: array
+          description: 封面结构化标签（知识点数/教学画面数/时长/模式）
+          items:
+            type: string
+        topicLine:
+          type: string
+          description: 封面知识脉络行
+        subtitle:
+          type: string
+          description: 封面副标题（可选）
+        footNote:
+          type: string
+          description: 封面依据脚注（provider/课时）
+        tocTotal:
+          type: integer
+          description: 目录知识点总数
+        endItems:
+          type: array
+          description: 结尾页知识清单卡（最多 6 条）
+          items:
+            type: object
+            required: [title]
+            properties:
+              title:
+                type: string
+              hint:
+                type: string
+        deepDive:
+          type: string
+          description: v0.5.0：知识扩展（概念外延/类比/进阶用法，120–220 字）
+        pitfalls:
+          type: array
+          description: v0.5.0：易错提醒（1–2 条，每条 ≤60 字）
+          items:
+            type: string
+        pageNo:
+          type: integer
+          nullable: true
+          description: 对应课时页序号（用于按页跳转）
+        cropped:
+          type: boolean
+          description: 本页画面帧已按教学主内容区裁切
+
+    DeckOutline:
+      type: object
+      required: [title, slides]
+      properties:
+        title:
+          type: string
+        slides:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeckSlide'
+
+    Deck:
+      type: object
+      required: [deckId, lessonId, mode, status, provider, createdAt]
+      properties:
+        deckId:
+          type: string
+          example: dek_8f21
+        lessonId:
+          type: string
+        mode:
+          type: string
+          enum: [visual-recover, transcript-keypoints, fusion]
+        status:
+          type: string
+          enum: [queued, building, done, failed]
+        provider:
+          type: string
+          enum: [mock, dashscope]
+          description: 大纲/OCR 实际生效 provider；consentCloud=false 时必为 mock
+        outline:
+          $ref: '#/components/schemas/DeckOutline'
+        pptxUrl:
+          type: string
+          example: /api/v1/decks/dek_8f21/pptx
+        slideCount:
+          type: integer
+        badges:
+          type: array
+          description: 诚实徽章：mock-outline / mock-ocr / raster-not-editable / degraded-no-visual / low-confidence
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          $ref: '#/components/schemas/Error'
+
+    DeckList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deck'
+
+    VideoPolicy:
+      type: object
+      required: [retention]
+      properties:
+        retention:
+          type: string
+          enum: [ephemeral, keep]
+        serverDeletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: ephemeral 且任务结束后原视频服务端删除时刻；keep 为 null
+
+    # ---------- AI 无处不在 v1（2026-12-22） ----------
+
+    BriefPoint:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          example: 洛必达法则用于处理 0/0 型与 ∞/∞ 型未定式
+        sentenceId:
+          type: string
+          nullable: true
+          example: s_3
+        pageNo:
+          type: integer
+          nullable: true
+          description: 支撑要点的画面页号（证据校验后重绑）
+        quote:
+          type: string
+          nullable: true
+          description: 逐字摘录的支撑原文片段（≤80 字，系统据此校验/纠正引用）
+
+    BriefNextAction:
+      type: object
+      required: [text, label, action]
+      properties:
+        text:
+          type: string
+        label:
+          type: string
+        action:
+          type: string
+          enum: [quiz, plan, chat]
+
+    LessonBrief:
+      type: object
+      required: [lessonId, provider, generatedAt, headline, points, keywords, nextAction]
+      properties:
+        lessonId:
+          type: string
+        provider:
+          type: string
+          enum: [mock, dashscope, rule-fallback]
+          description: 实际生效 provider（rule-fallback = 真模型未通过事实/证据校验，使用材料原句兜底）
+        generatedAt:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: 本课时重点讲解「洛必达」，还涉及「极限」等共 5 个知识点
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/BriefPoint'
+        keywords:
+          type: array
+          items:
+            type: string
+        autoQuizId:
+          type: string
+          nullable: true
+        autoQuiz:
+          $ref: '#/components/schemas/Quiz'
+        planId:
+          type: string
+          nullable: true
+        nextAction:
+          $ref: '#/components/schemas/BriefNextAction'
+
+    StudyNote:
+      type: object
+      required: [pageNo, knowledgePoint, explanation, keyPoints, deepDive, pitfalls]
+      properties:
+        pageNo:
+          type: integer
+        knowledgePoint:
+          type: string
+          description: 知识点短标题（≤24 字）
+          example: VuGen 录制 Web 协议
+        explanation:
+          type: string
+          description: |
+            v0.5.0：AI 深度讲解（四段式 ① 概念 ② 原理 ③ 用法 ④ 易错，通常 250–380 字，上限 460），
+            说明这页画面/课件对应什么知识点
+        keyPoints:
+          type: array
+          minItems: 4
+          maxItems: 5
+          items:
+            type: string
+          description: 4–5 条讲解要点（每条 ≤46 字）
+        deepDive:
+          type: string
+          description: v0.5.0：知识扩展（概念外延/类比/进阶用法，30–260 字）
+        pitfalls:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: string
+          description: v0.5.0：易错提醒（1–2 条，每条 ≤60 字）
+        source:
+          type: string
+          enum: [ocr, sentence, mixed, none]
+          description: 笔记素材依据：画面 OCR / 转写原句 / 无文字
+
+    StudyNotes:
+      type: object
+      required: [lessonId, provider, generatedAt, items]
+      properties:
+        lessonId:
+          type: string
+        provider:
+          type: string
+          enum: [mock, dashscope, rule-fallback]
+          description: 实际生效 provider（rule-fallback = 真模型失败回退规则模板）
+        generatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudyNote'
+
+    LessonChatRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          example: 洛必达法则使用前要确认哪些条件？
+        history:
+          type: array
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+
+    CitationDetail:
+      type: object
+      required: [sentenceId, text, startMs]
+      properties:
+        sentenceId:
+          type: string
+        text:
+          type: string
+        startMs:
+          type: integer
+
+    LessonChatResponse:
+      type: object
+      required: [lessonId, answer, citations, citationDetails, followups, provider]
+      properties:
+        lessonId:
+          type: string
+        answer:
+          type: string
+        citations:
+          type: array
+          items:
+            type: string
+        citationDetails:
+          type: array
+          items:
+            $ref: '#/components/schemas/CitationDetail'
+        followups:
+          type: array
+          items:
+            type: string
+        provider:
+          type: string
+          enum: [mock, dashscope, rule-fallback]
+
+    QuizHintRequest:
+      type: object
+      required: [questionId, level]
+      properties:
+        questionId:
+          type: string
+        level:
+          type: integer
+          minimum: 1
+          maximum: 3
+
+    QuizHint:
+      type: object
+      required: [quizId, questionId, level, revealAnswer, text, provider]
+      properties:
+        quizId:
+          type: string
+        questionId:
+          type: string
+        level:
+          type: integer
+        revealAnswer:
+          type: boolean
+        text:
+          type: string
+        provider:
+          type: string
+          enum: [mock, dashscope]
+
+    ResourceRecommendRequest:
+      type: object
+      required: [keywords]
+      properties:
+        keywords:
+          type: array
+          items:
+            type: string
+          example: [白盒测试, 逻辑覆盖]
+        major:
+          type: string
+        grade:
+          type: string
+        limit:
+          type: integer
+          default: 8
+          minimum: 1
+          maximum: 20
+
+    RecommendedResource:
+      allOf:
+        - $ref: '#/components/schemas/Resource'
+        - type: object
+          required: [reason]
+          properties:
+            reason:
+              type: string
+              example: 命中关键词「白盒测试」：公开百科词条，先建立覆盖准则的整体框架
+
+    ResourceRecommendation:
+      type: object
+      required: [items, keywords, matchedBy, poolSize, provider]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedResource'
+        keywords:
+          type: array
+          items:
+            type: string
+        matchedBy:
+          type: string
+          enum: [pool-keyword]
+        poolSize:
+          type: integer
+        provider:
+          type: string
+          enum: [mock, dashscope]
+
+    HomeSuggestion:
+      type: object
+      required: [text, label, action]
+      properties:
+        text:
+          type: string
+        label:
+          type: string
+        action:
+          type: string
+          enum: [upload, lesson, plan, quiz, resources]
+        lessonId:
+          type: string
+          nullable: true
+
+    HomeBrief:
+      type: object
+      required: [generatedAt, provider, headline, points, suggestion]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        provider:
+          type: string
+          enum: [mock, dashscope]
+        headline:
+          type: string
+        points:
+          type: array
+          items:
+            type: string
+        suggestion:
+          $ref: '#/components/schemas/HomeSuggestion'
+
+    # ---------- 测评中心 v1（v0.6.0-draft） ----------
+    AssessmentStats:
+      type: object
+      required: [bankTotal, objectiveTotal, referenceTotal, pendingTotal, verifiedTotal,
+                 wrongTotal, wrongReview, wrongMastered, attempts, answeredQuestions,
+                 correctQuestions, accuracy]
+      properties:
+        bankTotal: {type: integer}
+        objectiveTotal: {type: integer}
+        referenceTotal: {type: integer}
+        pendingTotal: {type: integer}
+        verifiedTotal: {type: integer}
+        wrongTotal: {type: integer}
+        wrongReview: {type: integer}
+        wrongMastered: {type: integer}
+        attempts: {type: integer}
+        answeredQuestions: {type: integer}
+        correctQuestions: {type: integer}
+        accuracy: {type: number, nullable: true}
+
+    WrongStarCount:
+      type: object
+      required: [stars, count]
+      properties:
+        stars: {type: integer}
+        count: {type: integer}
+
+    WrongStats:
+      type: object
+      required: [total, review, mastered, byStars]
+      properties:
+        total: {type: integer}
+        review: {type: integer}
+        mastered: {type: integer}
+        byStars:
+          type: array
+          items:
+            $ref: '#/components/schemas/WrongStarCount'
+
+    AssessmentFacets:
+      type: object
+      required: [domains, categories, subcategories, types, difficulties, sources]
+      properties:
+        domains:
+          type: array
+          items:
+            type: object
+            required: [key, label, count]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              count: {type: integer}
+        categories:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: {type: string}
+              count: {type: integer}
+        subcategories:
+          type: array
+          items:
+            type: object
+            required: [category, name, count]
+            properties:
+              category: {type: string}
+              name: {type: string}
+              count: {type: integer}
+        types:
+          type: array
+          items:
+            type: object
+            required: [type, label, count]
+            properties:
+              type: {type: string}
+              label: {type: string}
+              count: {type: integer}
+        difficulties:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name: {type: string}
+              count: {type: integer}
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source, count]
+            properties:
+              source: {type: string}
+              count: {type: integer}
+
+    AssessmentHistoryItem:
+      type: object
+      required: [quizId, score, total, accuracy, kind, provider, createdAt]
+      properties:
+        quizId: {type: string}
+        score: {type: integer}
+        total: {type: integer}
+        accuracy: {type: number, nullable: true}
+        kind: {type: string}
+        provider: {type: string}
+        createdAt: {type: string, format: date-time}
+
+    AssessmentOverview:
+      type: object
+      required: [stats, wrong, facets, history, provider, generatedAt]
+      properties:
+        stats:
+          $ref: '#/components/schemas/AssessmentStats'
+        wrong:
+          $ref: '#/components/schemas/WrongStats'
+        facets:
+          $ref: '#/components/schemas/AssessmentFacets'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssessmentHistoryItem'
+        provider: {type: string}
+        generatedAt: {type: string, format: date-time}
+
+    AssessmentPracticeRequest:
+      type: object
+      properties:
+        mode: {type: string, enum: [bank, wrong], default: bank}
+        count: {type: integer, default: 5, minimum: 1, maximum: 20}
+        domain: {type: string, nullable: true}
+        category: {type: string, nullable: true}
+        subcategory: {type: string, nullable: true}
+        difficulty: {type: string, nullable: true}
+        qtype: {type: string, nullable: true}
+        questionIds:
+          type: array
+          items: {type: string}
+        wrongIds:
+          type: array
+          items: {type: string}
+        seed: {type: integer, nullable: true}
+
+    AssessmentQuizQuestion:
+      type: object
+      required: [id, stem, options, type, typeLabel, domain, category, subcategory,
+                 difficulty, tags, source, sourceNo, verified, wrongId]
+      properties:
+        id: {type: string}
+        stem: {type: string}
+        options:
+          type: array
+          items: {type: string}
+        type: {type: string}
+        typeLabel: {type: string}
+        domain: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        difficulty: {type: string}
+        tags:
+          type: array
+          items: {type: string}
+        source: {type: string}
+        sourceNo: {type: integer, nullable: true}
+        verified: {type: boolean}
+        wrongId: {type: string, nullable: true}
+
+    AssessmentPractice:
+      type: object
+      required: [quizId, lessonId, kind, mode, provider, createdAt, total, questions]
+      properties:
+        quizId: {type: string}
+        lessonId: {type: string}
+        kind: {type: string}
+        mode: {type: string, enum: [bank, wrong]}
+        provider: {type: string}
+        createdAt: {type: string, format: date-time}
+        total: {type: integer}
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssessmentQuizQuestion'
+
+    RelatedResource:
+      type: object
+      required: [id, title, kind, url, source, summary, domain, category, subcategory,
+                 difficulty, tags, reason]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        kind: {type: string}
+        url: {type: string}
+        source: {type: string}
+        summary: {type: string}
+        domain: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        difficulty: {type: string}
+        tags:
+          type: array
+          items: {type: string}
+        reason: {type: string}
+
+    WrongQuestion:
+      type: object
+      required: [id, questionId, type, typeLabel, stem, options, answerIndex, answerKey,
+                 answerLabel, answerText, myChoice, myAnswerLabel, analysis, domain, category,
+                 subcategory, difficulty, tags, stars, status, wrongCount, origin, sourceName,
+                 sourceNo, verified, sourceRef, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        questionId: {type: string, nullable: true}
+        type: {type: string}
+        typeLabel: {type: string}
+        stem: {type: string}
+        options:
+          type: array
+          items: {type: string}
+        answerIndex: {type: integer, nullable: true}
+        answerKey: {type: string, nullable: true}
+        answerLabel: {type: string, nullable: true}
+        answerText: {type: string, nullable: true}
+        myChoice: {type: integer, nullable: true}
+        myAnswerLabel: {type: string, nullable: true}
+        analysis: {type: string}
+        domain: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        difficulty: {type: string}
+        tags:
+          type: array
+          items: {type: string}
+        stars: {type: integer, minimum: 0, maximum: 5}
+        status: {type: string, enum: [review, mastered]}
+        wrongCount: {type: integer}
+        origin: {type: string, enum: [quiz, manual, search]}
+        sourceName: {type: string}
+        sourceNo: {type: integer, nullable: true}
+        verified: {type: boolean}
+        sourceRef: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+
+    WrongQuestionDetail:
+      allOf:
+        - $ref: '#/components/schemas/WrongQuestion'
+        - type: object
+          required: [relatedResources]
+          properties:
+            relatedResources:
+              type: array
+              items:
+                $ref: '#/components/schemas/RelatedResource'
+
+    WrongQuestionList:
+      type: object
+      required: [items, total, stats]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WrongQuestion'
+        total: {type: integer}
+        stats:
+          $ref: '#/components/schemas/WrongStats'
+
+    WrongQuestionCreateRequest:
+      type: object
+      properties:
+        questionId: {type: string, nullable: true}
+        stem: {type: string, nullable: true}
+        type: {type: string, nullable: true}
+        options:
+          type: array
+          items: {type: string}
+          nullable: true
+        answerIndex: {type: integer, nullable: true}
+        answerText: {type: string, nullable: true}
+        myChoice: {type: integer, nullable: true}
+        myAnswerText: {type: string, nullable: true}
+        analysis: {type: string, nullable: true}
+        category: {type: string, nullable: true}
+        subcategory: {type: string, nullable: true}
+        difficulty: {type: string, nullable: true}
+        tags: {nullable: true}
+        stars: {type: integer, nullable: true}
+
+    WrongQuestionPatchRequest:
+      type: object
+      properties:
+        stars: {type: integer, nullable: true, minimum: 0, maximum: 5}
+        status: {type: string, nullable: true, enum: [review, mastered]}
+
+    WrongQuestionResourceLink:
+      type: object
+      required: [wrongId, keywords, matchedBy, poolSize, items]
+      properties:
+        wrongId: {type: string}
+        keywords:
+          type: array
+          items: {type: string}
+        matchedBy: {type: string}
+        poolSize: {type: integer}
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedResource'
+
+    QuestionResourceLink:
+      type: object
+      required: [questionId, keywords, matchedBy, poolSize, items]
+      properties:
+        questionId: {type: string}
+        keywords:
+          type: array
+          items: {type: string}
+        matchedBy: {type: string}
+        poolSize: {type: integer}
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedResource'
+
+    AssessmentSearchRequest:
+      type: object
+      properties:
+        query: {type: string, default: ''}
+        questionId: {type: string, nullable: true}
+
+    AssessmentSearchCandidate:
+      type: object
+      required: [id, stem, type, typeLabel, category, subcategory, source, sourceNo,
+                 verified, confidence]
+      properties:
+        id: {type: string}
+        stem: {type: string}
+        type: {type: string}
+        typeLabel: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        source: {type: string}
+        sourceNo: {type: integer, nullable: true}
+        verified: {type: boolean}
+        confidence: {type: number}
+
+    AssessmentQuestion:
+      type: object
+      required: [id, source, sourceNo, type, typeLabel, stem, options, answerIndex,
+                 answerKey, answerLabel, answerText, analysis, domain, category,
+                 subcategory, difficulty, tags, verified, verifiedBy]
+      properties:
+        id: {type: string}
+        source: {type: string}
+        sourceNo: {type: integer, nullable: true}
+        type: {type: string}
+        typeLabel: {type: string}
+        stem: {type: string}
+        options:
+          type: array
+          items: {type: string}
+        answerIndex: {type: integer, nullable: true}
+        answerKey: {type: string, nullable: true}
+        answerLabel: {type: string, nullable: true}
+        answerText: {type: string, nullable: true}
+        analysis: {type: string}
+        domain: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        difficulty: {type: string}
+        tags:
+          type: array
+          items: {type: string}
+        verified: {type: boolean}
+        verifiedBy: {type: string}
+
+    AssessmentSearchResponse:
+      type: object
+      required: [query, status, matched, confidence, message, question, standardAnswer,
+                 referenceAnswer, answerLabel, analysis, explanation, explanationLabel,
+                 explanationProvider, keyPoints, candidates, relatedResources,
+                 relatedKeywords, provider]
+      properties:
+        query: {type: string}
+        status:
+          type: string
+          enum: [verified, reference, unverified, ambiguous, not_found]
+        matched: {type: boolean}
+        confidence: {type: number}
+        message: {type: string}
+        question:
+          type: object
+          nullable: true
+          description: 命中时为 AssessmentQuestion 结构；未命中/多候选为 null
+        standardAnswer: {type: string, nullable: true}
+        referenceAnswer: {type: string, nullable: true}
+        answerLabel: {type: string, nullable: true}
+        analysis: {type: string}
+        explanation: {type: string}
+        explanationLabel: {type: string}
+        explanationProvider: {type: string}
+        keyPoints:
+          type: array
+          items: {type: string}
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssessmentSearchCandidate'
+        relatedResources:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedResource'
+        relatedKeywords:
+          type: array
+          items: {type: string}
+        provider: {type: string}
+
+    AssessmentOcrResponse:
+      type: object
+      required: [available, provider, text, confidence, message]
+      properties:
+        available: {type: boolean}
+        provider: {type: string}
+        text: {type: string}
+        confidence: {type: number}
+        message: {type: string}
+
+    # ---------- v0.7.0-draft：账号 / 推荐 / 班级 ----------
+    AuthUser:
+      type: object
+      required: [userId, username, displayName, role, createdAt]
+      properties:
+        userId: {type: string}
+        username: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [student, teacher]}
+        createdAt: {type: string}
+        lastLoginAt: {type: string, nullable: true}
+
+    AuthProfile:
+      type: object
+      required: [userId, displayName, role, roleLabel, school, major, grade, subject, teachGrade,
+                 teachingFocus, learningGoal, bio, avatarColor, onboardingDone, checkins, streakDays, updatedAt]
+      properties:
+        userId: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [student, teacher]}
+        roleLabel: {type: string}
+        school: {type: string}
+        major: {type: string}
+        grade: {type: string}
+        subject: {type: string}
+        teachGrade: {type: string}
+        teachingFocus: {type: string}
+        learningGoal: {type: string}
+        bio: {type: string}
+        avatarColor: {type: string}
+        onboardingDone: {type: boolean}
+        checkins: {type: integer}
+        streakDays: {type: integer}
+        lastCheckinDate: {type: string, nullable: true}
+        updatedAt: {type: string}
+
+    AuthMe:
+      type: object
+      required: [user, profile]
+      properties:
+        user: {$ref: '#/components/schemas/AuthUser'}
+        profile: {$ref: '#/components/schemas/AuthProfile'}
+
+    AuthSession:
+      type: object
+      required: [token, user, profile]
+      properties:
+        token: {type: string}
+        user: {$ref: '#/components/schemas/AuthUser'}
+        profile: {$ref: '#/components/schemas/AuthProfile'}
+
+    AuthOptions:
+      type: object
+      required: [roles, grades, subjects, majors, avatarColors]
+      properties:
+        roles:
+          type: array
+          items:
+            type: object
+            required: [key, label]
+            properties:
+              key: {type: string}
+              label: {type: string}
+        grades: {type: array, items: {type: string}}
+        subjects: {type: array, items: {type: string}}
+        majors: {type: array, items: {type: string}}
+        avatarColors: {type: array, items: {type: string}}
+
+    RecommendationItem:
+      type: object
+      required: [id, title, kind, url, source, summary, domain, domainLabel, category, subcategory,
+                 difficulty, tags, grade, major, subject, course, teachStage, audienceRole,
+                 score, reason, matchTags, provider]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        kind: {type: string}
+        url: {type: string}
+        fileUrl: {type: string}
+        source: {type: string}
+        note: {type: string}
+        summary: {type: string}
+        domain: {type: string}
+        domainLabel: {type: string}
+        category: {type: string}
+        subcategory: {type: string}
+        difficulty: {type: string}
+        tags: {type: array, items: {type: string}}
+        grade: {type: string}
+        major: {type: string}
+        subject: {type: string}
+        course: {type: string}
+        teachStage: {type: string}
+        audienceRole: {type: string}
+        origin: {type: string}
+        status: {type: string}
+        contributor: {type: string}
+        score: {type: number}
+        reason: {type: string}
+        matchTags: {type: array, items: {type: string}}
+        provider: {type: string, enum: [dashscope, rule]}
+
+    RecommendationSection:
+      type: object
+      required: [key, title, icon, items]
+      properties:
+        key: {type: string}
+        title: {type: string}
+        icon: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/RecommendationItem'}}
+
+    RecommendationResponse:
+      type: object
+      required: [userId, role, roleLabel, scene, provider, providerLabel, generatedAt, limit,
+                 totalCandidates, profileSummary, behavior, items, sections]
+      properties:
+        userId: {type: string}
+        role: {type: string, enum: [student, teacher]}
+        roleLabel: {type: string}
+        scene: {type: string}
+        provider: {type: string, enum: [dashscope, rule]}
+        providerLabel: {type: string}
+        generatedAt: {type: string}
+        limit: {type: integer}
+        totalCandidates: {type: integer}
+        profileSummary: {type: object}
+        behavior: {type: object}
+        items: {type: array, items: {$ref: '#/components/schemas/RecommendationItem'}}
+        sections: {type: array, items: {$ref: '#/components/schemas/RecommendationSection'}}
+        cached: {type: boolean}
+        note: {type: string}
+
+    RecommendationExplain:
+      type: object
+      required: [resourceId, provider, providerLabel, score, reason, matchTags, profileSummary, behavior, generatedAt]
+      properties:
+        resourceId: {type: string}
+        provider: {type: string, enum: [dashscope, rule]}
+        providerLabel: {type: string}
+        score: {type: number}
+        reason: {type: string}
+        matchTags: {type: array, items: {type: string}}
+        profileSummary: {type: object}
+        behavior: {type: object}
+        generatedAt: {type: string}
+
+    ClassView:
+      type: object
+      required: [classId, name, subject, grade, term, description, ownerId, ownerName, inviteCode,
+                 createdAt, myRole, canManage, memberCount, resourceCount, announcementCount, taskCount]
+      properties:
+        classId: {type: string}
+        name: {type: string}
+        subject: {type: string}
+        grade: {type: string}
+        term: {type: string}
+        description: {type: string}
+        ownerId: {type: string}
+        ownerName: {type: string}
+        inviteCode: {type: string}
+        createdAt: {type: string}
+        myRole: {type: string, enum: [owner, teacher, student, none]}
+        canManage: {type: boolean}
+        memberCount: {type: integer}
+        resourceCount: {type: integer}
+        announcementCount: {type: integer}
+        taskCount: {type: integer}
+
+    ClassList:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ClassView'}}
+        total: {type: integer}
+
+    ClassMember:
+      type: object
+      required: [userId, displayName, role, roleLabel, memberRole, isOwner, grade, major, subject, teachGrade, avatarColor, joinedAt]
+      properties:
+        userId: {type: string}
+        displayName: {type: string}
+        role: {type: string}
+        roleLabel: {type: string}
+        memberRole: {type: string, enum: [owner, teacher, student]}
+        isOwner: {type: boolean}
+        grade: {type: string}
+        major: {type: string}
+        subject: {type: string}
+        teachGrade: {type: string}
+        avatarColor: {type: string}
+        joinedAt: {type: string}
+
+    ClassMemberList:
+      type: object
+      required: [classId, items, total]
+      properties:
+        classId: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/ClassMember'}}
+        total: {type: integer}
+
+    ClassResource:
+      type: object
+      required: [id, classId, uploaderId, uploaderName, title, url, kind, note, createdAt]
+      properties:
+        id: {type: string}
+        classId: {type: string}
+        resourceId: {type: string, nullable: true}
+        uploaderId: {type: string}
+        uploaderName: {type: string}
+        title: {type: string}
+        url: {type: string}
+        kind: {type: string}
+        note: {type: string}
+        createdAt: {type: string}
+
+    ClassResourceList:
+      type: object
+      required: [classId, items, total]
+      properties:
+        classId: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/ClassResource'}}
+        total: {type: integer}
+
+    ClassAnnouncement:
+      type: object
+      required: [id, classId, authorId, authorName, authorRole, content, createdAt]
+      properties:
+        id: {type: string}
+        classId: {type: string}
+        authorId: {type: string}
+        authorName: {type: string}
+        authorRole: {type: string}
+        content: {type: string}
+        createdAt: {type: string}
+
+    ClassAnnouncementList:
+      type: object
+      required: [classId, items, total]
+      properties:
+        classId: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/ClassAnnouncement'}}
+        total: {type: integer}
+
+    ClassTask:
+      type: object
+      required: [id, classId, title, description, createdBy, createdByName, createdAt, myStatus]
+      properties:
+        id: {type: string}
+        classId: {type: string}
+        title: {type: string}
+        description: {type: string}
+        resourceId: {type: string, nullable: true}
+        dueAt: {type: string, nullable: true}
+        createdBy: {type: string}
+        createdByName: {type: string}
+        createdAt: {type: string}
+        myStatus: {type: string, enum: [todo, done]}
+        completedAt: {type: string, nullable: true}
+        completion: {type: object, nullable: true}
+
+    ClassTaskList:
+      type: object
+      required: [classId, items, total]
+      properties:
+        classId: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/ClassTask'}}
+        total: {type: integer}
+
+    ClassTaskSubmissions:
+      type: object
+      required: [taskId, title, items, done, total, rate]
+      properties:
+        taskId: {type: string}
+        title: {type: string}
+        items:
+          type: array
+          items:
+            type: object
+            required: [userId, displayName, memberRole, status]
+            properties:
+              userId: {type: string}
+              displayName: {type: string}
+              memberRole: {type: string}
+              status: {type: string, enum: [todo, done]}
+              completedAt: {type: string, nullable: true}
+        done: {type: integer}
+        total: {type: integer}
+        rate: {type: number}
+
+    ClassOverview:
+      type: object
+      required: [class, myRole, canManage, memberCount, resourceCount, announcementCount, taskCount,
+                 pendingTasks, tasks, recentAnnouncements, recentResources, taskStats]
+      properties:
+        class: {$ref: '#/components/schemas/ClassView'}
+        myRole: {type: string}
+        canManage: {type: boolean}
+        memberCount: {type: integer}
+        resourceCount: {type: integer}
+        announcementCount: {type: integer}
+        taskCount: {type: integer}
+        pendingTasks: {type: array, items: {$ref: '#/components/schemas/ClassTask'}}
+        tasks: {type: array, items: {$ref: '#/components/schemas/ClassTask'}}
+        recentAnnouncements: {type: array, items: {$ref: '#/components/schemas/ClassAnnouncement'}}
+        recentResources: {type: array, items: {$ref: '#/components/schemas/ClassResource'}}
+        taskStats: {type: object}

@@ -1,0 +1,17 @@
+# ClassLens 后端＋契约测试依赖（版本取自本地 .venv 实测 freeze，2026-12-15）
+# CI（ci/ci-linux.sh）与本地重建共用：python -m pip install -r server/requirements.txt
+fastapi==0.168.1
+uvicorn==0.57.0
+pydantic==2.14.4
+python-multipart==0.0.34
+# numpy 2.5.x 的 Requires-Python 是 >=3.12（CI 三跑实测 pip 拒装于 3.11），分界须按 3.12
+numpy==2.5.5; python_version >= "3.12"
+numpy==2.2.6; python_version < "3.12"
+httpx==0.29.0
+pytest==9.2.0
+PyYAML==6.0.5
+pypdf==7.4.0
+python-pptx==1.0.2
+# v0.4.0-draft 视频链：imageio-ffmpeg 自带 ffmpeg 可执行（免系统安装）；Pillow 用于 dhash 去重/帧分类/板书二值化
+imageio-ffmpeg==0.8.2
+Pillow==13.0.0

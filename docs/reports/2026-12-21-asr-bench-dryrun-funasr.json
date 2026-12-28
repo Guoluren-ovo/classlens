@@ -1,0 +1,122 @@
+{
+  "generated": "2026-12-21T08:39:05+0800",
+  "protocol": "docs/asr-onboarding.md §3",
+  "audios": [
+    {
+      "name": "tts_speech.wav",
+      "path": "tools\\fixtures\\tts_speech.wav",
+      "duration_s": 28.05,
+      "gold": "tools\\fixtures\\tts_speech.gold.txt",
+      "gold_chars": 96,
+      "license": "TTS 合成音（演练样本）"
+    }
+  ],
+  "hotwords": [
+    "洛必达",
+    "去心邻域"
+  ],
+  "cer_max": null,
+  "time_budget_rtf": 0.06666666666666667,
+  "price": {
+    "paraformer-v2": 8e-05,
+    "paraformer-realtime-v2": 0.00024
+  },
+  "rows": [
+    {
+      "provider": "funasr",
+      "hotword_variant": "off",
+      "status": "ok",
+      "error": "",
+      "elapsed_s": 26.27,
+      "hyp_text": "我们看洛必达法则，先看看它是不是零比零型无穷，比无穷型也是一样的道理。还有一点，分子分母必须再去新邻域内可导。下面看一个例子，求x趋于零时，sin x比x的极限零比零型分子分母分别求导，cox比一，所以极限是一。",
+      "sentences": [
+        {
+          "text": "我们看洛必达法则，先看看它是不是零比零型无穷，比无穷型也是一样的道理。",
+          "start_ms": 150,
+          "end_ms": 9850,
+          "conf": 0.9
+        },
+        {
+          "text": "还有一点，分子分母必须再去新邻域内可导。",
+          "start_ms": 9850,
+          "end_ms": 15710,
+          "conf": 0.9
+        },
+        {
+          "text": "下面看一个例子，求x趋于零时，sin x比x的极限零比零型分子分母分别求导，cox比一，所以极限是一。",
+          "start_ms": 15710,
+          "end_ms": 0,
+          "conf": 0.9
+        }
+      ],
+      "note": "",
+      "meta": {
+        "load_s": 24.45,
+        "infer_s": 1.14
+      },
+      "audio": "tts_speech.wav",
+      "duration_s": 28.05,
+      "rtf": 0.9365,
+      "integrity": {
+        "sentences": 3,
+        "monotonic": true,
+        "coverage": 0.56,
+        "bad_span": 1
+      },
+      "cer": 0.0417,
+      "gold_chars": 96,
+      "distance": 4,
+      "cost": null,
+      "time_pass": false,
+      "cer_pass": false
+    },
+    {
+      "provider": "funasr",
+      "hotword_variant": "on",
+      "status": "ok",
+      "error": "",
+      "elapsed_s": 26.25,
+      "hyp_text": "我们看洛必达法则，先看看它是不是零比零型无穷，比无穷型也是一样的道理。还有一点分子分母必须再去心邻域内可导。下面看一个例子，求x趋于零时，sin x比x的极限零比零型分子分母分别求导，cox比一，所以极限是一。",
+      "sentences": [
+        {
+          "text": "我们看洛必达法则，先看看它是不是零比零型无穷，比无穷型也是一样的道理。",
+          "start_ms": 150,
+          "end_ms": 9850,
+          "conf": 0.9
+        },
+        {
+          "text": "还有一点分子分母必须再去心邻域内可导。",
+          "start_ms": 9850,
+          "end_ms": 15570,
+          "conf": 0.9
+        },
+        {
+          "text": "下面看一个例子，求x趋于零时，sin x比x的极限零比零型分子分母分别求导，cox比一，所以极限是一。",
+          "start_ms": 15570,
+          "end_ms": 0,
+          "conf": 0.9
+        }
+      ],
+      "note": "",
+      "meta": {
+        "load_s": 24.19,
+        "infer_s": 1.31
+      },
+      "audio": "tts_speech.wav",
+      "duration_s": 28.05,
+      "rtf": 0.9358,
+      "integrity": {
+        "sentences": 3,
+        "monotonic": true,
+        "coverage": 0.555,
+        "bad_span": 1
+      },
+      "cer": 0.0312,
+      "gold_chars": 96,
+      "distance": 3,
+      "cost": null,
+      "time_pass": false,
+      "cer_pass": false
+    }
+  ]
+}

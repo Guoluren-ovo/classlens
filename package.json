@@ -1,0 +1,11 @@
+{
+  "name": "classlens",
+  "private": true,
+  "description": "课镜 ClassLens MVP：e2e 测试依赖（前端零构建，此 package.json 仅服务 Playwright）",
+  "scripts": {
+    "e2e": "playwright test --config tests/e2e/playwright.config.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

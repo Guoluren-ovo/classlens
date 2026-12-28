@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>课镜 ClassLens · 测评中心</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>/* 主题早应用：暗色记忆用户避免闪白（默认亮） */(function(){try{if(localStorage.getItem('classlens.theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+</head>
+<body class="assessment-page">
+  <div id="topbar-slot"></div>
+
+  <main class="container asm-container">
+    <div id="banner-slot"></div>
+
+    <nav class="crumb" aria-label="面包屑">
+      <a href="index.html">首页</a> / <span>测评中心</span>
+    </nav>
+
+    <!-- 测评中心 Hero -->
+    <section class="asm-hero" aria-labelledby="asm-page-title">
+      <div class="asm-hero-copy">
+        <div class="asm-eyebrow">AI ASSESSMENT · 测评中心 v1</div>
+        <h1 id="asm-page-title">测评中心</h1>
+        <p class="asm-hero-desc">AI 智能组卷、0~5 星错题本、题库标准答案优先的 AI 搜题——答错自动收录，错题可一键联动资源库查资料，形成「测 → 析 → 练 → 查」闭环。</p>
+        <div class="asm-hero-chips" id="asm-hero-chips" aria-label="题库口径速览">
+          <span class="asm-hero-chip">软件工程 148 题</span>
+          <span class="asm-hero-chip">软件测试 124 题</span>
+          <span class="asm-hero-chip">标准答案 160 题</span>
+          <span class="asm-hero-chip">待校验 84 题 · 仅搜题参考</span>
+        </div>
+      </div>
+      <div class="asm-hero-side">
+        <div class="asm-hero-stats" aria-label="测评概览">
+          <div class="asm-stat"><b id="asm-stat-bank">—</b><span>题库总量</span></div>
+          <div class="asm-stat"><b id="asm-stat-verified">—</b><span>已校验题目</span></div>
+          <div class="asm-stat"><b id="asm-stat-accuracy">—</b><span>累计正确率</span></div>
+          <div class="asm-stat"><b id="asm-stat-wrong">—</b><span>错题总数</span></div>
+        </div>
+        <div class="asm-hero-actions">
+          <button type="button" id="asm-hero-start" class="btn asm-hero-primary">开始测评</button>
+          <button type="button" id="asm-hero-search" class="btn asm-hero-ghost">AI 搜题</button>
+          <button type="button" id="asm-hero-add" class="btn asm-hero-ghost">＋ 录入错题</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三 Tab：测评中心 / 错题本 / AI 搜题 -->
+    <div class="asm-tabs" role="tablist" aria-label="测评中心分区">
+      <button type="button" class="asm-tab active" id="asm-tab-center" data-asm-tab="center" role="tab" aria-selected="true" aria-controls="asm-panel-center">
+        <span class="asm-tab-ico" aria-hidden="true">🎯</span>
+        <span>测评中心</span>
+        <span class="asm-tab-count" id="asm-tab-center-count">—</span>
+      </button>
+      <button type="button" class="asm-tab" id="asm-tab-wrong" data-asm-tab="wrong" role="tab" aria-selected="false" aria-controls="asm-panel-wrong">
+        <span class="asm-tab-ico" aria-hidden="true">📕</span>
+        <span>错题本</span>
+        <span class="asm-tab-count" id="asm-tab-wrong-count">—</span>
+      </button>
+      <button type="button" class="asm-tab" id="asm-tab-search" data-asm-tab="search" role="tab" aria-selected="false" aria-controls="asm-panel-search">
+        <span class="asm-tab-ico" aria-hidden="true">🔎</span>
+        <span>AI 搜题</span>
+        <span class="asm-tab-badge" id="asm-tab-search-badge">题库优先</span>
+      </button>
+      <span class="asm-tabs-note" id="asm-tabs-note">数据加载中…</span>
+    </div>
+
+    <!-- 测评中心 -->
+    <section id="asm-panel-center" class="asm-panel" role="tabpanel" aria-labelledby="asm-tab-center">
+      <div class="asm-center-grid">
+        <div class="asm-main-col">
+          <section class="card asm-practice-card" id="asm-practice-card" aria-labelledby="asm-practice-title">
+            <div class="asm-card-head">
+              <div>
+                <div class="asm-card-eyebrow">AI PRACTICE BUILDER</div>
+                <h2 id="asm-practice-title">AI 智能组卷</h2>
+                <p class="asm-card-desc">只从「已校验客观题」（160 道单选/判断，含标准答案与原解析）中抽题；提交后服务端判分，答错自动进入错题本。</p>
+              </div>
+              <span class="badge badge-ok" id="asm-practice-badge">已校验题库</span>
+            </div>
+            <form id="asm-practice-form" novalidate>
+              <div class="asm-form-grid asm-form-grid-5">
+                <label class="asm-field">
+                  <span class="asm-field-label">二级分类</span>
+                  <select id="asm-filter-category">
+                    <option value="">全部（工程/测试）</option>
+                    <option value="软件测试">软件测试</option>
+                    <option value="软件工程">软件工程</option>
+                  </select>
+                </label>
+                <label class="asm-field">
+                  <span class="asm-field-label">三级知识点</span>
+                  <select id="asm-filter-subcategory">
+                    <option value="">全部知识点</option>
+                  </select>
+                </label>
+                <label class="asm-field">
+                  <span class="asm-field-label">难度</span>
+                  <select id="asm-filter-difficulty">
+                    <option value="">全部难度</option>
+                    <option value="入门">入门</option>
+                    <option value="进阶">进阶</option>
+                    <option value="高级">高级</option>
+                  </select>
+                </label>
+                <label class="asm-field">
+                  <span class="asm-field-label">题型</span>
+                  <select id="asm-filter-type">
+                    <option value="">单选 + 判断</option>
+                    <option value="single">单选题</option>
+                    <option value="judge">判断题</option>
+                  </select>
+                </label>
+                <label class="asm-field">
+                  <span class="asm-field-label">题量</span>
+                  <select id="asm-filter-count">
+                    <option value="3">3 题 · 快速热身</option>
+                    <option value="5" selected>5 题 · 随堂小测</option>
+                    <option value="10">10 题 · 专项训练</option>
+                    <option value="15">15 题 · 强化冲刺</option>
+                  </select>
+                </label>
+              </div>
+              <p class="asm-form-hint" id="asm-practice-hint">正在加载题库信息…</p>
+              <div class="asm-form-actions">
+                <button type="submit" id="asm-start-btn" class="btn btn-primary">🚀 开始测评</button>
+                <button type="button" id="asm-reset-filter" class="btn btn-ghost">重置筛选</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 答题容器（开始测评后显示） -->
+          <section id="asm-quiz-panel" class="card asm-quiz-card hidden" aria-live="polite"></section>
+
+          <!-- 判分结果容器 -->
+          <section id="asm-result-panel" class="asm-result-panel hidden" aria-live="polite"></section>
+
+          <section class="card asm-history-card" aria-labelledby="asm-history-title">
+            <div class="asm-card-head">
+              <div>
+                <div class="asm-card-eyebrow">PRACTICE HISTORY</div>
+                <h2 id="asm-history-title">最近测评记录</h2>
+              </div>
+              <span class="asm-count-note" id="asm-history-count">—</span>
+            </div>
+            <div id="asm-history-list" class="asm-history-list" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <aside class="asm-side-col" aria-label="知识地图与学习闭环">
+          <section class="card asm-map-card">
+            <div class="asm-card-head">
+              <div>
+                <h2>题库知识地图</h2>
+                <p class="asm-card-desc">AI 按知识点归类；点击任一级/二级分类可直接带入左侧组卷筛选。</p>
+              </div>
+              <span class="asm-ai-pill">AI</span>
+            </div>
+            <div id="asm-facet-map" class="asm-facet-map"></div>
+          </section>
+          <section class="card asm-flow-card">
+            <h2>错题学习闭环</h2>
+            <ol class="asm-flow-steps">
+              <li><b>AI 搜题</b><span>已校验题库优先给标准答案，AI 只做讲解不覆盖答案。</span></li>
+              <li><b>自动收录</b><span>答错自动进错题本并按题库去重累加错误次数。</span></li>
+              <li><b>星级管理</b><span>0~5 星重要度，星级越高越靠前，可标记已掌握。</span></li>
+              <li><b>联动资源库</b><span>按知识点推荐公共资源，还可一键带入资源库检索。</span></li>
+            </ol>
+            <div class="asm-flow-actions">
+              <button type="button" id="asm-flow-search" class="btn btn-sm btn-block btn-primary">去 AI 搜题</button>
+              <button type="button" id="asm-flow-wrong" class="btn btn-sm btn-block btn-ghost">打开错题本</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 错题本 -->
+    <section id="asm-panel-wrong" class="asm-panel hidden" role="tabpanel" aria-labelledby="asm-tab-wrong">
+      <div class="card asm-wrong-head">
+        <div class="asm-wrong-head-copy">
+          <div class="asm-card-eyebrow">WRONG BOOK · 0~5 星重要度</div>
+          <h2>错题本</h2>
+          <p>答错自动收录、也可手动录入；星级越高越重要（列表靠前）。点「查看解析」对照我的答案与标准答案，点「查资料」联动资源库推荐资料。</p>
+          <div class="asm-wrong-stats" id="asm-wrong-stats" aria-live="polite">
+            <span class="asm-wrong-stat">待复习 <b id="asm-wrong-stat-review">—</b></span>
+            <span class="asm-wrong-stat">已掌握 <b id="asm-wrong-stat-mastered">—</b></span>
+            <span class="asm-wrong-stat">错题总数 <b id="asm-wrong-stat-total">—</b></span>
+          </div>
+        </div>
+        <div class="asm-wrong-actions">
+          <button type="button" id="asm-add-wrong-btn" class="btn btn-primary">＋ 录入错题</button>
+          <button type="button" id="asm-redo-wrong-btn" class="btn">♻ 重做待复习错题</button>
+        </div>
+      </div>
+
+      <div class="card asm-wrong-toolbar" aria-label="错题筛选">
+        <div class="asm-search">
+          <span class="asm-search-ico" aria-hidden="true">🔍</span>
+          <input type="search" id="asm-wrong-search" placeholder="搜索错题题干或标签…" aria-label="搜索错题" autocomplete="off">
+          <button type="button" id="asm-wrong-search-clear" class="asm-search-clear hidden" aria-label="清空错题搜索">清除</button>
+        </div>
+        <div class="asm-filter-row">
+          <span class="chips-label">状态</span>
+          <div id="asm-wrong-status-chips" class="chips asm-chips" role="group" aria-label="按掌握状态筛选错题"></div>
+        </div>
+        <div class="asm-filter-row">
+          <span class="chips-label">星级</span>
+          <div id="asm-wrong-star-chips" class="chips asm-chips" role="group" aria-label="按重要度星级筛选错题"></div>
+        </div>
+        <div class="asm-filter-row">
+          <span class="chips-label">分类</span>
+          <div id="asm-wrong-cat-chips" class="chips asm-chips" role="group" aria-label="按分类筛选错题"></div>
+        </div>
+        <div class="asm-result-bar">
+          <span class="asm-result-count" id="asm-wrong-count" aria-live="polite">正在加载错题…</span>
+          <button type="button" id="asm-wrong-reset" class="btn btn-sm btn-ghost hidden">清除筛选</button>
+        </div>
+      </div>
+
+      <div id="asm-wrong-list" class="asm-wrong-list" aria-live="polite"></div>
+      <section id="asm-wrong-empty" class="card asm-state hidden" aria-live="polite"></section>
+    </section>
+
+    <!-- AI 搜题 -->
+    <section id="asm-panel-search" class="asm-panel hidden" role="tabpanel" aria-labelledby="asm-tab-search">
+      <div class="asm-search-grid">
+        <section class="card asm-search-card" aria-labelledby="asm-search-title">
+          <div class="asm-card-head">
+            <div>
+              <div class="asm-card-eyebrow">AI QUESTION SEARCH</div>
+              <h2 id="asm-search-title">AI 搜题</h2>
+              <p class="asm-card-desc">粘贴题干或上传题目截图：已校验题库优先返回标准答案与原解析，AI 只负责讲解、不覆盖标准答案；题库外不猜测、不编造。</p>
+            </div>
+            <span class="badge badge-ok">题库标准答案优先</span>
+          </div>
+          <textarea id="asm-search-input" class="asm-search-textarea" rows="5" maxlength="3000" placeholder="把题目粘到这里：支持单选 / 判断 / 填空 / 简答 / 综合题；例如「螺旋模型的核心特点是（ ）。」或整段题干+选项。"></textarea>
+          <div class="asm-search-examples" id="asm-search-examples" aria-label="搜题示例">
+            <span class="asm-examples-label">试试示例：</span>
+            <button type="button" class="asm-example-chip" data-query="螺旋模型的核心特点是（ ）。">单选 · 已校验</button>
+            <button type="button" class="asm-example-chip" data-query="请简要回答以下关于瀑布模型的问题。 （1）瀑布模型的核心特点。 （2）瀑布模型的两点优点。 （3）瀑布模型的两点缺点。 （4）瀑布模型的适用场景。">简答 · 参考答案</button>
+            <button type="button" class="asm-example-chip" data-query="软件测试的目的是什么（）。">待校验题库</button>
+          </div>
+          <div class="asm-search-actions">
+            <button type="button" id="asm-search-btn" class="btn btn-primary">🔎 AI 搜题</button>
+            <button type="button" id="asm-ocr-btn" class="btn">📷 上传题目截图</button>
+            <input type="file" id="asm-ocr-file" class="hidden" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <button type="button" id="asm-search-clear" class="btn btn-ghost">清空</button>
+            <span class="asm-ocr-status hidden" id="asm-ocr-info" aria-live="polite"></span>
+          </div>
+          <p class="asm-form-error hidden" id="asm-search-error" role="alert"></p>
+        </section>
+
+        <aside class="card asm-search-side">
+          <h2>搜题口径（诚实说明）</h2>
+          <ul class="asm-rules">
+            <li><b>已校验客观题 · 160 道</b><span>题库标准答案为准，AI 只做通俗讲解、不改变答案。</span></li>
+            <li><b>已校验开放题 · 28 道</b><span>给出题库参考答案与原解析，不冒充客观题标准答案。</span></li>
+            <li><b>待校验题库 · 84 道</b><span>原文档只有题目没有答案：明确标注「待校验」，仅给 AI 参考解析，不承诺正确率。</span></li>
+            <li><b>题库外问题</b><span>明确提示「无法确认」，不猜测、不编造答案。</span></li>
+          </ul>
+          <div class="asm-side-actions">
+            <a class="btn btn-sm btn-block btn-ghost" href="resources.html">去资源库查资料</a>
+            <button type="button" id="asm-goto-wrong" class="btn btn-sm btn-block btn-ghost">去错题本看看</button>
+          </div>
+        </aside>
+      </div>
+
+      <div id="asm-search-result" class="asm-search-result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- 手动录入错题弹窗 -->
+  <div id="asm-add-wrong-backdrop" class="asm-modal-backdrop hidden">
+    <div class="asm-modal asm-modal-wide" role="dialog" aria-modal="true" aria-labelledby="aw-title">
+      <div class="asm-modal-head">
+        <div>
+          <div class="asm-modal-eyebrow">ADD WRONG QUESTION</div>
+          <h2 id="aw-title">录入错题</h2>
+        </div>
+        <button type="button" id="asm-add-wrong-close" class="asm-icon-btn" aria-label="关闭录入错题弹窗">✕</button>
+      </div>
+      <form id="asm-add-wrong-form" novalidate>
+        <div class="asm-form-grid asm-form-grid-3">
+          <label class="asm-field">
+            <span class="asm-field-label">题型</span>
+            <select id="aw-type">
+              <option value="single">单选题</option>
+              <option value="judge">判断题</option>
+              <option value="short">简答题</option>
+              <option value="fill">填空题</option>
+              <option value="comprehensive">综合题</option>
+            </select>
+          </label>
+          <label class="asm-field">
+            <span class="asm-field-label">二级分类</span>
+            <select id="aw-category"></select>
+          </label>
+          <label class="asm-field">
+            <span class="asm-field-label">三级知识点</span>
+            <select id="aw-subcategory"></select>
+          </label>
+          <label class="asm-field">
+            <span class="asm-field-label">难度</span>
+            <select id="aw-difficulty">
+              <option value="入门">入门</option>
+              <option value="进阶">进阶</option>
+              <option value="高级">高级</option>
+            </select>
+          </label>
+          <label class="asm-field">
+            <span class="asm-field-label">重要度</span>
+            <select id="aw-stars">
+              <option value="0">0 星 · 待评估</option>
+              <option value="1">1 星 · 了解</option>
+              <option value="2">2 星 · 熟悉</option>
+              <option value="3" selected>3 星 · 重要</option>
+              <option value="4">4 星 · 很重要</option>
+              <option value="5">5 星 · 必考核心</option>
+            </select>
+          </label>
+          <label class="asm-field">
+            <span class="asm-field-label">标签 <em>逗号分隔</em></span>
+            <input type="text" id="aw-tags" maxlength="200" placeholder="例如：等价类, 黑盒测试" autocomplete="off">
+          </label>
+          <label class="asm-field asm-field-full">
+            <span class="asm-field-label">题干 <em>必填</em></span>
+            <textarea id="aw-stem" rows="3" maxlength="4000" placeholder="输入题干原文…"></textarea>
+          </label>
+          <div class="asm-field asm-field-full" id="aw-options-wrap">
+            <span class="asm-field-label">选项 <em>单选题至少填写 2 个</em></span>
+            <div class="asm-option-grid">
+              <label class="asm-option-input"><span>A</span><input type="text" id="aw-opt-0" maxlength="200" autocomplete="off"></label>
+              <label class="asm-option-input"><span>B</span><input type="text" id="aw-opt-1" maxlength="200" autocomplete="off"></label>
+              <label class="asm-option-input"><span>C</span><input type="text" id="aw-opt-2" maxlength="200" autocomplete="off"></label>
+              <label class="asm-option-input"><span>D</span><input type="text" id="aw-opt-3" maxlength="200" autocomplete="off"></label>
+            </div>
+          </div>
+          <label class="asm-field" id="aw-answer-index-wrap">
+            <span class="asm-field-label">正确答案</span>
+            <select id="aw-answer-index">
+              <option value="0">A</option>
+              <option value="1">B</option>
+              <option value="2">C</option>
+              <option value="3">D</option>
+            </select>
+          </label>
+          <label class="asm-field asm-field-full hidden" id="aw-answer-text-wrap">
+            <span class="asm-field-label">参考答案 <em>必填</em></span>
+            <textarea id="aw-answer-text" rows="2" maxlength="2000" placeholder="填写参考答案或评分要点…"></textarea>
+          </label>
+          <label class="asm-field asm-field-full">
+            <span class="asm-field-label">我的答案 <em>可选（如 A / 正确 / 我的作答）</em></span>
+            <input type="text" id="aw-my-answer" maxlength="500" placeholder="例如：B" autocomplete="off">
+          </label>
+          <label class="asm-field asm-field-full">
+            <span class="asm-field-label">解析 / 笔记 <em>可选</em></span>
+            <textarea id="aw-analysis" rows="2" maxlength="2000" placeholder="记录错因、老师讲解或自己的理解…"></textarea>
+          </label>
+        </div>
+        <p class="asm-form-error hidden" id="aw-error" role="alert"></p>
+        <div class="asm-modal-actions">
+          <button type="button" id="aw-cancel" class="btn btn-ghost">取消</button>
+          <button type="submit" id="aw-submit" class="btn btn-primary">保存到错题本</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 错题/题目关联资源弹窗 -->
+  <div id="asm-res-backdrop" class="asm-modal-backdrop hidden">
+    <div class="asm-modal" role="dialog" aria-modal="true" aria-labelledby="asm-res-title">
+      <div class="asm-modal-head">
+        <div>
+          <div class="asm-modal-eyebrow">RESOURCE LINK · 公共资源库联动</div>
+          <h2 id="asm-res-title">相关资源</h2>
+        </div>
+        <button type="button" id="asm-res-close" class="asm-icon-btn" aria-label="关闭相关资源弹窗">✕</button>
+      </div>
+      <p class="asm-res-sub" id="asm-res-sub"></p>
+      <div id="asm-res-list" class="asm-res-list" aria-live="polite"></div>
+      <div class="asm-modal-actions">
+        <a id="asm-res-link" class="btn btn-primary" href="resources.html">去资源库查看全部</a>
+        <button type="button" id="asm-res-close-btn" class="btn btn-ghost">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root"></div>
+  <script src="js/idb.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/assessment.js"></script>
+</body>
+</html>
